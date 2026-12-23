@@ -81,7 +81,7 @@
     const sst = L.sum(y.map((v) => (v - ybar) ** 2));
     const rank = fit.rank, dfE = n - rank, sse = Math.max(0, fit.sse), mse = dfE > 0 ? sse / dfE : NaN;
     const ssr = sst - sse;
-    return { n, p, b: Array.from(fit.b), ginv: fit.ginv, XtX: fit.XtX, aliased: fit.aliased, rank, dfE, sse, mse, ssr, sst, ybar };
+    return { n, p, b: Array.from(fit.b), ginv: fit.ginv, XtX: fit.XtX, aliased: fit.aliased, leverage: fit.leverage, rank, dfE, sse, mse, ssr, sst, ybar };
   }
 
   function regression(data, termExprs, yName, opts = {}) {
@@ -142,10 +142,9 @@
       });
     }
     if (opts.diagnostics) {
-      const G = F.ginv;
       res.diag = M.X.map((x, i) => {
         const yhat = L.dot(x, F.b);
-        let h = 0; for (let a = 0; a < p; a++) for (let c = 0; c < p; c++) h += x[a] * G[a][c] * x[c];
+        const h = F.leverage[i];
         const e = M.y[i] - yhat, seFit = Math.sqrt(Math.max(0, F.mse * h));
         const oneMinusH = 1 - h, okH = oneMinusH > 1e-12;
         const seRes = okH ? Math.sqrt(Math.max(0, F.mse * oneMinusH)) : 0;

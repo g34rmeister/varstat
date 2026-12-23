@@ -137,7 +137,10 @@
         ginv[act[c]][ja] = s;
       }
     }
-    return { b, ginv, rank, sse, aliased, XtX };
+    // Leverages from the orthonormal basis: x'(X'X)^-1 x loses every digit when X is ill-conditioned
+    const leverage = new Float64Array(n);
+    for (const q of Q) for (let i = 0; i < n; i++) leverage[i] += q[i] * q[i];
+    return { b, ginv, rank, sse, aliased, XtX, leverage };
   }
 
   function inverse(A) {
@@ -171,6 +174,12 @@
         }
       }
       return { df, ss };
+    }
+    // residual sum of squares of y after every direction added so far (no cancellation against the total SS)
+    residualSS(y) {
+      const r = Float64Array.from(y);
+      for (let pass = 0; pass < 2; pass++) for (const q of this.Q) { const d = dot(q, r); if (d !== 0) for (let i = 0; i < r.length; i++) r[i] -= d * q[i]; }
+      return dot(r, r);
     }
     fitted(y) { const f = new Float64Array(this.n); for (const q of this.Q) { const d = dot(q, y); for (let i = 0; i < this.n; i++) f[i] += d * q[i]; } return f; }
   }

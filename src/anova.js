@@ -118,16 +118,19 @@
     basis.add([new Float64Array(n).fill(1)], yc);
     const keyOf = (i, names) => names.map((nm) => String(F[nm][idx[i]])).join('\u0001');
     const rows = [];
-    let ssAcc = 0;
+    // Sums of squares this small are only the rounding of y in double precision. Left as they are, data with no
+    // error variation give F = ∞ (Pr > F = 0) for a source that has no effect at all.
+    let yMax = 0; for (const v of y) yMax = Math.max(yMax, Math.abs(v));
+    const ssNoise = n * (16 * Number.EPSILON * yMax) ** 2;
+    const clean = (ss) => (ss > ssNoise ? ss : 0);
     for (const t of terms) {
       const map = new Map();
       for (let i = 0; i < n; i++) { const k = keyOf(i, t.all); let v = map.get(k); if (!v) { v = new Float64Array(n); map.set(k, v); } v[i] = 1; }
       const r = basis.add([...map.values()], yc);
-      rows.push({ term: t, label: t.display, df: r.df, ss: r.ss });
-      ssAcc += r.ss;
+      rows.push({ term: t, label: t.display, df: r.df, ss: clean(r.ss) });
     }
     const dfRes = n - basis.Q.length;
-    const ssRes = Math.max(0, sst - ssAcc);
+    const ssRes = clean(basis.residualSS(yc));
     // attach error terms
     const errors = [];
     rows.forEach((r, i) => { if (r.term.type === 'error') errors.push(i); });

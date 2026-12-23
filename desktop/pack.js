@@ -10,7 +10,7 @@ const targets = process.argv.slice(2);
       electronVersion: '31.7.7', platform, arch, asar: true, prune: false,
       ignore: [/^\/build($|\/)/, /^\/pack\.js$/, /^\/node_modules($|\/)/],
       appCopyright: '© 2026 Khánh Giang Lê. MIT License.', appVersion: require('./package.json').version,
-      extendInfo: { CFBundleDocumentTypes: [{ CFBundleTypeName: 'Data file', CFBundleTypeRole: 'Viewer', LSHandlerRank: 'Alternate', CFBundleTypeExtensions: ['csv', 'txt', 'tsv', 'xlsx', 'xls', 'ods', 'fdt'] }], LSMinimumSystemVersion: '10.15' },
+      extendInfo: { CFBundleDocumentTypes: [{ CFBundleTypeName: 'Data file', CFBundleTypeRole: 'Viewer', LSHandlerRank: 'Alternate', CFBundleTypeExtensions: ['csv', 'txt', 'tsv', 'dat', 'xlsx', 'xls', 'xlsm', 'ods', 'fdt'] }], LSMinimumSystemVersion: '10.15' },
     };
     if (platform === 'darwin') opts.icon = path.join(__dirname, 'build', 'icon.icns');
     if (platform === 'win32') {

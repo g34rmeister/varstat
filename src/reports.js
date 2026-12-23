@@ -10,7 +10,8 @@
   const A = root.Anova || require('./anova.js');
   const T = (s, ...a) => (root.I18N ? root.I18N.t(s, ...a) : s.replace(/\{(\d+)\}/g, (m, i) => a[i]));
 
-  const ALT = { two: T('≠'), greater: T('>'), less: T('<') };
+  const ALT = { two: '≠', greater: '>', less: '<' };
+  const pctLabel = (alpha) => +(100 * (1 - alpha)).toFixed(2);
   const col = (ds, name) => ds.columns.find((c) => c.name === name);
   const nums = (vals) => vals.filter((v) => typeof v === 'number' && isFinite(v));
 
@@ -28,7 +29,7 @@
         if (!c) continue;
         if (byCol) {
           for (const lev of A.levelsOf(byCol.values.slice(lo, hi))) {
-            const vals = []; for (let i = lo; i < hi; i++) if (String(byCol.values[i]) === String(lev) && typeof c.values[i] === 'number') vals.push(c.values[i]);
+            const vals = []; for (let i = lo; i < hi; i++) if (String(byCol.values[i]) === String(lev) && typeof c.values[i] === 'number' && isFinite(c.values[i])) vals.push(c.values[i]);
             sets.push({ name: `${v} — ${by} = ${lev}`, values: vals, varName: v });
           }
         } else sets.push({ name: v, values: nums(c.values.slice(lo, hi)), varName: v, rows: (rowFrom || rowTo) ? T('rows {0}–{1}', lo + 1, hi) : null });
@@ -47,7 +48,7 @@
         [T('First quartile'), m.q1], [T('Third quartile'), m.q3], [T('Uncorrected sum of squares'), m.ss],
         [T('Skewness coefficient a3 = m3/m2^1.5'), m.a3], [T('Kurtosis coefficient a4 = m4/m2² (normal = 3)'), m.a4],
         [T('Skewness g1 (sample-adjusted)'), m.g1], [T('Excess kurtosis g2 (sample-adjusted)'), m.g2],
-        [T('Confidence interval for the mean ({0}%)', (100 * (1 - alpha)).toFixed(1).replace(/\.0$/, '')), T('{0} to {1}', fmtN(m.ciLow), fmtN(m.ciHigh))]] });
+        [T('Confidence interval for the mean ({0}%)', pctLabel(alpha)), T('{0} to {1}', fmtN(m.ciLow), fmtN(m.ciHigh))]] });
       if (options.freq || options.hist) {
         const fd = S.freqDist(x, options.freqMethod || 'scott', options.k);
         if (options.freq) {
@@ -69,8 +70,12 @@
         }
       }
       if (options.normality && x.length >= 3 && x.length <= 5000) {
-        const sw = S.shapiroWilk(x);
-        blocks.push({ type: 'kv', title: T('Shapiro–Wilk normality test'), rows: [[T('W'), sw.W], [T('Pr < W'), sw.p, 'p'], [T('Conclusion at α = {0}', alpha), sw.p < alpha ? T('Reject normality') : T('Normality not rejected')]] });
+        try {
+          const sw = S.shapiroWilk(x);
+          blocks.push({ type: 'kv', title: T('Shapiro–Wilk normality test'), rows: [[T('W'), sw.W], [T('Pr < W'), sw.p, 'p'], [T('Conclusion at α = {0}', alpha), sw.p < alpha ? T('Reject normality') : T('Normality not rejected')]] });
+        } catch (e) {
+          blocks.push({ type: 'warning', text: T('Shapiro–Wilk normality test') + ': ' + e.message });
+        }
       }
       if (options.percentiles) {
         const step = options.pctStep || 5, meth = options.pctMethod || 5;
@@ -87,14 +92,16 @@
       }
       if (options.bootstrap) {
         const b = S.bootstrapMean(x, options.B || 2000, alpha);
+        const cl = pctLabel(alpha);
         blocks.push({ type: 'kv', title: T('Bootstrap estimation of the mean ({0} resamples)', b.B), rows: [[T('Sample mean'), b.mean], [T('Bootstrap mean'), b.bootMean], [T('Bias'), b.bias], [T('Bootstrap standard error'), b.se],
-          [T('Percentile interval ({0}%)', 100 * (1 - alpha)), T('{0} to {1}', fmtN(b.pLow), fmtN(b.pHigh))], [T('Bias-corrected percentile interval ({0}%)', 100 * (1 - alpha)), T('{0} to {1}', fmtN(b.bcLow), fmtN(b.bcHigh))]] });
+          [T('Percentile interval ({0}%)', cl), T('{0} to {1}', fmtN(b.pLow), fmtN(b.pHigh))], [T('Bias-corrected percentile interval ({0}%)', cl), T('{0} to {1}', fmtN(b.bcLow), fmtN(b.bcHigh))]] });
       }
     }
     return blocks;
   }
   let DEC = 4;
   const fmtN = (v) => (typeof v !== 'number' ? String(v) : !isFinite(v) ? (isNaN(v) ? T('—') : v > 0 ? T('∞') : T('−∞')) : Math.abs(v) >= 1e9 || (v !== 0 && Math.abs(v) < Math.pow(10, -DEC)) ? v.toExponential(3) : v.toFixed(DEC));
+  const fmtP = (v) => (typeof v !== 'number' || !isFinite(v) ? fmtN(v) : v < Math.pow(10, -DEC) ? '<' + Math.pow(10, -DEC).toFixed(DEC) : v.toFixed(DEC));
 
   // ---------------- Shapiro–Wilk utilities ----------------
   function swSample(name, x) {
@@ -128,10 +135,11 @@
     const blocks = [{ type: 'heading', level: 2, text: T('Probability calculation — {0}', ({ binom: T('Binomial distribution'), pois: T('Poisson distribution'), norm: T('Normal distribution'), t: T('t distribution'), chisq: T('Chi-square distribution'), f: T('F distribution') })[dist]) }];
     if (dist === 'binom' || dist === 'pois') {
       const pmf = dist === 'binom' ? (y) => D.dbinom(y, p.n, p.P) : (y) => D.dpois(y, p.k);
-      const cdf = dist === 'binom' ? (y) => D.pbinom(y, p.n, p.P) : (y) => D.ppois(y, p.k);
+      const cdf = dist === 'binom' ? (y) => D.pbinom(y, p.n, p.P, false) : (y) => D.ppois(y, p.k, false);
+      const sf = dist === 'binom' ? (y) => D.pbinom(y, p.n, p.P, true) : (y) => D.ppois(y, p.k, true);
       const y = p.y;
       blocks.push({ type: 'kv', rows: [...(dist === 'binom' ? [['n', p.n], [T('P (probability of success)'), p.P]] : [[T('Mean k'), p.k]]), ['y', y],
-        [T('P(Y = y)'), pmf(y)], [T('P(Y ≤ y)'), cdf(y)], [T('P(Y > y)'), 1 - cdf(y)], [T('Mean'), dist === 'binom' ? p.n * p.P : p.k], [T('Variance'), dist === 'binom' ? p.n * p.P * (1 - p.P) : p.k]] });
+        [T('P(Y = y)'), pmf(y)], [T('P(Y ≤ y)'), cdf(y)], [T('P(Y > y)'), sf(y)], [T('Mean'), dist === 'binom' ? p.n * p.P : p.k], [T('Variance'), dist === 'binom' ? p.n * p.P * (1 - p.P) : p.k]] });
       if (p.full) {
         const max = dist === 'binom' ? p.n : Math.max(10, Math.ceil(p.k + 6 * Math.sqrt(p.k) + 5));
         const rows = []; for (let k = 0; k <= Math.min(max, 1000); k++) { const v = pmf(k); if (dist === 'pois' && k > p.k && v < 1e-10) break; rows.push([k, v, cdf(k)]); }
@@ -139,12 +147,12 @@
       }
       return blocks;
     }
-    const tail = (v) => ({ norm: D.pnorm(v, p.mean, Math.sqrt(p.variance), true), t: D.ptNC(v, p.df, p.ncp || 0, true), chisq: D.pchisqNC(v, p.df, p.ncp || 0, true), f: D.pf(v, p.v1, p.v2, true) }[dist]);
+    const probTail = (v, upper) => ({ norm: D.pnorm(v, p.mean, Math.sqrt(p.variance), upper), t: D.ptNC(v, p.df, p.ncp || 0, upper), chisq: D.pchisqNC(v, p.df, p.ncp || 0, upper), f: D.pf(v, p.v1, p.v2, upper) }[dist]);
     const quant = (pp) => ({ norm: D.qnorm(1 - pp, p.mean, Math.sqrt(p.variance)), t: D.qtNC(1 - pp, p.df, p.ncp || 0), chisq: D.qchisqNC(1 - pp, p.df, p.ncp || 0), f: D.qf(1 - pp, p.v1, p.v2) }[dist]);
     const params = { norm: [[T('Mean'), p.mean], [T('Variance'), p.variance]], t: [[T('Degrees of freedom'), p.df], [T('Noncentrality'), p.ncp || 0]], chisq: [[T('Degrees of freedom'), p.df], [T('Noncentrality'), p.ncp || 0]], f: [[T('Numerator DF (v1)'), p.v1], [T('Denominator DF (v2)'), p.v2]] }[dist];
     const sym = { norm: T('X'), t: T('T'), chisq: T('X²'), f: T('F') }[dist];
     if (p.mode === 'quantile') blocks.push({ type: 'kv', rows: [...params, ['p', p.p], [T('c such that P({0} > c) = p', sym), quant(p.p)]] });
-    else blocks.push({ type: 'kv', rows: [...params, ['c', p.x], [`P(${sym} > c)`, tail(p.x)], [`P(${sym} ≤ c)`, 1 - tail(p.x)]] });
+    else blocks.push({ type: 'kv', rows: [...params, ['c', p.x], [`P(${sym} > c)`, probTail(p.x, true)], [`P(${sym} ≤ c)`, probTail(p.x, false)]] });
     return blocks;
   }
 
@@ -156,7 +164,11 @@
     if (param === 'mean') { const r = I.ciMean({ ...inp, alpha }); add(T('Population mean μ'), [[T('Estimate (x̄)'), r.estimate], [T('Standard error'), r.se], [T('t (DF {0})', r.df), r.t], [T('Lower limit'), r.low], [T('Upper limit'), r.high], ...(r.finite ? [[T('Finite population correction'), T('applied (N = {0})', inp.N)]] : [])]); }
     if (param === 'variance') { const r = I.ciVariance({ ...inp, alpha }); add(T('Population variance σ²'), [[T('Estimate (s²)'), r.estimate], [T('DF'), r.df], [T('Lower limit'), r.low], [T('Upper limit'), r.high]]); }
     if (param === 'sd') { const r = I.ciSD({ ...inp, alpha }); add(T('Population standard deviation σ'), [[T('Estimate (s)'), r.estimate], [T('Lower limit'), r.low], [T('Upper limit'), r.high]]); }
-    if (param === 'cv') { const r = I.ciCV({ ...inp, alpha }); add(T('Coefficient of variation (%) — Vangel’s modified McKay interval'), [[T('Estimate'), r.estimate], [T('Lower limit'), r.low], [T('Upper limit'), r.high]]); }
+    if (param === 'cv') {
+      const r = I.ciCV({ ...inp, alpha });
+      add(T('Coefficient of variation (%) — Vangel’s modified McKay interval'), [[T('Estimate'), r.estimate], [T('Lower limit'), r.low], [T('Upper limit'), r.high]]);
+      if (r.unboundedHigh) blocks.push({ type: 'note', text: T('The modified McKay upper limit is undefined (unbounded) for this CV and sample size.') });
+    }
     if (param === 'proportion') {
       const r = I.ciProportion({ ...inp, alpha });
       add(T('Population proportion p'), [[T('Successes (y)'), inp.y], [T('Sample size (n)'), inp.n], [T('Estimate (p̂)'), r.estimate], [T('Standard error'), r.se]]);
@@ -178,12 +190,12 @@
   function hypothesis(param, inp, alpha, alt) {
     const blocks = [{ type: 'heading', level: 2, text: T('Hypothesis test') }];
     const decision = (rej) => rej ? T('Reject H0 at α = {0}', alpha) : T('Do not reject H0 at α = {0}', alpha);
-    if (param === 'mean') { const r = I.testMean({ ...inp, alt, alpha }); blocks.push({ type: 'kv', title: `H0: μ = ${inp.mu0}   H1: μ ${ALT[alt]} ${inp.mu0}`, rows: [[T('x̄'), inp.mean], ['s', inp.sd], ['n', inp.n], [T('Standard error'), r.se], ['t', r.stat], [T('DF'), r.df], [T('Critical |t|'), r.crit], ['p-value', r.p], [T('Decision'), decision(r.reject)]] }); }
+    if (param === 'mean') { const r = I.testMean({ ...inp, alt, alpha }); blocks.push({ type: 'kv', title: `H0: μ = ${inp.mu0}   H1: μ ${ALT[alt]} ${inp.mu0}`, rows: [[T('x̄'), inp.mean], ['s', inp.sd], ['n', inp.n], [T('Standard error'), r.se], ['t', r.stat], [T('DF'), r.df], [alt === 'two' ? T('Critical |t|') : T('Critical t'), r.crit], [T('p-value'), r.p, 'p'], [T('Decision'), decision(r.reject)]] }); }
     if (param === 'proportion') { const r = I.testProportion({ ...inp, alt, alpha }); blocks.push({ type: 'kv', title: `H0: p = ${inp.p0}   H1: p ${ALT[alt]} ${inp.p0}`, rows: [[T('p̂ = y/n'), r.estimate], [T('Z (normal approximation)'), r.stat], [T('p-value (normal)'), r.p, 'p'], [T('p-value (exact binomial)'), r.pExact, 'p'], [T('Decision (normal)'), decision(r.reject)]] }); }
-    if (param === 'variance') { const r = I.testVariance({ ...inp, alt, alpha }); blocks.push({ type: 'kv', title: `H0: σ² = ${inp.sigma2}   H1: σ² ${ALT[alt]} ${inp.sigma2}`, rows: [['s²', inp.variance], ['n', inp.n], [T('χ² = (n − 1)s²/σ0²'), r.stat], [T('DF'), r.df], ['p-value', r.p], [T('Decision'), decision(r.reject)]] }); }
+    if (param === 'variance') { const r = I.testVariance({ ...inp, alt, alpha }); blocks.push({ type: 'kv', title: `H0: σ² = ${inp.sigma2}   H1: σ² ${ALT[alt]} ${inp.sigma2}`, rows: [['s²', inp.variance], ['n', inp.n], [T('χ² = (n − 1)s²/σ0²'), r.stat], [T('DF'), r.df], [T('p-value'), r.p, 'p'], [T('Decision'), decision(r.reject)]] }); }
     if (param === 'diff') {
       const r = I.testDiffMeans({ ...inp, alt, alpha });
-      blocks.push({ type: 'kv', title: `H0: μ1 − μ2 = ${inp.delta0 || 0}   H1: μ1 − μ2 ${ALT[alt]} ${inp.delta0 || 0}`, rows: [[T('x̄1 − x̄2'), r.diff], [T('F test of equal variances'), `F = ${fmtN(r.varianceTest.F)}, p = ${fmtN(r.varianceTest.p)}`]] });
+      blocks.push({ type: 'kv', title: `H0: μ1 − μ2 = ${inp.delta0 || 0}   H1: μ1 − μ2 ${ALT[alt]} ${inp.delta0 || 0}`, rows: [[T('x̄1 − x̄2'), r.diff], [T('F test of equal variances'), `F = ${fmtN(r.varianceTest.F)}, p = ${fmtP(r.varianceTest.p)}`]] });
       blocks.push({ type: 'table', columns: [T('Assumption'), 't', T('DF'), T('p-value')], kinds: ['text', 'num', 'num', 'p'], rows: [[T('Equal variances (pooled)'), r.pooled.t, r.pooled.df, r.pooled.p], [T('Unequal variances (Satterthwaite)'), r.welch.t, r.welch.df, r.welch.p]] });
       blocks.push({ type: 'note', text: T('Recommended: {0}.', r.recommended === 'pooled' ? T('pooled t test (variances do not differ)') : T('Satterthwaite t test (variances differ)')) + ' ' + decision(r.reject) + '.' });
     }
@@ -198,17 +210,17 @@
       blocks.push({ type: 'heading', level: 3, text: `Y = ${y}` }, { type: 'note', text: T('Model: {0}', `${y} = b0 + ${terms.map((t, i) => `b${i + 1}·(${t})`).join(' + ')} + ` + T('error')) });
       blocks.push({ type: 'table', title: T('Analysis of variance'), columns: [T('Source'), T('DF'), T('SS'), T('MS'), T('F'), T('Pr > F')], kinds: ['text', 'int', 'num', 'num', 'num', 'p'], rows: r.anova.map((a) => [a.source, a.df, a.ss, a.ms ?? '', a.F ?? '', a.p ?? '']), emphasizeLast: true });
       blocks.push({ type: 'kv', rows: [[T('R² (%)'), 100 * r.r2], [T('Adjusted R² (%)'), 100 * r.r2adj], [T('Root MSE'), r.rootMSE], [T('Mean of Y'), r.fit.ybar], [T('CV (%)'), r.cv], [T('Observations used'), r.n]] });
-      const cols = [T('Parameter'), T('Term'), T('Estimate'), T('Std. error'), 't', T('Pr > |t|'), T('Lower {0}%', 100 * (1 - (opts.alpha || 0.05))), T('Upper')];
+      const cols = [T('Parameter'), T('Term'), T('Estimate'), T('Std. error'), 't', T('Pr > |t|'), T('Lower {0}%', pctLabel(opts.alpha || 0.05)), T('Upper')];
       const kinds = ['text', 'text', 'num', 'num', 'num', 'p', 'num', 'num'];
       if (opts.standardized) { cols.push(T('Standardized')); kinds.push('num'); }
       blocks.push({ type: 'table', title: T('Parameter estimates'), columns: cols, kinds, rows: r.coefs.map((c, i) => [`b${i}`, c.label, c.aliased ? T('aliased') : c.estimate, c.aliased ? '' : c.se, c.aliased ? '' : c.t, c.aliased ? '' : c.p, c.aliased ? '' : c.low, c.aliased ? '' : c.high, ...(opts.standardized ? [i === 0 ? '' : c.std] : [])]) });
       if (opts.type1) blocks.push({ type: 'table', title: T('Type I (sequential) sums of squares'), columns: [T('Term'), T('DF'), T('SS'), T('F'), T('Pr > F')], kinds: ['text', 'int', 'num', 'num', 'p'], rows: r.type1.map((t) => [t.label, t.df, t.ss, t.F, t.p]) });
       if (opts.type2) blocks.push({ type: 'table', title: T('Type II (partial) sums of squares'), columns: [T('Term'), T('DF'), T('SS'), T('F'), T('Pr > F')], kinds: ['text', 'int', 'num', 'num', 'p'], rows: r.type2.map((t) => [t.label, t.df, t.ss, t.F, t.p]) });
       if (opts.partialR2) blocks.push({ type: 'table', title: T('Partial and semipartial R²'), columns: [T('Term'), T('Partial R²'), T('Semipartial R²')], kinds: ['text', 'num', 'num'], rows: r.type2.map((t) => [t.label, t.partialR2, t.semipartialR2]) });
-      if (opts.xtx) blocks.push({ type: 'table', title: T("{0} matrix", "X'X"), columns: ['', ...r.labels], kinds: ['text', ...r.labels.map(() => 'num')], rows: r.fit.XtX.map((row, i) => [r.labels[i], ...row]) });
-      if (opts.xtxi) blocks.push({ type: 'table', title: T("{0} matrix", "(X'X)⁻¹"), columns: ['', ...r.labels], kinds: ['text', ...r.labels.map(() => 'num')], rows: r.fit.ginv.map((row, i) => [r.labels[i], ...row]) });
+      if (opts.xtx) blocks.push({ type: 'table', title: T('{0} matrix', "X'X"), columns: ['', ...r.labels], kinds: ['text', ...r.labels.map(() => 'num')], rows: r.fit.XtX.map((row, i) => [r.labels[i], ...row]) });
+      if (opts.xtxi) blocks.push({ type: 'table', title: T('{0} matrix', "(X'X)⁻¹"), columns: ['', ...r.labels], kinds: ['text', ...r.labels.map(() => 'num')], rows: r.fit.ginv.map((row, i) => [r.labels[i], ...row]) });
       if (opts.predicted) {
-        blocks.push({ type: 'table', title: T('Predicted values, residuals and influence diagnostics'), columns: [T('Row'), T('Observed'), T('Predicted'), T('SE (pred.)'), T('Lower CI'), T('Upper CI'), T('Residual'), T('SE (resid.)'), T('Studentized'), T('Rstudent'), T('Leverage h'), "CookT('s D", ')DFFITS', 'CovRatio'],
+        blocks.push({ type: 'table', title: T('Predicted values, residuals and influence diagnostics'), columns: [T('Row'), T('Observed'), T('Predicted'), T('SE (pred.)'), T('Lower CI'), T('Upper CI'), T('Residual'), T('SE (resid.)'), T('Studentized'), T('Rstudent'), T('Leverage h'), T("Cook's D"), 'DFFITS', 'CovRatio'],
           kinds: ['int', 'num', 'num', 'num', 'num', 'num', 'num', 'num', 'num', 'num', 'num', 'num', 'num', 'num'], rows: r.diag.map((d) => [d.row, d.y, d.yhat, d.seFit, d.low, d.high, d.resid, d.seRes, d.stud, d.rstud, d.h, d.cook, d.dffits, d.covratio]) });
       }
     }
@@ -230,7 +242,7 @@
     const cv = col(ds, classVar);
     for (const y of responses) {
       const yc = col(ds, y), lv = A.levelsOf(cv.values);
-      const groups = lv.map((l) => ({ label: String(l), values: yc.values.filter((v, i) => typeof v === 'number' && String(cv.values[i]) === String(l)) })).filter((g) => g.values.length);
+      const groups = lv.map((l) => ({ label: String(l), values: yc.values.filter((v, i) => typeof v === 'number' && isFinite(v) && String(cv.values[i]) === String(l)) })).filter((g) => g.values.length);
       const r = Z.bootstrapMCP(groups, { method: opts.method, alpha: opts.alpha, B: opts.B, control: opts.control });
       blocks.push({ type: 'heading', level: 3, text: T('{0} by {1}', y, classVar) + ` — ${({ tukey: T('Tukey'), snk: T('SNK'), scottknott: T('Scott–Knott'), control: T('comparisons with a control') })[opts.method]}` });
       const head = [[T('Bootstrap resamples'), r.B], [T('Error mean square'), r.mse], [T('Error DF'), r.dfE], [T('Significance level'), r.alpha]];
@@ -239,7 +251,7 @@
       if (opts.method === 'scottknott') head.push([T('Number of groups'), r.groups]);
       blocks.push({ type: 'kv', rows: head });
       if (opts.method === 'snk') blocks.push({ type: 'table', title: T('Bootstrap critical ranges'), columns: [T('Means in range (p)'), T('Critical q'), T('MSD')], kinds: ['int', 'num', 'num'], rows: r.crits.slice(2).map((c, i) => [i + 2, c, r.dmsP[i + 2]]), compact: true });
-      if (opts.method === 'control') blocks.push({ type: 'table', columns: [T('Treatment'), T('Difference from control'), T('Std. error'), 't', T('Adjusted p (bootstrap)'), T('Significant')], kinds: ['text', 'num', 'num', 'num', 'p', 'text'], rows: r.comparisons.map((c) => [c.label, c.diff, c.se, c.t, c.pAdj, c.significant ? 'yes' : 'no']) });
+      if (opts.method === 'control') blocks.push({ type: 'table', columns: [T('Treatment'), T('Difference from control'), T('Std. error'), 't', T('Adjusted p (bootstrap)'), T('Significant')], kinds: ['text', 'num', 'num', 'num', 'p', 'text'], rows: r.comparisons.map((c) => [c.label, c.diff, c.se, c.t, c.pAdj, c.significant ? T('yes') : T('no')]) });
       else { blocks.push({ type: 'table', columns: [T('Level'), 'n', T('Mean'), T('Groups')], kinds: ['text', 'int', 'num', 'text'], rows: r.rows.map((x) => [x.label, x.n, x.mean, x.letters]), groupsCol: 3 }); blocks.push({ type: 'note', text: T('Means followed by the same letter do not differ significantly.') }); }
     }
     blocks.push({ type: 'note', text: T('Method: within-group residuals are pooled and resampled with replacement under the complete null hypothesis; the bootstrap quantile of each statistic replaces its tabulated critical value. Resampling uses a fixed seed, so results are reproducible.') });

@@ -3,14 +3,47 @@
   'use strict';
 
   const T = (s, ...a) => (root.I18N ? root.I18N.t(s, ...a) : s.replace(/\{(\d+)\}/g, (m, i) => a[i]));
-  function parseNumber(s, decimalComma) {
+  const isMissingToken = (v) => {
+    if (v === null || v === undefined) return true;
+    if (typeof v === 'number' && Number.isNaN(v)) return true;
+    const s = String(v).trim();
+    return s === '' || s === '.' || s.toUpperCase() === 'NA';
+  };
+  // Number formats. A lone separator followed by three digits ("1.234", "1,250") is ambiguous, so it is read as a
+  // decimal separator unless something else in the same text or column shows that it groups thousands.
+  const RX_DOT = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;          // 1.5  .5  1e-3
+  const RX_COMMA = /^[-+]?(\d+,\d*|,\d+)([eE][-+]?\d+)?$/;            // 1,5  ,5  5,
+  const RX_DOT_GROUPS = /^[-+]?[1-9]\d{0,2}(\.\d{3})+(,\d+([eE][-+]?\d+)?|[eE][-+]?\d+)?$/;   // 1.234  1.234.567  1.234,5  1.234,5e2
+  const RX_COMMA_GROUPS = /^[-+]?[1-9]\d{0,2}(,\d{3})+(\.\d+([eE][-+]?\d+)?|[eE][-+]?\d+)?$/; // 1,234  1,234,567  1,234.5  1,234.5e2
+  const dotsGroup = (t) => RX_DOT_GROUPS.test(t) && (t.includes(',') || t.split('.').length > 2);
+  const commasGroup = (t) => RX_COMMA_GROUPS.test(t) && (t.includes('.') || t.split(',').length > 2);
+  // thousands: '.' or ',' when that character is known to group thousands
+  function parseNumber(s, thousands) {
     if (typeof s === 'number') return s;
     if (s === null || s === undefined) return NaN;
-    let t = String(s).trim();
-    if (!t) return NaN;
-    if (decimalComma) t = t.replace(/\./g, '').replace(',', '.');
-    if (!/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(t)) return NaN;
-    return Number(t);
+    const t = String(s).trim();
+    if (thousands === '.' ? RX_DOT_GROUPS.test(t) : thousands !== ',' && dotsGroup(t)) return Number(t.replace(/\./g, '').replace(',', '.'));
+    if (thousands === ',' ? RX_COMMA_GROUPS.test(t) : thousands !== '.' && commasGroup(t)) return Number(t.replace(/,/g, ''));
+    if (RX_DOT.test(t) && (thousands !== '.' || !t.includes('.'))) return Number(t);
+    if (thousands !== ',' && RX_COMMA.test(t)) return Number(t.replace(',', '.'));
+    return NaN;
+  }
+  // One value typed by the user. The app always displays a decimal point, so "0.125" means 0.125 in every language;
+  // "1,500" is 1500 unless the interface language writes decimals with a comma.
+  function parseCellNumber(s, preferDecimalComma = false) {
+    return parseNumber(s, !preferDecimalComma && typeof s === 'string' && RX_COMMA_GROUPS.test(s.trim()) ? ',' : undefined);
+  }
+  // Parse a whole column with one format; returns null when some value is not a number
+  function parseNumericColumn(raw, explicitThousands) {
+    const texts = raw.filter((v) => !isMissingToken(v) && typeof v !== 'number').map((v) => String(v).trim());
+    let thousands = explicitThousands;
+    if (thousands === undefined) {
+      const hasDots = texts.some(dotsGroup), hasCommas = texts.some(commasGroup);
+      if (hasDots && hasCommas) return null;
+      thousands = hasDots ? '.' : hasCommas ? ',' : undefined;
+    }
+    const values = raw.map((v) => (isMissingToken(v) ? null : parseNumber(v, thousands)));
+    return values.some((v) => v !== null) && values.every((v) => v === null || isFinite(v)) ? values : null;
   }
 
   function splitLine(line, delim) {
@@ -64,25 +97,12 @@
     return ',';
   }
 
-  function buildColumns(header, rows, decimalComma) {
-    const cols = header.map((h, j) => {
-      const raw = rows.map((r) => (r[j] === undefined ? '' : r[j]));
-      return makeColumn(h, raw, decimalComma);
-    });
-    return cols;
+  function buildColumns(header, rows, explicitThousands) {
+    return header.map((h, j) => makeColumn(h, rows.map((r) => (r[j] === undefined ? '' : r[j])), explicitThousands));
   }
-  function makeColumn(name, raw, decimalComma) {
-    const nonEmpty = raw.filter((v) => v !== '' && v !== null && v !== undefined && String(v).trim() !== '' && String(v).trim() !== '.' && String(v).trim().toUpperCase() !== 'NA');
-    let numeric = nonEmpty.length > 0 && nonEmpty.every((v) => isFinite(parseNumber(v, decimalComma)));
-    let dc = decimalComma;
-    if (!numeric && !decimalComma && nonEmpty.length && nonEmpty.every((v) => isFinite(parseNumber(v, true)) && /,/.test(String(v)) || isFinite(parseNumber(v, false)))) { numeric = true; dc = true; }
-    const values = raw.map((v) => {
-      const s = v === null || v === undefined ? '' : String(v).trim();
-      if (s === '' || s === '.' || s.toUpperCase() === 'NA') return null;
-      if (numeric) { const n = parseNumber(s, dc && /,/.test(s) ? true : false); return isFinite(n) ? n : parseNumber(s, dc); }
-      return s;
-    });
-    return { name: String(name).trim() || 'V', type: numeric ? 'numeric' : 'text', values };
+  function makeColumn(name, raw, explicitThousands) {
+    const nums = parseNumericColumn(raw, explicitThousands);
+    return { name: String(name).trim() || 'V', type: nums ? 'numeric' : 'text', values: nums || raw.map((v) => (isMissingToken(v) ? null : String(v).trim())) };
   }
 
   function uniqueNames(cols) {
@@ -104,6 +124,7 @@
     const split = (l) => splitLine(delim === ' ' ? l.trim() : l, delim);
     const header = split(lines[0]).map((h) => h.trim());
     const rows = lines.slice(1).map(split);
+    const explicitThousands = opts.decimalComma === true ? '.' : opts.decimalComma === false ? ',' : undefined;
     let decimalComma = opts.decimalComma;
     if (decimalComma === undefined) {
       // decimal comma if delimiter isn't comma and comma-decimals appear
@@ -111,7 +132,7 @@
     }
     const width = Math.max(header.length, ...rows.map((r) => r.length));
     while (header.length < width) header.push('V' + (header.length + 1));
-    return { columns: uniqueNames(buildColumns(header, rows, decimalComma)), meta: { delimiter: delim, decimalComma } };
+    return { columns: uniqueNames(buildColumns(header, rows, explicitThousands)), meta: { delimiter: delim, decimalComma } };
   }
 
   // rows of arrays (e.g. from a spreadsheet): first row = names
@@ -123,11 +144,9 @@
     while (header.length < width) header.push('V' + (header.length + 1));
     const cols = header.map((h, j) => {
       const raw = m.slice(1).map((r) => r[j]);
-      const allNum = raw.every((v) => v === null || v === undefined || v === '' || typeof v === 'number' || isFinite(parseNumber(v, false)) || isFinite(parseNumber(v, true)));
-      if (allNum && raw.some((v) => v !== null && v !== undefined && v !== '')) {
-        return { name: h.trim(), type: 'numeric', values: raw.map((v) => (v === null || v === undefined || v === '' ? null : typeof v === 'number' ? v : (isFinite(parseNumber(v, false)) ? parseNumber(v, false) : parseNumber(v, true)))) };
-      }
-      return { name: h.trim(), type: 'text', values: raw.map((v) => (v === null || v === undefined || v === '' ? null : String(v))) };
+      const nums = parseNumericColumn(raw);
+      if (nums) return { name: h.trim(), type: 'numeric', values: nums };
+      return { name: h.trim(), type: 'text', values: raw.map((v) => (isMissingToken(v) ? null : String(v).trim())) };
     });
     return { columns: uniqueNames(cols) };
   }
@@ -209,7 +228,7 @@
           const st = tryStr(p);
           if (st && (k || ((!validNext(p + 8) || /[A-Za-z]/.test(st.value)) && st.len > 4))) { row[ci] = st.value; p += st.len; kind[ci] = st.kind; took = true; }
         }
-        if (!took) { row[ci] = dv.getFloat64(p, true); p += 8; kind[ci] = 'num'; }
+        if (!took) { if (p + 8 > n) throw new Error(T('Truncated FireDAC binary file (.fdt).')); row[ci] = dv.getFloat64(p, true); p += 8; kind[ci] = 'num'; }
       }
       rows.push(row);
       while (p < n && u8[p] === 0xFE) p++;
@@ -225,7 +244,7 @@
 
   function numericValues(col) { return col.values.filter((v) => typeof v === 'number' && isFinite(v)); }
 
-  const Data = { parseDelimited, fromMatrix, toCSV, parseFDT, parseNumber, nRows, makeColumn, numericValues, uniqueNames };
+  const Data = { parseDelimited, fromMatrix, toCSV, parseFDT, parseNumber, parseCellNumber, nRows, makeColumn, numericValues, uniqueNames };
   root.Data = Data;
   if (typeof module !== 'undefined' && module.exports) module.exports = Data;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

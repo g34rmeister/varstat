@@ -47,10 +47,11 @@ match R (`qtukey`) and SAS.
 
 
 ## Same results in every build
-`test/parity.js` runs one battery (6 file types, 21 examples, 11 analyses, 4 languages, 4 save formats)
+`test/parity.js` runs one battery (6 file types, 14 examples, 11 analyses, 4 languages, 4 save formats)
 against the web page, the offline HTML, the Linux app and the Windows .exe (under Wine), and compares the outputs.
 
 ## Tests
+    npm test                     # engine unit tests, no extra software needed
     node test/examples_R.js      # ANOVA on every sample design vs R (needs Rscript)
     node test/parity.js web dist/VarStat.html out.json   # one feature battery; see the file header
 

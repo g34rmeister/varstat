@@ -25,6 +25,7 @@
 
   // Regularized lower incomplete gamma P(a,x)
   function pgammaReg(a, x) {
+    if (Number.isNaN(a) || Number.isNaN(x) || a <= 0) return NaN;
     if (x <= 0) return 0;
     if (!isFinite(x)) return 1;
     if (x < a + 1) {
@@ -52,7 +53,9 @@
     return Math.exp(-x + a * Math.log(x) - lgamma(a)) * h;
   }
   function qgammaUpper(a, x) { // Q(a,x)
+    if (Number.isNaN(a) || Number.isNaN(x) || a <= 0) return NaN;
     if (x <= 0) return 1;
+    if (!isFinite(x)) return 0;
     if (x < a + 1) return 1 - pgammaReg(a, x);
     return qgammaRegCF(a, x);
   }
@@ -80,6 +83,7 @@
     return h;
   }
   function ibeta(x, a, b) {
+    if (Number.isNaN(x) || Number.isNaN(a) || Number.isNaN(b) || a <= 0 || b <= 0) return NaN;
     if (x <= 0) return 0;
     if (x >= 1) return 1;
     const bt = Math.exp(-lbeta(a, b) + a * Math.log(x) + b * Math.log1p(-x));
@@ -128,7 +132,9 @@
   }
 
   function pnorm(x, mean = 0, sd = 1, upper = false) {
+    if (Number.isNaN(x) || Number.isNaN(mean) || Number.isNaN(sd) || sd < 0) return NaN;
     const z = (x - mean) / sd;
+    if (Number.isNaN(z)) return NaN;
     if (!isFinite(z)) return (z > 0) !== upper ? 1 : 0;
     const v = 0.5 * erfc(-z / SQRT2);
     return upper ? 0.5 * erfc(z / SQRT2) : v;
@@ -139,8 +145,9 @@
   }
   // Wichura (1988) AS241 PPND16
   function qnorm(p, mean = 0, sd = 1) {
-    if (p <= 0) return -Infinity;
-    if (p >= 1) return Infinity;
+    if (Number.isNaN(p) || Number.isNaN(mean) || Number.isNaN(sd) || sd < 0 || p < 0 || p > 1) return NaN;
+    if (p === 0) return -Infinity;
+    if (p === 1) return Infinity;
     const q = p - 0.5;
     let r, val;
     if (Math.abs(q) <= 0.425) {
@@ -174,15 +181,18 @@
 
   // ---------- Root finding helper ----------
   function solveMonotone(f, target, lo, hi, increasing = true, tol = 1e-12) {
+    if (!isFinite(target) || !isFinite(lo) || !isFinite(hi)) return NaN;
     // expand bracket
     let flo = f(lo), fhi = f(hi), it = 0;
+    if (Number.isNaN(flo) || Number.isNaN(fhi)) return NaN;
     const g = (v) => increasing ? v - target : target - v;
-    while (g(fhi) < 0 && it++ < 200) { lo = hi; flo = fhi; hi = hi * 2 + 1; fhi = f(hi); }
+    while (g(fhi) < 0 && it++ < 200) { lo = hi; flo = fhi; hi = hi * 2 + 1; fhi = f(hi); if (Number.isNaN(fhi)) return NaN; }
     it = 0;
-    while (g(flo) > 0 && it++ < 200) { hi = lo; fhi = flo; lo = lo > 0 ? lo / 2 : lo * 2 - 1; flo = f(lo); }
+    while (g(flo) > 0 && it++ < 200) { hi = lo; fhi = flo; lo = lo > 0 ? lo / 2 : lo * 2 - 1; flo = f(lo); if (Number.isNaN(flo)) return NaN; }
     for (let i = 0; i < 300; i++) {
       const mid = 0.5 * (lo + hi);
       const fm = f(mid);
+      if (Number.isNaN(fm)) return NaN;
       if (g(fm) < 0) lo = mid; else hi = mid;
       if (Math.abs(hi - lo) <= tol * Math.max(1, Math.abs(mid))) break;
     }
@@ -191,6 +201,8 @@
 
   // ---------- t ----------
   function pt(t, df, upper = false) {
+    if (Number.isNaN(t) || Number.isNaN(df) || df <= 0) return NaN;
+    if (!isFinite(t)) return (t > 0) !== upper ? 1 : 0;
     if (!isFinite(df) || df > 1e7) return pnorm(t, 0, 1, upper);
     const x = df / (df + t * t);
     const tail = 0.5 * ibeta(x, df / 2, 0.5); // P(T > |t|)
@@ -198,9 +210,12 @@
     if (upper) return t > 0 ? tail : 1 - tail;
     return lowerP;
   }
-  function qt(p, df) { // lower quantile
-    if (p <= 0) return -Infinity; if (p >= 1) return Infinity;
+  function qt(p, df, upper = false) { // lower quantile (or upper tail quantile when upper = true)
+    if (Number.isNaN(p) || Number.isNaN(df) || df <= 0 || p < 0 || p > 1) return NaN;
+    if (p <= 0) return upper ? Infinity : -Infinity;
+    if (p >= 1) return upper ? -Infinity : Infinity;
     if (p === 0.5) return 0;
+    if (upper) return p < 0.5 ? -qt(p, df, false) : qt(1 - p, df, false);
     if (!isFinite(df) || df > 1e7) return qnorm(p);
     if (p > 0.5) return -qt(1 - p, df);
     // p<0.5 -> negative quantile; solve P(T > x) = p for x>0 then negate
@@ -211,11 +226,14 @@
 
   // ---------- chi-square ----------
   function pchisq(x, df, upper = false) {
+    if (Number.isNaN(x) || Number.isNaN(df) || df <= 0) return NaN;
     if (x <= 0) return upper ? 1 : 0;
+    if (!isFinite(x)) return upper ? 0 : 1;
     return upper ? qgammaUpper(df / 2, x / 2) : pgammaReg(df / 2, x / 2);
   }
   function qchisq(p, df) {
-    if (p <= 0) return 0; if (p >= 1) return Infinity;
+    if (Number.isNaN(p) || Number.isNaN(df) || df <= 0 || p < 0 || p > 1) return NaN;
+    if (p === 0) return 0; if (p === 1) return Infinity;
     const guess = Math.max(1e-8, df * Math.pow(1 - 2 / (9 * df) + qnorm(p) * Math.sqrt(2 / (9 * df)), 3));
     return solveMonotone((v) => pchisq(v, df), p, 0, Math.max(guess * 2, 1), true, 1e-14);
   }
@@ -223,20 +241,25 @@
 
   // ---------- F ----------
   function pf(f, d1, d2, upper = false) {
+    if (Number.isNaN(f) || Number.isNaN(d1) || Number.isNaN(d2) || d1 <= 0 || d2 <= 0) return NaN;
     if (f <= 0) return upper ? 1 : 0;
+    if (!isFinite(f)) return upper ? 0 : 1;
     if (!isFinite(d2) || d2 > 1e7) return pchisq(f * d1, d1, upper);
     const x = d1 * f / (d1 * f + d2);
     return upper ? ibetaUpper(x, d1 / 2, d2 / 2) : ibeta(x, d1 / 2, d2 / 2);
   }
   function qf(p, d1, d2) {
-    if (p <= 0) return 0; if (p >= 1) return Infinity;
+    if (Number.isNaN(p) || Number.isNaN(d1) || Number.isNaN(d2) || d1 <= 0 || d2 <= 0 || p < 0 || p > 1) return NaN;
+    if (p === 0) return 0; if (p === 1) return Infinity;
     return solveMonotone((v) => pf(v, d1, d2), p, 0, 10, true, 1e-14);
   }
 
   // ---------- noncentral chi-square & t ----------
   function pchisqNC(x, df, lambda, upper = false) {
+    if (Number.isNaN(x) || Number.isNaN(df) || Number.isNaN(lambda) || df <= 0 || lambda < 0) return NaN;
     if (!lambda) return pchisq(x, df, upper);
     if (x <= 0) return upper ? 1 : 0;
+    if (!isFinite(x)) return upper ? 0 : 1;
     const h = lambda / 2;
     const mode = Math.floor(h);
     const lw = (j) => -h + j * Math.log(h) - lfact(j);
@@ -254,28 +277,38 @@
     return Math.min(1, Math.max(0, sum));
   }
   function qchisqNC(p, df, lambda) {
+    if (Number.isNaN(p) || Number.isNaN(df) || Number.isNaN(lambda) || df <= 0 || lambda < 0 || p < 0 || p > 1) return NaN;
+    if (p === 0) return 0; if (p === 1) return Infinity;
     if (!lambda) return qchisq(p, df);
     return solveMonotone((v) => pchisqNC(v, df, lambda), p, 0, df + lambda + 10, true, 1e-12);
   }
   function ptNC(t, df, delta, upper = false) {
+    if (Number.isNaN(t) || Number.isNaN(df) || Number.isNaN(delta) || df <= 0) return NaN;
+    if (!isFinite(t)) return (t > 0) !== upper ? 1 : 0;
     if (!delta) return pt(t, df, upper);
-    if (t < 0) { const v = ptNC(-t, df, -delta, false); return upper ? v : 1 - v; }
+    if (t < 0) return ptNC(-t, df, -delta, !upper);
     const x = t * t / (t * t + df);
     const h = delta * delta / 2;
     let sum = 0;
     const lp = (j) => -h + j * Math.log(h) - lfact(j);
     const lq = (j) => -h + j * Math.log(h) - lgamma(j + 1.5);
     const mode = Math.floor(h);
+    const useUpper = upper && delta > 0;
     const term = (j) => {
       const pj = Math.exp(lp(j)), qj = Math.exp(lq(j)) * delta / SQRT2;
-      return { v: pj * ibeta(x, j + 0.5, df / 2) + qj * ibeta(x, j + 1, df / 2), w: Math.abs(pj) + Math.abs(qj) };
+      const b1 = useUpper ? ibetaUpper(x, j + 0.5, df / 2) : ibeta(x, j + 0.5, df / 2);
+      const b2 = useUpper ? ibetaUpper(x, j + 1, df / 2) : ibeta(x, j + 1, df / 2);
+      return { v: pj * b1 + qj * b2, w: Math.abs(pj) + Math.abs(qj) };
     };
     for (let j = mode; j < mode + 100000; j++) { const r = term(j); sum += r.v; if (r.w < 1e-17 && j > mode + 5) break; }
     for (let j = mode - 1; j >= 0; j--) { const r = term(j); sum += r.v; if (r.w < 1e-17) break; }
+    if (useUpper) return Math.min(1, Math.max(0, 0.5 * sum));
     const lower = Math.min(1, Math.max(0, pnorm(-delta) + 0.5 * sum));
     return upper ? 1 - lower : lower;
   }
   function qtNC(p, df, delta) {
+    if (Number.isNaN(p) || Number.isNaN(df) || Number.isNaN(delta) || df <= 0 || p < 0 || p > 1) return NaN;
+    if (p === 0) return -Infinity; if (p === 1) return Infinity;
     if (!delta) return qt(p, df);
     return solveMonotone((v) => ptNC(v, df, delta), p, delta - 10, delta + 10, true, 1e-12);
   }
@@ -287,17 +320,23 @@
     if (p === 1) return y === n ? 1 : 0;
     return Math.exp(lfact(n) - lfact(y) - lfact(n - y) + y * Math.log(p) + (n - y) * Math.log1p(-p));
   }
-  function pbinom(y, n, p) { // P(Y <= y)
+  function pbinom(y, n, p, upper = false) { // P(Y <= y), or P(Y > y) when upper = true
+    if (Number.isNaN(y) || Number.isNaN(n) || Number.isNaN(p) || n < 0 || p < 0 || p > 1) return NaN;
     y = Math.floor(y);
-    if (y < 0) return 0; if (y >= n) return 1;
-    return ibeta(1 - p, n - y, y + 1);
+    if (y < 0) return upper ? 1 : 0; if (y >= n) return upper ? 0 : 1;
+    return upper ? ibeta(p, y + 1, n - y) : ibeta(1 - p, n - y, y + 1);
   }
   function dpois(y, k) {
     if (y < 0 || y !== Math.floor(y)) return 0;
     if (k === 0) return y === 0 ? 1 : 0;
     return Math.exp(-k + y * Math.log(k) - lfact(y));
   }
-  function ppois(y, k) { y = Math.floor(y); if (y < 0) return 0; return qgammaUpper(y + 1, k); }
+  function ppois(y, k, upper = false) {
+    if (Number.isNaN(y) || Number.isNaN(k) || k < 0) return NaN;
+    y = Math.floor(y);
+    if (y < 0) return upper ? 1 : 0;
+    return upper ? pgammaReg(y + 1, k) : qgammaUpper(y + 1, k);
+  }
 
   // ---------- Gauss–Legendre ----------
   function gaussLegendre(n) {
@@ -322,8 +361,6 @@
     for (let k = 0; k < pieces; k++) {
       const lo = a + k * h, c = lo + h / 2, r = h / 2;
       for (let i = 0; i < GL20.x.length; i++) s += GL20.w[i] * f(c + r * GL20.x[i]);
-      s *= 1; // keep
-      if (k === pieces - 1) break;
     }
     // apply radius once (all pieces same width)
     return s * h / 2;
@@ -332,7 +369,9 @@
   // ---------- Studentized range ----------
   // P(range of k iid N(0,1) <= w)
   function prange(w, k) {
+    if (Number.isNaN(w) || Number.isNaN(k) || k < 1) return NaN;
     if (w <= 0) return 0;
+    if (!isFinite(w)) return 1;
     // integrate k * phi(z) [Phi(z) - Phi(z-w)]^(k-1) over z
     const lo = -8.5, hi = 8.5 + w;
     const pieces = Math.max(12, Math.ceil((hi - lo) / 1.0));
@@ -346,7 +385,9 @@
   }
   const TUKEY_LIM = new Map();
   function ptukey(q, k, df, upper = false) {
+    if (Number.isNaN(q) || Number.isNaN(k) || Number.isNaN(df) || df <= 0 || k < 1) return NaN;
     if (q <= 0) return upper ? 1 : 0;
+    if (!isFinite(q)) return upper ? 0 : 1;
     let p;
     if (!isFinite(df) || df > 50000) p = prange(q, k);
     else {
@@ -363,7 +404,9 @@
     return upper ? 1 - p : p;
   }
   function qtukey(p, k, df) { // lower-tail quantile: bracketed secant (Illinois) iteration
-    if (k < 2) return 0;
+    if (Number.isNaN(p) || Number.isNaN(k) || Number.isNaN(df) || df <= 0 || k < 1 || p < 0 || p > 1) return NaN;
+    if (k < 2 || p === 0) return 0;
+    if (p === 1) return Infinity;
     const qi = qtukeyInf(p, k);
     if (!isFinite(df) || df > 50000) return qi;
     const f = (v) => ptukey(v, k, df) - p;
@@ -377,12 +420,13 @@
     while (fb < 0 && it++ < 60) { a = b; fa = fb; b = b * 1.1; fb = f(b); }
     let side = 0;
     for (let i = 0; i < 100; i++) {
+      if (fb === fa) break;
       const c = (a * fb - b * fa) / (fb - fa);
       const fc = f(c);
       if (Math.abs(fc) < 1e-13) return c;
       if (fc * fb > 0) { b = c; fb = fc; if (side === -1) fa /= 2; side = -1; }
       else { a = c; fa = fc; if (side === 1) fb /= 2; side = 1; }
-      if (Math.abs(b - a) < 2e-10 * c) return (a * fb - b * fa) / (fb - fa);
+      if (Math.abs(b - a) < 2e-10 * c) return fb === fa ? (a + b) / 2 : (a * fb - b * fa) / (fb - fa);
     }
     return (a + b) / 2;
   }

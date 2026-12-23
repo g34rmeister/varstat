@@ -22,7 +22,7 @@
     const g2 = n > 3 ? (n * (n + 1) / ((n - 1) * (n - 2) * (n - 3))) * L.sum(Array.from(s, (v) => ((v - mean) / sd) ** 4)) - 3 * (n - 1) ** 2 / ((n - 2) * (n - 3)) : NaN;
     const t = n > 1 ? D.qt(1 - alpha / 2, n - 1) : NaN;
     const median = n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
-    return { n, sum, ss, mean, median, min: s[0], max: s[n - 1], range: s[n - 1] - s[0], variance, sd, se, cv: 100 * sd / mean,
+    return { n, sum, ss, mean, median, min: s[0], max: s[n - 1], range: s[n - 1] - s[0], variance, sd, se, cv: mean !== 0 ? 100 * sd / Math.abs(mean) : NaN,
       a3, a4, g1, g2, ciLow: mean - t * se, ciHigh: mean + t * se, t, sorted: s, q1: percentile(s, 0.25, 5), q3: percentile(s, 0.75, 5) };
   }
 
@@ -51,7 +51,7 @@
     const s = summary(x);
     const n = s.n, A = s.range;
     let k;
-    if (method === 'manual' && kManual >= 2) k = Math.round(kManual);
+    if (method === 'manual' && kManual >= 2) k = Math.min(500, Math.round(kManual));
     else if (method === 'scott') k = Math.max(2, Math.round(A / (3.49 * s.sd * Math.pow(n, -1 / 3))));
     else k = Math.max(2, Math.round(n <= 100 ? Math.sqrt(n) : 5 * Math.log10(n)));
     if (!isFinite(k) || k < 2) k = 2;
@@ -127,8 +127,10 @@
 
   // ---------- one-sample location tests ----------
   function tTestOne(x, mu0, alt = 'two') {
-    const s = summary(x), t = (s.mean - mu0) / s.se, df = s.n - 1;
-    const p = alt === 'two' ? 2 * D.pt(-Math.abs(t), df) : alt === 'greater' ? D.pt(t, df, true) : D.pt(t, df);
+    const s = summary(x), df = s.n - 1;
+    const t = s.se > 0 ? (s.mean - mu0) / s.se : (s.mean === mu0 ? 0 : Math.sign(s.mean - mu0) * Infinity);
+    const p = s.se > 0 ? (alt === 'two' ? 2 * D.pt(-Math.abs(t), df) : alt === 'greater' ? D.pt(t, df, true) : D.pt(t, df))
+      : (s.mean === mu0 ? 1 : (alt === 'two' || (alt === 'greater' && s.mean > mu0) || (alt === 'less' && s.mean < mu0) ? 0 : 1));
     return { t, df, p, mean: s.mean, se: s.se };
   }
   // exact distribution of Wilcoxon signed-rank V for n (no ties)
@@ -140,7 +142,7 @@
   function wilcoxonSignedRank(x, mu0, alt = 'two') {
     const d = x.map((v) => v - mu0).filter((v) => v !== 0);
     const n = d.length;
-    if (n === 0) return { n, V: 0, p: 1, method: 'no non-zero differences' };
+    if (n === 0) return { n, V: 0, p: 1, method: T('no non-zero differences') };
     const abs = d.map((v, i) => ({ v: Math.abs(v), i })).sort((a, b) => a.v - b.v);
     const ranks = new Float64Array(n);
     let ties = false, tieCorr = 0;
@@ -171,6 +173,7 @@
 
   // ---------- bootstrap of the mean ----------
   function bootstrapMean(x, B = 2000, alpha = 0.05, seed = 12345) {
+    B = Math.max(2, Math.round(B) || 2000);
     const rnd = L.rng(seed), n = x.length, m = L.mean(x);
     const bs = new Float64Array(B);
     for (let b = 0; b < B; b++) { let s = 0; for (let i = 0; i < n; i++) s += x[Math.floor(rnd() * n)]; bs[b] = s / n; }
@@ -202,8 +205,12 @@
     };
   }
   function kde(x, kernel = 'gaussian', h, npts = 300) {
+    if (!(h > 0) || !isFinite(h)) throw new Error(T('Bandwidth h must be positive.'));
+    npts = Math.max(2, Math.round(npts) || 300);
     const K = KERNELS[kernel] || KERNELS.gaussian;
-    const n = x.length, min = Math.min(...x), max = Math.max(...x);
+    const n = x.length;
+    let min = Infinity, max = -Infinity;
+    for (const v of x) { if (v < min) min = v; if (v > max) max = v; }
     const lo = min - K.support * h, hi = max + K.support * h;
     const xs = [], ys = [];
     for (let i = 0; i < npts; i++) {

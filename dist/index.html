@@ -3127,7 +3127,10 @@ I18N.add('tl', {
         ginv[act[c]][ja] = s;
       }
     }
-    return { b, ginv, rank, sse, aliased, XtX };
+    // Leverages from the orthonormal basis: x'(X'X)^-1 x loses every digit when X is ill-conditioned
+    const leverage = new Float64Array(n);
+    for (const q of Q) for (let i = 0; i < n; i++) leverage[i] += q[i] * q[i];
+    return { b, ginv, rank, sse, aliased, XtX, leverage };
   }
 
   function inverse(A) {
@@ -4440,7 +4443,7 @@ I18N.add('tl', {
     const sst = L.sum(y.map((v) => (v - ybar) ** 2));
     const rank = fit.rank, dfE = n - rank, sse = Math.max(0, fit.sse), mse = dfE > 0 ? sse / dfE : NaN;
     const ssr = sst - sse;
-    return { n, p, b: Array.from(fit.b), ginv: fit.ginv, XtX: fit.XtX, aliased: fit.aliased, rank, dfE, sse, mse, ssr, sst, ybar };
+    return { n, p, b: Array.from(fit.b), ginv: fit.ginv, XtX: fit.XtX, aliased: fit.aliased, leverage: fit.leverage, rank, dfE, sse, mse, ssr, sst, ybar };
   }
 
   function regression(data, termExprs, yName, opts = {}) {
@@ -4501,10 +4504,9 @@ I18N.add('tl', {
       });
     }
     if (opts.diagnostics) {
-      const G = F.ginv;
       res.diag = M.X.map((x, i) => {
         const yhat = L.dot(x, F.b);
-        let h = 0; for (let a = 0; a < p; a++) for (let c = 0; c < p; c++) h += x[a] * G[a][c] * x[c];
+        const h = F.leverage[i];
         const e = M.y[i] - yhat, seFit = Math.sqrt(Math.max(0, F.mse * h));
         const oneMinusH = 1 - h, okH = oneMinusH > 1e-12;
         const seRes = okH ? Math.sqrt(Math.max(0, F.mse * oneMinusH)) : 0;

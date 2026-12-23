@@ -419,6 +419,16 @@ test('a source with no effect is not significant when the error is only rounding
   }
 });
 
+test('leverages stay exact for nearly collinear columns with a large offset', () => {
+  const n = 20, x1 = Array.from({ length: n }, (_, i) => 1e5 + i / 2), e = Array.from({ length: n }, (_, i) => ((i * 7) % 5 - 2) * 1e-3);
+  const y = x1.map((v, i) => i + ((i * 3) % 4));
+  const lev = (a, b) => Reg.regression(table({ a, b, y }), ['a', 'b'], 'y', { diagnostics: true }).diag.map((g) => g.h);
+  // the same column space, centred and orthogonal enough to be harmless
+  const got = lev(x1, x1.map((v, i) => v + e[i])), ref = lev(x1.map((v) => v - 1e5), e.map((v) => v * 1e3));
+  got.forEach((h, i) => approx(h, ref[i], 1e-6, 'row ' + (i + 1)));
+  approx(got.reduce((s, h) => s + h, 0), 3, 1e-9);
+});
+
 // ---------------- all bundled examples ----------------
 test('all bundled CSV examples parse cleanly', () => {
   const dir = path.join(__dirname, '..', 'examples');

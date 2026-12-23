@@ -137,7 +137,10 @@
         ginv[act[c]][ja] = s;
       }
     }
-    return { b, ginv, rank, sse, aliased, XtX };
+    // Leverages from the orthonormal basis: x'(X'X)^-1 x loses every digit when X is ill-conditioned
+    const leverage = new Float64Array(n);
+    for (const q of Q) for (let i = 0; i < n; i++) leverage[i] += q[i] * q[i];
+    return { b, ginv, rank, sse, aliased, XtX, leverage };
   }
 
   function inverse(A) {

@@ -54,7 +54,7 @@
 
   // ---------- toast / busy ----------
   let toastTimer;
-  function toast(msg) { let t = $('.toast'); if (!t) { t = h('div', { class: 'toast', role: 'status' }); document.body.append(t); } t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 3200); }
+  function toast(msg) { let t = $('.toast'); if (!t) { t = h('div', { class: 'toast', role: 'status' }); document.body.append(t); } t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), Math.min(15000, Math.max(3200, 70 * msg.length))); }
   function busy(label, fn) {
     const b = h('div', { class: 'busy' }, h('div', null, label || T('Computing…')));
     document.body.append(b);
@@ -106,7 +106,11 @@
     S.ds = { columns: ds.columns }; S.dsName = name || T('Untitled'); S.dsToken++;
     renderLimit = MAX_RENDER;
     renderGrid(); persist();
-    if (!silent) toast(T('Opened {0}: {1} variables, {2} rows', S.dsName, S.ds.columns.length, nRows()));
+    if (silent) return;
+    const notes = [T('Opened {0}: {1} variables, {2} rows', S.dsName, S.ds.columns.length, nRows())];
+    if (ds.filledCells) notes.push(T('Empty cells filled from merged cells: {0}.', ds.filledCells));
+    for (const c of Data.nearlyNumeric(S.ds.columns).slice(0, 3)) notes.push(T('{0} was read as text because of: {1}.', c.name, c.entries.slice(0, 3).join(', ') + (c.entries.length > 3 ? ', …' : '')));
+    toast(notes.join(' · '));
   }
   function decodeText(buf) {
     try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
@@ -132,7 +136,8 @@
       const sheetName = wb.SheetNames.length > 1 ? await pickSheetDialog(wb.SheetNames) : wb.SheetNames[0];
       if (!sheetName) return;
       const sheet = wb.Sheets[sheetName];
-      ds = Data.fromMatrix(XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true, defval: null }));
+      const filledCells = Data.fillMergedCells(sheet);
+      ds = { ...Data.fromMatrix(XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true, defval: null })), filledCells };
     } else if (ext === 'fdt') ds = Data.parseFDT(buf);
     else ds = Data.parseDelimited(decodeText(buf));
     setDataset(ds, file.name);
@@ -218,6 +223,7 @@
       while (c.values.length <= i) c.values.push(null);
       c.values[i] = raw;
     }
+    if (c.texts) c.texts[i] = raw === '' ? null : raw;
     inp.parentElement.classList.toggle('missing', raw === '');
     persist();
   }
@@ -228,7 +234,7 @@
     S.report.push(entry); persist(); renderReport(entry.id); switchTab('report');
     return entry;
   }
-  const snapshot = () => ({ columns: S.ds.columns.map((c) => ({ name: c.name, type: c.type, values: c.values.slice() })) });
+  const snapshot = () => ({ columns: S.ds.columns.map((c) => ({ name: c.name, type: c.type, values: c.values.slice(), ...(c.texts ? { texts: c.texts.slice() } : {}) })) });
   // add a result that can be regenerated (e.g. after a language change)
   function record(titleKey, make, opts) {
     const e = addEntry(T(titleKey), make(), opts);
@@ -426,7 +432,7 @@
           if (!items[next].disabled) break;
         }
         activeIdx = next;
-        if (!multi) { sel.clear(); sel.add(items[activeIdx].value); render(); onChange && onChange([...sel]); onActivate && onActivate(items[activeIdx].value, false); }
+        if (!multi) { sel.clear(); sel.add(items[activeIdx].value); render(); onChange && onChange([...sel]); onActivate && onActivate(items[activeIdx].value, false, true); }
         else {
           box.querySelectorAll('.item.active').forEach((x) => x.classList.remove('active'));
           const rowEl = box.querySelector(`[data-idx="${activeIdx}"]`);
@@ -467,8 +473,12 @@
           if (nn !== c.name && colNames().includes(nn)) return toast(T('A variable named {0} already exists.', nn));
           c.name = nn;
           if (type.value !== c.type) {
-            if (type.value === 'text') c.values = c.values.map((v) => (v === null ? null : String(v)));
-            else c.values = c.values.map((v) => { if (v === null) return null; const x = Data.parseCellNumber(v, I18N.lang === 'pt' || I18N.lang === 'es'); return isFinite(x) ? x : null; });
+            if (type.value === 'text') { c.values = c.values.map((_, i) => Data.cellText(c, i)); delete c.texts; }
+            else {
+              const r = Data.textToNumbers(c.values, I18N.lang === 'pt' || I18N.lang === 'es');
+              c.values = r.values; if (r.texts) c.texts = r.texts;
+              if (r.lost) toast(T('{0}: entries that are not numbers and became missing values: {1}.', c.name, r.lost));
+            }
             c.type = type.value;
           }
           renderGrid(); persist(); close();
@@ -477,7 +487,7 @@
   function computeDialog() {
     if (!requireData()) return;
     const name = inp({ value: T('NewVar') }), expr = inp({ placeholder: T('e.g. (X1 + X2) / 2  or  ln([Yield])'), style: { fontFamily: 'var(--f-data)' } });
-    const vars = listbox(varItems((c) => c.type === 'numeric'), { onActivate: (v) => { expr.value += (/^[A-Za-z_À-ɏ][\w.À-ɏ]*$/.test(v) || v.includes(']') ? v : '[' + v + ']'); expr.focus(); } });
+    const vars = listbox(varItems((c) => c.type === 'numeric'), { onActivate: (v, dbl, moved) => { if (moved) return; expr.value += (/^[A-Za-z_À-ɏ][\w.À-ɏ]*$/.test(v) || v.includes(']') ? v : '[' + v + ']'); expr.focus(); } });
     dialog({ title: T('Compute a new variable'), body: [h('div', { class: 'cols2' }, h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Numeric variables (click to insert)')), vars), h('div', { style: { display: 'flex', flexDirection: 'column', gap: '12px' } }, field(T('New variable name'), name), field(T('Expression'), expr), h('p', { class: 'note' }, T('Operators: + − * / ^ and parentheses. Functions: ln, log (base 10), log2, exp, sqrt, abs, sin, cos, tan. Rows where the expression is undefined become missing.')))) ],
       actions: [{ label: T('Create'), primary: true, onClick: (close) => {
         try {
@@ -512,7 +522,7 @@
         const N = nRows(), lo = Math.max(1, Math.round(num(a))) - 1, hi = Math.min(N, Math.round(num(b)));
         const keep = []; for (let i = 0; i < N; i++) { const inRange = i >= lo && i < hi; const isEmpty = S.ds.columns.every((c) => c.values[i] === null || c.values[i] === undefined); keep.push(!(inRange && (!empty.checked || isEmpty))); }
         const removed = keep.filter((k) => !k).length;
-        S.ds.columns.forEach((c) => { c.values = c.values.filter((_, i) => keep[i]); }); renderGrid(); persist(); close(); toast(T('Deleted {0} rows', removed));
+        S.ds.columns.forEach((c) => { c.values = c.values.filter((_, i) => keep[i]); if (c.texts) c.texts = c.texts.filter((_, i) => keep[i]); }); renderGrid(); persist(); close(); toast(T('Deleted {0} rows', removed));
       } }] });
   }
   function newDatasetDialog() {

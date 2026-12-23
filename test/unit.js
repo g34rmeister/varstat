@@ -366,6 +366,49 @@ test('reports: constant Shapiro-Wilk, direct tails, Cook\'s D, p kind, pctLabel'
   assert.strictEqual(gr.find((b) => b.type === 'kv').rows[0][1], 2);
 });
 
+// ---------------- reference values (scipy 1.18, statsmodels 0.15) ----------------
+const table = (cols) => ({ columns: Object.entries(cols).map(([name, values]) => ({ name, values, type: typeof values[0] === 'number' ? 'numeric' : 'text' })) });
+const G3 = table({ t: [...'aaaabbbccccc'], y: [20.1, 22.4, 19.8, 21.7, 25.3, 24.1, 26.8, 18.2, 17.5, 19.9, 18.8, 16.4] });
+
+test('one-way ANOVA table matches scipy', () => {
+  const f = Anova.fitModel(G3, Anova.parseModel(['t'], ['t', 'y']), 'y'), r = f.rows[0];
+  assert.deepStrictEqual([r.df, f.residual.df], [2, 9]);
+  approx(r.ss, 98.32466666666662); approx(f.residual.ss, 15.332);
+  approx(r.F, 28.85866162274981);
+  assert.ok(Math.abs(r.p / 0.00012162350941753283 - 1) < 1e-8, `p = ${r.p}`);
+});
+
+test('Tukey and LSD critical differences match scipy', () => {
+  const items = [['a', 21, 4], ['b', 25.4, 3], ['c', 18.16, 5]].map(([label, mean, n]) => ({ label, mean, n }));
+  const o = { mse: 15.332 / 9, df: 9, alpha: 0.05 };
+  approx(Anova.compareMeans(items, { ...o, method: 'tukey' }).dms, 2.63343201959032, 1e-7);
+  approx(Anova.compareMeans(items, { ...o, method: 'lsd' }).dms, 2.1336766226864974, 1e-8);
+});
+
+test('two-sample t tests match scipy', () => {
+  const r = Inf.testDiffMeans({ m1: 10.2, s1: 1.5, n1: 8, m2: 8.6, s2: 1.9, n2: 11 });
+  approx(r.pooled.t, 1.9716716802856347); approx(r.pooled.p, 0.06514583388185041); assert.strictEqual(r.pooled.df, 17);
+  approx(r.welch.t, 2.0495448210571734); approx(r.welch.p, 0.05632851570394814);
+});
+
+test('linear regression matches statsmodels', () => {
+  const d = table({ x1: [1, 2, 3, 4, 5, 6, 7, 8], x2: [2, 1, 4, 3, 6, 8, 5, 9], y: [3.1, 3.9, 7.2, 6.8, 10.9, 13.2, 11.1, 16.8] });
+  const r = Reg.regression(d, ['x1', 'x2'], 'y', { type1: true, diagnostics: true });
+  const each = (got, exp) => exp.forEach((v, i) => approx(got[i], v, 1e-9));
+  each(r.coefs.map((c) => c.estimate), [0.6296296296296293, 0.8518518518518514, 0.9814814814814806]);
+  each(r.coefs.map((c) => c.se), [0.3674821245924267, 0.1469928498369708, 0.12787167778986736]);
+  each(r.coefs.map((c) => c.p), [0.14731736597968387, 0.002155351466177734, 0.0005982148491835078]);
+  approx(r.fit.sse, 1.1037037037037056);
+  each(r.type1.map((t) => t.F), [639.5134228187908, 58.91359060402682]);
+  each(r.diag.map((g) => g.cook), [0.2798670955614631, 0.5405633273947402, 0.004321749787217651, 0.021620914345206695, 0.00568819243287307, 0.2669152171475432, 1.2710071355719699, 0.6433157274664999]);
+  each(r.diag.map((g) => g.rstud), [-0.995157669191959, 2.0333094003632324, 0.1925187392929829, -0.4061879258161243, 0.2579186404908773, -1.1080866083440684, -1.6768495507786578, 1.8317288777552647]);
+});
+
+test('Scott class count follows 3.49 s n^(-1/3)', () => {
+  const x = Array.from({ length: 64 }, (_, i) => i); // range 63, s = 18.6190, width 16.245 -> 4 classes
+  assert.strictEqual(Desc.freqDist(x, 'scott').k ?? Desc.freqDist(x, 'scott').classes.length, 4);
+});
+
 // ---------------- all bundled examples ----------------
 test('all bundled CSV examples parse cleanly', () => {
   const dir = path.join(__dirname, '..', 'examples');

@@ -5,7 +5,8 @@
 const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
 const pw = require('playwright-core');
 const XLSX = require('xlsx');
-const DATA = path.join(__dirname, '..', 'examples'), SISVAR = '/mnt/user-data/uploads/Sisvar 6.6 (64-bit)/Exemplos/';
+const DATA = path.join(__dirname, '..', 'examples'), SISVAR = process.env.SISVAR_DATA || '';
+const CHROME = ['/opt/pw-browsers/chromium-1194/chrome-linux/chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find((p) => fs.existsSync(p));
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex').slice(0, 12);
 
 function fixtures(dir) {
@@ -19,7 +20,7 @@ function fixtures(dir) {
   f['mreg.txt'] = Buffer.from(m.map((r) => r.map((v) => String(v).replace('.', ',')).join('\t')).join('\r\n'));
   f['mreg.xlsx'] = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
   f['mreg.ods'] = XLSX.write(wb, { type: 'buffer', bookType: 'ods' });
-  for (const n of ['Arvore.fdt', 'Pimen157.fdt']) if (fs.existsSync(SISVAR + n)) f[n] = fs.readFileSync(SISVAR + n);
+  if (SISVAR) for (const n of ['Arvore.fdt', 'Pimen157.fdt']) if (fs.existsSync(path.join(SISVAR, n))) f[n] = fs.readFileSync(path.join(SISVAR, n));
   for (const [k, v] of Object.entries(f)) fs.writeFileSync(path.join(dir, k), v);
   return f;
 }
@@ -119,7 +120,7 @@ async function battery(p, { saveDir, getSaved }) {
 }
 
 async function web(file, outPath) {
-  const b = await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--headless=new'] });
+  const b = await pw.chromium.launch({ ...(CHROME ? { executablePath: CHROME } : {}), args: ['--headless=new'] });
   const ctx = await b.newContext({ acceptDownloads: true, viewport: { width: 1360, height: 860 } });
   // the published page loads SheetJS from jsDelivr; serve the identical npm file locally (the sandbox has no CDN access)
   await ctx.route('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', (r) => r.fulfill({ path: path.join(__dirname, '../node_modules/xlsx/dist/xlsx.full.min.js'), contentType: 'text/javascript' }));

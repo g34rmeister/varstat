@@ -24,8 +24,9 @@ function examples() {
   const list = fs.readdirSync(dir).filter((f) => f.endsWith('.csv')).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
   const arr = list.map((f) => {
     let buf = fs.readFileSync(path.join(dir, f));
-    let txt = buf.toString('utf8');
-    if (txt.includes('�')) txt = buf.toString('latin1');
+    let txt;
+    try { txt = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+    catch (e) { txt = new TextDecoder('windows-1252').decode(buf); }
     const [design, desc] = EX_DESC[f] || ['', ''];
     return { file: f, design, desc, csv: txt };
   });
@@ -35,8 +36,13 @@ function examples() {
 
 const MODULES = ['src/i18n.js', 'src/i18n/en.js', 'src/i18n/pt.js', 'src/i18n/es.js', 'src/i18n/tl.js', 'src/dist.js', 'src/linalg.js', 'src/data.js', 'src/anova.js', 'src/desc.js', 'src/inference.js', 'src/regress.js', 'src/design.js', 'src/reports.js', '@examples', 'src/ui/charts.js', 'src/ui/app.js', 'src/ui/dialogs.js'];
 function scripts({ inlineXLSX, desktop }) {
-  const xl = inlineXLSX ? `<script>${R('node_modules/xlsx/dist/xlsx.full.min.js').replace(/<\/script/gi, '<\\/script')}</script>` : '<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>';
-  const body = MODULES.filter((m) => m === '@examples' || fs.existsSync(path.join(__dirname, m))).map((m) => (m === '@examples' ? examples() : R(m))).join('\n;\n');
+  const xl = inlineXLSX ? `<script>${R('node_modules/xlsx/dist/xlsx.full.min.js').replace(/<\/script/gi, '<\\/script')}</script>` : '<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>';
+  const body = MODULES.map((m) => {
+    if (m === '@examples') return examples();
+    const p = path.join(__dirname, m);
+    if (!fs.existsSync(p)) throw new Error('Missing build module: ' + m);
+    return R(m);
+  }).join('\n;\n');
   return xl + '\n' + (desktop ? '<script>document.documentElement.dataset.shell = "desktop";</script>\n' : '') + `<script>\n${body.replace(/<\/script/gi, '<\\/script')}\n</script>`;
 }
 function page(opts) {
@@ -46,12 +52,12 @@ function page(opts) {
 }
 fs.mkdirSync(path.join(__dirname, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(__dirname, 'dist/index.html'), page({ inlineXLSX: false }));
-const full = (b) => `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n${b.replace('<title>', '</head><body><title>')}</body></html>`;
-// offline: proper document wrapper (the published page gets its skeleton from the host)
-const off = page({ inlineXLSX: true });
-fs.writeFileSync(path.join(__dirname, 'dist/VarStat.html'), `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n${off}\n</html>`);
+const wrapHTML = (body, extraHead = '') => `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${extraHead}\n${body.replace('<div class="app">', '</head><body>\n<div class="app">')}\n</body></html>`;
+// offline: proper document wrapper with Google Fonts stripped so no network requests happen offline
+const off = page({ inlineXLSX: true }).replace(/<link [^>]*fonts\.(googleapis|gstatic)[^>]*>\n?/g, '');
+fs.writeFileSync(path.join(__dirname, 'dist/VarStat.html'), wrapHTML(off));
 fs.mkdirSync(path.join(__dirname, 'desktop/app'), { recursive: true });
 const desk = page({ inlineXLSX: true, desktop: true }).replace(/<link [^>]*fonts\.(googleapis|gstatic)[^>]*>\n?/g, '');
-fs.writeFileSync(path.join(__dirname, 'desktop/app/index.html'), `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:">\n${desk}\n</html>`);
-void full;
+const csp = '\n<meta http-equiv="Content-Security-Policy" content="default-src \'self\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src \'self\' data: blob:; font-src \'self\' data:">';
+fs.writeFileSync(path.join(__dirname, 'desktop/app/index.html'), wrapHTML(desk, csp));
 console.log('built', ['dist/index.html', 'dist/VarStat.html', 'desktop/app/index.html'].map((f) => f + ' ' + (fs.statSync(path.join(__dirname, f)).size / 1024).toFixed(0) + 'KB').join(', '));

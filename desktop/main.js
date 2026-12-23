@@ -62,7 +62,10 @@ function buildMenu(menus, L) {
 ipcMain.on('menus', (e, menus, labels) => buildMenu(menus, labels));
 ipcMain.on('renderer-ready', () => { rendererReady = true; while (pendingFiles.length && win) win.webContents.send('open-file', pendingFiles.shift()); });
 ipcMain.handle('save', async (e, { name, data }) => {
-  const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('documents'), name) });
+  const safeName = path.basename(String(name || 'output'));
+  const ext = path.extname(safeName).replace(/^\./, '').toLowerCase();
+  const filters = ext ? [{ name: ext.toUpperCase(), extensions: [ext] }, { name: 'All files', extensions: ['*'] }] : undefined;
+  const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('documents'), safeName), filters });
   if (r.canceled || !r.filePath) return { canceled: true };
   fs.writeFileSync(r.filePath, typeof data === 'string' ? data : Buffer.from(data));
   return { path: r.filePath };
@@ -76,13 +79,13 @@ ipcMain.handle('open', async (e, { filters }) => {
 
 // files opened via Finder / Explorer ("Open with VarStat") or the command line
 app.on('open-file', (e, fp) => { e.preventDefault(); sendFile(fp); });
-const argFiles = process.argv.slice(1).filter((a) => /\.(csv|txt|tsv|dat|xlsx|xls|ods|fdt)$/i.test(a) && fs.existsSync(a));
+const argFiles = process.argv.slice(1).filter((a) => /\.(csv|txt|tsv|dat|xlsx|xls|xlsm|ods|fdt)$/i.test(a) && fs.existsSync(a));
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', (e, argv) => {
     if (win) { if (win.isMinimized()) win.restore(); win.focus(); }
-    argv.slice(1).filter((a) => /\.(csv|txt|tsv|dat|xlsx|xls|ods|fdt)$/i.test(a) && fs.existsSync(a)).forEach(sendFile);
+    argv.slice(1).filter((a) => /\.(csv|txt|tsv|dat|xlsx|xls|xlsm|ods|fdt)$/i.test(a) && fs.existsSync(a)).forEach(sendFile);
   });
   app.whenReady().then(() => {
     createWindow();

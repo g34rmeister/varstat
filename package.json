@@ -4,7 +4,8 @@
   "description": "Statistics for designed experiments, following the methods of Sisvar — English, Português, Español, Tagalog.",
   "scripts": {
     "build": "node build.js",
-    "test": "node test/examples_R.js"
+    "test": "node test/unit.js",
+    "test:r": "node test/examples_R.js"
   },
   "keywords": [],
   "author": "Khánh Giang Lê",

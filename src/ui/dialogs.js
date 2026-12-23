@@ -5,7 +5,7 @@
   const { h, dialog, listbox, field, inp, sel, num, nid, varItems, requireData, toast, busy, showError, colNames } = App;
   const S = App.S;
   const col = (n) => S.ds.columns.find((c) => c.name === n);
-  const quoteName = (v) => (/[\s*()+\-/^\[\]=]/.test(v) ? '[' + v + ']' : v);
+  const quoteName = (v) => (/^[A-Za-z_À-ɏ][\w.À-ɏ]*$/.test(v) || v.includes(']') ? v : '[' + v + ']');
   const chk = (label, checked, attrs = {}) => { const c = h('input', { type: 'checkbox', id: nid('c'), checked, ...attrs }); return { el: h('label', { class: 'chk', for: c.id }, c, label), c }; };
   const radioGroup = (name, opts, value, onChange) => {
     const wrap = h('div', { class: 'checks', role: 'radiogroup' });
@@ -16,15 +16,31 @@
   const ALTS = () => [['two', T('two-sided (≠)')], ['greater', T('greater than (>)')], ['less', T('less than (<)')]];
   const TESTS = () => [['tukey', T('Tukey test')], ['snk', T('Student–Newman–Keuls (SNK) test')], ['bonferroni', T('Bonferroni t test')], ['lsd', T('t test (LSD)')], ['scottknott', T('Scott–Knott test')], ['wallerduncan', T('Waller–Duncan k-ratio t test')], ['contrasts', T('Contrasts')], ['regression', T('Regression analysis')]];
   const TRANSFORMS = () => Object.entries(A.TRANSFORMS).map(([k, v]) => [k, k === 'none' ? T('None') : v.label]);
-  const parseNumbers = (txt) => txt.split(/[\s;\n\t]+|,(?=\s)|,$/).map((t) => t.trim()).filter(Boolean).map((t) => window.Data.parseNumber(t, /,/.test(t) && !/\./.test(t))).filter((v) => isFinite(v));
+  const parseNumbers = (txt) => {
+    const preferDC = I18N.lang === 'pt' || I18N.lang === 'es';
+    return txt.split(/[\s;\n\t]+|,(?=\s)|,$/).map((t) => t.trim()).filter(Boolean).map((t) => window.Data.parseCellNumber(t, preferDC)).filter((v) => isFinite(v));
+  };
+  const validAlpha = (val, label) => {
+    if (!(val > 0 && val < 1)) throw new Error(T('{0} must be between 0 and 1.', label || T('Significance level (α)')));
+    return val;
+  };
+  const termKeys = (terms) => {
+    const counts = new Map();
+    return terms.map((t) => {
+      const base = t.type + ':' + t.label;
+      const occ = (counts.get(base) || 0) + 1;
+      counts.set(base, occ);
+      return occ === 1 ? base : `${base}#${occ}`;
+    });
+  };
 
   // =====================================================================
   // ANOVA
   // =====================================================================
   function anova() {
     if (!requireData()) return;
-    const st = S.lastAnova && S.lastAnova.dsName === S.dsName ? S.lastAnova : { dsName: S.dsName, terms: [], opts: {}, responses: {} };
-    S.lastAnova = st;
+    const saved = S.lastAnova && S.lastAnova.dsToken === S.dsToken ? S.lastAnova : { dsToken: S.dsToken, terms: [], opts: {}, responses: {} };
+    const st = { dsToken: saved.dsToken, terms: saved.terms.slice(), opts: JSON.parse(JSON.stringify(saved.opts)), responses: JSON.parse(JSON.stringify(saved.responses)) };
     let step = 1, parsed = [];
     const stepsBar = h('div', { class: 'steps' });
     const content = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '14px' } });
@@ -73,12 +89,13 @@
     }
     function renderTests() {
       const nErr = parsed.filter((t) => t.type === 'error').length + 1;
+      const keys = termKeys(parsed);
       content.append(h('p', { class: 'note', style: { margin: 0 } }, T('Add up to 7 tests per source. Sources without tests show only their F test.')));
-      let errCount = 0;
       parsed.forEach((t, ti) => {
-        if (t.type === 'error') { errCount++; return; }
+        if (t.type === 'error') return;
+        const tkey = keys[ti];
         const testedBy = (() => { const k = parsed.findIndex((x, j) => j > ti && x.type === 'error'); return k >= 0 ? T('Error {0}', parsed.slice(0, k + 1).filter((x) => x.type === 'error').length) : (nErr > 1 ? T('Error {0}', nErr) : T('Error')); })();
-        const list = st.opts[ti] || (st.opts[ti] = []);
+        const list = st.opts[tkey] || (st.opts[tkey] = []);
         const card = h('div', { class: 'src-card' });
         const body = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } });
         const draw = () => { body.innerHTML = ''; list.forEach((op, oi) => body.append(optionRow(t, op, () => { list.splice(oi, 1); draw(); }, nErr))); };
@@ -87,7 +104,6 @@
         draw();
         content.append(card);
       });
-      void errCount;
     }
     function optionRow(t, op, remove, nErr) {
       const multi = t.all.length > 1;
@@ -153,14 +169,30 @@
       content.append(h('p', { class: 'note', style: { margin: 0 } }, T('Tick the response variables to analyse. Each ticked transformation produces a separate analysis.')), h('div', { class: 'tbl-wrap' }, tbl));
     }
     async function run() {
-      const resp = Object.entries(st.responses).filter(([n, r]) => r.on && col(n));
+      const used = new Set(parsed.flatMap((t) => t.all));
+      const resp = Object.entries(st.responses).filter(([n, r]) => r.on && !used.has(n) && col(n) && col(n).type === 'numeric');
       if (!resp.length) return toast(T('Tick at least one response variable.'));
-      const ds = App.snapshot(), terms = parsed.slice(), opts = JSON.parse(JSON.stringify(st.opts)), rs = resp.map(([n, r]) => [n, r.tf.length ? r.tf.slice() : ['none']]), dsName = S.dsName;
+      const keys = termKeys(parsed);
+      const opts = {};
+      try {
+        parsed.forEach((t, ti) => {
+          const list = st.opts[keys[ti]];
+          if (!list || !list.length) return;
+          opts[ti] = list.map((op) => {
+            const copy = JSON.parse(JSON.stringify(op));
+            if (!['regression', 'contrasts'].includes(copy.test)) copy.alpha = validAlpha(copy.alpha, T('Significance level for {0}', t.label));
+            if (copy.test === 'wallerduncan' && !(copy.kratio > 0)) throw new Error(T('k-ratio must be positive for {0}.', t.label));
+            return copy;
+          });
+        });
+      } catch (e) { showError(e); return; }
+      S.lastAnova = { dsToken: S.dsToken, terms: st.terms.slice(), opts: JSON.parse(JSON.stringify(st.opts)), responses: JSON.parse(JSON.stringify(st.responses)) };
+      const ds = App.snapshot(), terms = parsed.slice(), rs = resp.map(([n, r]) => [n, r.tf.length ? r.tf.slice() : ['none']]), dsName = S.dsName, order = S.settings.order;
       await busy(T('Computing…'), () => {
         App.record('Analysis of variance', () => {
           const blocks = [{ type: 'kv', rows: [[T('Model'), terms.map((t) => t.display).join(' + ') + ' + ' + T('Error')], [T('Data'), dsName]] }];
           for (const [name, tfs] of rs) for (const tf of tfs) {
-            try { blocks.push(...A.analyze(ds, terms, name, tf, opts, S.settings).blocks); }
+            try { blocks.push(...A.analyze(ds, terms, name, tf, opts, { order }).blocks); }
             catch (e) { blocks.push({ type: 'heading', level: 2, text: T('Response variable: {0}', name) }, { type: 'warning', text: e.message }); }
           }
           return blocks;
@@ -193,19 +225,36 @@
     const typedBox = field(T('Sample values'), typed);
     const src = radioGroup(nid('src'), [['file', T('Variables in the file')], ['typed', T('Type the values')]], mode, (v) => { mode = v; fileBox.hidden = v !== 'file'; typedBox.hidden = v !== 'typed'; });
     fileBox.hidden = mode !== 'file'; typedBox.hidden = mode !== 'typed';
+    const syncDisabled = () => {
+      const hasFreq = o.freq.c.checked, hasHist = o.hist.c.checked;
+      o.normal.c.disabled = !hasHist;
+      fm.disabled = !(hasFreq || hasHist);
+      kman.disabled = !(hasFreq || hasHist) || fm.value !== 'manual';
+      pm.disabled = !o.pct.c.checked;
+      ps.disabled = !o.pct.c.checked;
+      mu0.disabled = !o.mean.c.checked;
+      alt.disabled = !o.mean.c.checked;
+      tw.c.disabled = !o.mean.c.checked;
+      ts.c.disabled = !o.mean.c.checked;
+      B.disabled = !o.boot.c.checked;
+    };
+    [o.freq.c, o.hist.c, o.pct.c, o.mean.c, o.boot.c, fm].forEach((el) => el.addEventListener('change', syncDisabled));
+    syncDisabled();
     dialog({ title: T('Descriptive statistics'), body: [src, fileBox, typedBox,
       h('div', { class: 'row' }, field(T('Significance level (α)'), alpha)),
       h('div', { class: 'cols2' },
         h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Options')), h('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } }, o.freq.el, o.hist.el, o.normal.el, field(T('Number of classes'), fm), field(T('Classes (manual)'), kman), o.normality.el)),
         h('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } }, o.pct.el, h('div', { class: 'row' }, field(T('Method'), pm), field(T('Step'), ps)), o.mean.el, h('div', { class: 'row' }, field('H0: M =', mu0), field(T('Alternative'), alt)), h('div', { class: 'checks' }, tw.el, ts.el), o.boot.el, field(T('Bootstrap resamples'), B)))],
     actions: [{ label: T('Analyse'), primary: true, onClick: (close) => {
-      const options = { freq: o.freq.c.checked, hist: o.hist.c.checked, normal: o.normal.c.checked, normality: o.normality.c.checked, freqMethod: fm.value, k: num(kman), percentiles: o.pct.c.checked, pctMethod: +pm.value, pctStep: +ps.value,
-        meanTest: o.mean.c.checked ? { mu0: num(mu0) || 0, alt: alt.value, wilcoxon: tw.c.checked, sign: ts.c.checked } : null, bootstrap: o.boot.c.checked, B: Math.max(100, Math.round(num(B)) || 2000) };
-      const a = num(alpha) > 0 && num(alpha) < 1 ? num(alpha) : 0.05;
-      let args;
-      if (mode === 'typed') { const x = parseNumbers(typed.value); if (x.length < 2) return toast(T('Enter at least two numbers.')); args = { typed: { values: x, name: T('Typed sample') }, alpha: a, options }; }
-      else { const v = vars.getSelected(); if (!v.length) return toast(T('Select at least one variable.')); args = { vars: v, by: by.value || null, rowFrom: num(from) || null, rowTo: num(to) || null, alpha: a, options }; }
-      const ds = App.snapshot(); busy(T('Computing…'), () => { App.record('Descriptive statistics', () => R.descriptive(ds, args)); close(); });
+      try {
+        const a = validAlpha(num(alpha));
+        const options = { freq: o.freq.c.checked, hist: o.hist.c.checked, normal: o.normal.c.checked, normality: o.normality.c.checked, freqMethod: fm.value, k: num(kman), percentiles: o.pct.c.checked, pctMethod: +pm.value, pctStep: +ps.value,
+          meanTest: o.mean.c.checked ? { mu0: num(mu0) || 0, alt: alt.value, wilcoxon: tw.c.checked, sign: ts.c.checked } : null, bootstrap: o.boot.c.checked, B: Math.min(100000, Math.max(100, Math.round(num(B)) || 2000)) };
+        let args;
+        if (mode === 'typed') { const x = parseNumbers(typed.value); if (x.length < 2) return toast(T('Enter at least two numbers.')); args = { typed: { values: x, name: T('Typed sample') }, alpha: a, options }; }
+        else { const v = vars.getSelected(); if (!v.length) return toast(T('Select at least one variable.')); args = { vars: v, by: by.value || null, rowFrom: num(from) || null, rowTo: num(to) || null, alpha: a, options }; }
+        const ds = App.snapshot(); busy(T('Computing…'), () => { App.record('Descriptive statistics', () => R.descriptive(ds, args)); close(); });
+      } catch (e) { showError(e); }
     } }] });
   }
 
@@ -258,7 +307,7 @@
     v.addEventListener('change', () => { fillH(); draw(); }); [k, hc].forEach((e) => e.addEventListener('change', draw)); [hm, np].forEach((e) => e.addEventListener('input', draw));
     fillH(); draw();
     dialog({ title: T('Kernel density estimation'), body: [h('div', { class: 'cols3' }, field(T('Variable'), v), field(T('Kernel'), k), field(T('Points'), np)), h('div', { class: 'row' }, field(T('Smoothing parameter (h)'), hc), field(T('Manual h'), hm)), preview],
-      actions: [{ label: T('Add to report'), primary: true, onClick: (close) => { const x = xs(); if (x.length < 2) return; const kk = { kernel: k.value, hChoice: hc.value, h: num(hm), npts: Math.round(num(np)) || 300 }, vn = v.value; App.record('Kernel density estimation', () => R.kernelReport(vn, x, kk)); close(); } }] });
+      actions: [{ label: T('Add to report'), primary: true, onClick: (close) => { try { const x = xs(); if (x.length < 2) return; const kk = { kernel: k.value, hChoice: hc.value, h: num(hm), npts: Math.min(2000, Math.max(20, Math.round(num(np)) || 300)) }, vn = v.value; App.record('Kernel density estimation', () => R.kernelReport(vn, x, kk)); close(); } catch (e) { showError(e); } } }] });
   }
 
   // =====================================================================
@@ -336,16 +385,18 @@
       if (src === 'file' && param !== 'proportion') {
         const c = col(v.value); if (!c) throw new Error(T('Select a variable.'));
         if (param === 'diff') {
-          const g = col(cls.value), lv = A.levelsOf(g.values);
+          const g = col(cls.value);
+          if (!g) throw new Error(T('Select a classification variable with 2 levels.'));
+          const lv = A.levelsOf(g.values);
           if (lv.length !== 2) throw new Error(T('The classification variable must have exactly 2 levels (it has {0}).', lv.length));
-          const part = (L) => c.values.filter((x, i) => typeof x === 'number' && String(g.values[i]) === String(L));
+          const part = (L) => c.values.filter((x, i) => typeof x === 'number' && isFinite(x) && String(g.values[i]) === String(L));
           const a = R.summarize(part(lv[0])), b = R.summarize(part(lv[1]));
           Object.assign(o, { m1: a.mean, s1: a.sd, n1: a.n, m2: b.mean, s2: b.sd, n2: b.n, groupNames: lv });
         } else { const s = R.summarize(window.Data.numericValues(c)); Object.assign(o, s); }
       }
       return o;
     };
-    return { pSel, sSel, area, collect, alpha: () => (num(alpha) > 0 && num(alpha) < 1 ? num(alpha) : 0.05), alt: () => alt.value, param: () => param, src: () => src, v, cls };
+    return { pSel, sSel, area, collect, alpha: () => validAlpha(num(alpha)), alt: () => alt.value, param: () => param, src: () => src, v, cls };
   }
   function estimation() {
     const f = statForm('ci');
@@ -376,32 +427,40 @@
   }
   function regression() {
     if (!requireData()) return;
-    const st = S.lastReg && S.lastReg.dsName === S.dsName ? S.lastReg : (S.lastReg = { dsName: S.dsName, terms: [], y: [] });
-    const ys = listbox(varItems((c) => c.type === 'numeric'), { multi: true, selected: st.y });
+    const saved = S.lastReg && S.lastReg.dsToken === S.dsToken ? S.lastReg : { dsToken: S.dsToken, terms: [], y: [] };
+    const terms = saved.terms.slice();
+    const ys = listbox(varItems((c) => c.type === 'numeric'), { multi: true, selected: saved.y.filter((n) => col(n)) });
     const o = { type1: chk(T('Type I sums of squares'), true), type2: chk(T('Type II sums of squares'), true), partialR2: chk(T('Partial and semipartial R²'), false), xtx: chk("X'X", false), xtxi: chk("(X'X)⁻¹", false), predicted: chk(T('Predicted values and residuals (with diagnostics)'), false), standardized: chk(T('Standardized coefficients'), false) };
     const alpha = inp({ value: '0.05' });
-    dialog({ title: T('Linear regression'), body: [termBuilder(st.terms), h('div', { class: 'cols2' }, h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Response variables (Y)')), ys), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Options')), h('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } }, ...Object.values(o).map((x) => x.el), field(T('α for confidence intervals'), alpha))))],
+    dialog({ title: T('Linear regression'), body: [termBuilder(terms), h('div', { class: 'cols2' }, h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Response variables (Y)')), ys), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Options')), h('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } }, ...Object.values(o).map((x) => x.el), field(T('α for confidence intervals'), alpha))))],
       actions: [{ label: T('Fit'), primary: true, onClick: (close) => {
-        st.y = ys.getSelected();
-        if (!st.terms.length) return toast(T('Add at least one regressor.'));
-        if (!st.y.length) return toast(T('Select a response variable.'));
-        const opts = Object.fromEntries(Object.entries(o).map(([k, x]) => [k, x.c.checked])); opts.alpha = num(alpha) > 0 && num(alpha) < 1 ? num(alpha) : 0.05;
-        const ds = App.snapshot(), terms = st.terms.slice(), ys2 = st.y.slice(); busy(T('Computing…'), () => { try { App.record('Linear regression', () => R.regression(ds, terms, ys2, opts)); close(); } catch (e) { showError(e); } });
+        try {
+          const ySel = ys.getSelected();
+          if (!terms.length) return toast(T('Add at least one regressor.'));
+          if (!ySel.length) return toast(T('Select a response variable.'));
+          const opts = Object.fromEntries(Object.entries(o).map(([k, x]) => [k, x.c.checked])); opts.alpha = validAlpha(num(alpha));
+          S.lastReg = { dsToken: S.dsToken, terms: terms.slice(), y: ySel.slice() };
+          const ds = App.snapshot(), tCopy = terms.slice(), ys2 = ySel.slice(); busy(T('Computing…'), () => { try { App.record('Linear regression', () => R.regression(ds, tCopy, ys2, opts)); close(); } catch (e) { showError(e); } });
+        } catch (e) { showError(e); }
       } }] });
   }
   function selection() {
     if (!requireData()) return;
-    const st = S.lastSel && S.lastSel.dsName === S.dsName ? S.lastSel : (S.lastSel = { dsName: S.dsName, terms: [] });
+    const saved = S.lastSel && S.lastSel.dsToken === S.dsToken ? S.lastSel : { dsToken: S.dsToken, terms: [] };
+    const terms = saved.terms.slice();
     const items = varItems((c) => c.type === 'numeric');
-    const y = sel(items.map((x) => [x.value, x.label]), st.y || (items[0] && items[0].value));
+    const y = sel(items.map((x) => [x.value, x.label]), (saved.y && col(saved.y) ? saved.y : (items[0] && items[0].value)));
     let method = 'stepwise';
-    const mg = radioGroup(nid('m'), [['backward', 'Backward'], ['forward', 'Forward'], ['stepwise', 'Stepwise']], method, (m) => { method = m; });
+    const mg = radioGroup(nid('m'), [['backward', T('Backward')], ['forward', T('Forward')], ['stepwise', T('Stepwise')]], method, (m) => { method = m; });
     const ain = inp({ value: '0.15' }), aout = inp({ value: '0.15' });
-    dialog({ title: T('Model selection'), body: [field(T('Response variable (Y)'), y), h('span', { class: 'lbl' }, T('Candidate regressors')), termBuilder(st.terms), h('div', { class: 'row' }, h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Method')), mg), field(T('Significance level to enter'), ain), field(T('Significance level to stay'), aout))],
+    dialog({ title: T('Model selection'), body: [field(T('Response variable (Y)'), y), h('span', { class: 'lbl' }, T('Candidate regressors')), termBuilder(terms), h('div', { class: 'row' }, h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Method')), mg), field(T('Significance level to enter'), ain), field(T('Significance level to stay'), aout))],
       actions: [{ label: T('Select model'), primary: true, onClick: (close) => {
-        st.y = y.value;
-        if (st.terms.length < 1) return toast(T('Add candidate regressors.'));
-        const ds = App.snapshot(), terms = st.terms.slice(), yy = y.value, so = { method, alphaIn: num(ain) || 0.15, alphaOut: num(aout) || 0.15 }; busy(T('Computing…'), () => { try { App.record('Model selection', () => R.selection(ds, terms, yy, so)); close(); } catch (e) { showError(e); } });
+        try {
+          if (terms.length < 1) return toast(T('Add candidate regressors.'));
+          const so = { method, alphaIn: validAlpha(num(ain), T('Significance level to enter')), alphaOut: validAlpha(num(aout), T('Significance level to stay')) };
+          S.lastSel = { dsToken: S.dsToken, terms: terms.slice(), y: y.value };
+          const ds = App.snapshot(), tCopy = terms.slice(), yy = y.value; busy(T('Computing…'), () => { try { App.record('Model selection', () => R.selection(ds, tCopy, yy, so)); close(); } catch (e) { showError(e); } });
+        } catch (e) { showError(e); }
       } }] });
   }
 
@@ -421,8 +480,10 @@
     const B = inp({ value: '2000' }), alpha = inp({ value: '0.05' });
     dialog({ title: T('Multiple comparisons by bootstrap'), body: [h('div', { class: 'cols2' }, h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, field(T('Classification variable (treatments)'), cls), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Procedure')), mg), ctrlF), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Dependent variables')), ys)), h('div', { class: 'row' }, field(T('Bootstrap resamples'), B), field(T('Nominal significance level'), alpha))],
       actions: [{ label: T('Analyse'), primary: true, onClick: (close) => {
-        const y = ys.getSelected().filter((n) => n !== cls.value); if (!y.length) return toast(T('Select at least one dependent variable.'));
-        const ds = App.snapshot(), cv = cls.value, bo = { method, B: Math.max(200, Math.round(num(B)) || 2000), alpha: num(alpha) > 0 && num(alpha) < 1 ? num(alpha) : 0.05, control: ctrl.value }; busy(T('Resampling…'), () => { try { App.record('Multiple comparisons (bootstrap)', () => R.bootstrapMCP(ds, cv, y, bo)); close(); } catch (e) { showError(e); } });
+        try {
+          const y = ys.getSelected().filter((n) => n !== cls.value); if (!y.length) return toast(T('Select at least one dependent variable.'));
+          const ds = App.snapshot(), cv = cls.value, bo = { method, B: Math.min(100000, Math.max(200, Math.round(num(B)) || 2000)), alpha: validAlpha(num(alpha), T('Nominal significance level')), control: ctrl.value }; busy(T('Resampling…'), () => { try { App.record('Multiple comparisons (bootstrap)', () => R.bootstrapMCP(ds, cv, y, bo)); close(); } catch (e) { showError(e); } });
+        } catch (e) { showError(e); }
       } }] });
   }
 
@@ -460,12 +521,13 @@
     };
     dialog({ title: T('Experimental plans'), body: [dg, std, lat, h('p', { class: 'note', style: { margin: 0 } }, T('Each run draws a new randomization.'))],
       actions: [
-        { label: T('Add plan to report'), onClick: (close) => { try { const r = make(); App.record('Experimental plans', () => R.plan(r.p).blocks); close(); } catch (e) { showError(e); } } },
+        { label: T('Add plan to report'), onClick: (close) => { try { const r = make(); let first = true; App.record('Experimental plans', () => { if (first) { first = false; return r.blocks; } return R.plan(r.p).blocks; }); close(); } catch (e) { showError(e); } } },
         { label: T('Add to report and open as data'), primary: true, onClick: (close) => {
           try {
-            const r = make(); App.record('Experimental plans', () => R.plan(r.p).blocks);
+            const r = make(); let first = true; App.record('Experimental plans', () => { if (first) { first = false; return r.blocks; } return R.plan(r.p).blocks; });
             const cols = r.res.cols.map((c) => ({ name: ['Plot', 'Rep', 'Block', 'Subplot', 'Treatment'].includes(c) ? T(c) : c, type: 'numeric', values: r.res.rows.map((x) => x[c]) }));
             cols.push({ name: 'Y', type: 'numeric', values: r.res.rows.map(() => null) });
+            window.Data.uniqueNames(cols);
             App.setDataset({ columns: cols }, T('Field plan'), { silent: true }); App.switchTab('data'); close(); toast(T('Plan opened as data. Type the observations in column Y.'));
           } catch (e) { showError(e); }
         } }] });

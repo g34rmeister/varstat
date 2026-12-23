@@ -1,7 +1,10 @@
 const { chromium } = require('playwright-core');
-const keys = require('/tmp/keys.json');
+const fs = require('fs');
+const keys = require('../i18n_src/keys.json');
+const CHROME = ['/opt/pw-browsers/chromium-1194/chrome-linux/chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find((p) => fs.existsSync(p));
 (async () => {
-  const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--headless=new'] });
+  fs.mkdirSync('test/shots', { recursive: true });
+  const b = await chromium.launch({ ...(CHROME ? { executablePath: CHROME } : {}), args: ['--headless=new'] });
   for (const lang of ['pt', 'es', 'tl']) {
     const p = await b.newPage({ viewport: { width: 1360, height: 860 } });
     const errs = []; p.on('pageerror', (e) => errs.push(e.message));

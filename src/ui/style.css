@@ -179,6 +179,7 @@ table.res td.sig { color: var(--accent); font-weight: 600; }
 .listbox .item:last-child { border-bottom: 0; }
 .listbox .item:hover { background: var(--accent-soft); }
 .listbox .item.sel { background: var(--sel); }
+.listbox:focus-visible .item.active { outline: 2px solid var(--accent); outline-offset: -2px; }
 .listbox .item .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .listbox .item.disabled { opacity: .45; cursor: default; }
 .listbox .empty { color: var(--muted); padding: 10px; font-size: 13px; }

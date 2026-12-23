@@ -36,7 +36,7 @@
       if (t.k === '+') { p++; return power(); }
       if (t.k === 'id') {
         p++;
-        if (peek() && peek().k === '(' && FUNCS[t.v.toLowerCase()] && !varNames.includes(t.v)) {
+        if (peek() && peek().k === '(' && FUNCS[t.v.toLowerCase()]) {
           p++; const a = expr(); eat(')'); const f = FUNCS[t.v.toLowerCase()]; return (r) => f(a(r));
         }
         let name = t.v;
@@ -56,7 +56,8 @@
   function buildMatrix(data, termExprs, yName) {
     const names = data.columns.map((c) => c.name);
     const parsed = termExprs.map((t) => parseExpr(t, names));
-    const yP = parseExpr(yName.includes(' ') && !yName.startsWith('[') ? '[' + yName + ']' : yName, names);
+    const yExpr = names.includes(yName) && !yName.includes(']') && !/^[A-Za-z_À-ɏ][\w.À-ɏ]*$/.test(yName) ? '[' + yName + ']' : yName;
+    const yP = parseExpr(yExpr, names);
     const nr = Math.max(...data.columns.map((c) => c.values.length));
     const rows = [], X = [], y = [];
     for (let i = 0; i < nr; i++) {
@@ -75,7 +76,7 @@
 
   function olsFit(X, y) {
     const n = y.length, p = X[0].length;
-    const fit = L.lstsq(X, y);
+    const fit = L.lstsq(X, y, null, L.SEQ_TOL); // same rank rule as the type I sums of squares
     const ybar = L.mean(y);
     const sst = L.sum(y.map((v) => (v - ybar) ** 2));
     const rank = fit.rank, dfE = n - rank, sse = Math.max(0, fit.sse), mse = dfE > 0 ? sse / dfE : NaN;
@@ -91,33 +92,53 @@
     const F = olsFit(M.X, M.y);
     const dfR = F.rank - 1;
     const res = { yName, n, terms: termExprs, labels: M.labels, fit: F, rows: M.rows };
+    const msR = dfR > 0 ? F.ssr / dfR : NaN;
+    const regF = dfR > 0 && F.dfE > 0 ? (F.mse > 0 ? msR / F.mse : (msR > 0 ? Infinity : 0)) : NaN;
+    const regP = dfR > 0 && F.dfE > 0 ? (F.mse > 0 ? D.pf(regF, dfR, F.dfE, true) : (msR > 0 ? 0 : 1)) : NaN;
     res.anova = [
-      { source: T('Regression'), df: dfR, ss: F.ssr, ms: F.ssr / dfR, F: (F.ssr / dfR) / F.mse, p: D.pf((F.ssr / dfR) / F.mse, dfR, F.dfE, true) },
+      { source: T('Regression'), df: dfR, ss: F.ssr, ms: msR, F: regF, p: regP },
       { source: T('Error'), df: F.dfE, ss: F.sse, ms: F.mse },
       { source: T('Corrected total'), df: n - 1, ss: F.sst },
     ];
-    res.r2 = F.ssr / F.sst; res.r2adj = 1 - (1 - res.r2) * (n - 1) / F.dfE; res.rootMSE = Math.sqrt(F.mse); res.cv = 100 * res.rootMSE / F.ybar;
+    res.r2 = F.sst > 0 ? F.ssr / F.sst : NaN;
+    res.r2adj = F.sst > 0 && F.dfE > 0 ? 1 - (1 - res.r2) * (n - 1) / F.dfE : NaN;
+    res.rootMSE = Math.sqrt(F.mse); res.cv = F.ybar !== 0 ? 100 * res.rootMSE / Math.abs(F.ybar) : NaN;
     const tcrit = D.qt(1 - alpha / 2, F.dfE);
     const sdY = Math.sqrt(L.variance(M.y));
     const sdX = M.labels.map((_, j) => j === 0 ? NaN : Math.sqrt(L.variance(M.X.map((r) => r[j]))));
+    const yScale = Math.max(...M.y.map(Math.abs)) || 1;
     res.coefs = F.b.map((b, j) => {
-      const se = Math.sqrt(F.mse * F.ginv[j][j]), t = b / se;
-      return { label: M.labels[j], estimate: b, se, t, p: F.aliased[j] ? NaN : 2 * D.pt(-Math.abs(t), F.dfE), low: b - tcrit * se, high: b + tcrit * se, std: j === 0 ? NaN : b * sdX[j] / sdY, aliased: F.aliased[j] };
+      if (F.aliased[j]) return { label: M.labels[j], estimate: b, se: NaN, t: NaN, p: NaN, low: NaN, high: NaN, std: NaN, aliased: true };
+      const se = F.mse >= 0 && isFinite(F.mse) ? Math.sqrt(F.mse * F.ginv[j][j]) : NaN;
+      let t = NaN, p = NaN;
+      if (se > 0) { t = b / se; p = F.dfE > 0 ? 2 * D.pt(-Math.abs(t), F.dfE) : NaN; }
+      else if (se === 0) {
+        const isZeroB = Math.abs(b) * Math.sqrt(F.XtX[j][j] / n) <= 1e-12 * yScale;
+        t = isZeroB ? 0 : Math.sign(b) * Infinity;
+        p = F.dfE > 0 ? (isZeroB ? 1 : 0) : NaN;
+      }
+      return { label: M.labels[j], estimate: b, se, t, p, low: b - tcrit * se, high: b + tcrit * se, std: j === 0 || !(sdY > 0) ? NaN : b * sdX[j] / sdY, aliased: false };
     });
     // Type I (sequential) SS
     if (opts.type1 || opts.type2 || opts.partialR2) {
-      const basis = new L.SeqBasis(n), yv = Float64Array.from(M.y);
-      basis.add([new Float64Array(n).fill(1)], yv);
-      res.type1 = termExprs.map((t, j) => { const r = basis.add([Float64Array.from(M.X, (row) => row[j + 1])], yv); return { label: t, df: r.df, ss: r.ss }; });
-      res.type1.forEach((r) => { r.F = r.df ? r.ss / F.mse : NaN; r.p = r.df ? D.pf(r.F, 1, F.dfE, true) : NaN; });
+      const basis = new L.SeqBasis(n), yc = Float64Array.from(M.y, (v) => v - F.ybar);
+      basis.add([new Float64Array(n).fill(1)], yc);
+      res.type1 = termExprs.map((t, j) => { const r = basis.add([Float64Array.from(M.X, (row) => row[j + 1])], yc); return { label: t, df: r.df, ss: r.ss }; });
+      res.type1.forEach((r) => {
+        r.F = r.df && F.dfE > 0 ? (F.mse > 0 ? r.ss / F.mse : (r.ss > 0 ? Infinity : 0)) : NaN;
+        r.p = r.df && F.dfE > 0 ? (F.mse > 0 ? D.pf(r.F, 1, F.dfE, true) : (r.ss > 0 ? 0 : 1)) : NaN;
+      });
     }
     if (opts.type2 || opts.partialR2) {
       res.type2 = termExprs.map((t, j) => {
         const Xr = M.X.map((row) => row.filter((_, c) => c !== j + 1));
         const fr = olsFit(Xr, M.y);
         const ss = Math.max(0, fr.sse - F.sse), df = F.rank - fr.rank;
-        const Fv = df > 0 ? (ss / df) / F.mse : NaN;
-        return { label: t, df, ss, F: Fv, p: df > 0 ? D.pf(Fv, df, F.dfE, true) : NaN, partialR2: ss / (ss + F.sse), semipartialR2: ss / F.sst };
+        const Fv = df > 0 && F.dfE > 0 ? (F.mse > 0 ? (ss / df) / F.mse : (ss > 0 ? Infinity : 0)) : NaN;
+        const p = df > 0 && F.dfE > 0 ? (F.mse > 0 ? D.pf(Fv, df, F.dfE, true) : (ss > 0 ? 0 : 1)) : NaN;
+        const partialR2 = ss + F.sse > 0 ? ss / (ss + F.sse) : NaN;
+        const semipartialR2 = F.sst > 0 ? ss / F.sst : NaN;
+        return { label: t, df, ss, F: Fv, p, partialR2, semipartialR2 };
       });
     }
     if (opts.diagnostics) {
@@ -125,13 +146,15 @@
       res.diag = M.X.map((x, i) => {
         const yhat = L.dot(x, F.b);
         let h = 0; for (let a = 0; a < p; a++) for (let c = 0; c < p; c++) h += x[a] * G[a][c] * x[c];
-        const e = M.y[i] - yhat, seFit = Math.sqrt(F.mse * h), seRes = Math.sqrt(F.mse * (1 - h));
-        const stud = e / seRes;
-        const s2i = ((F.dfE) * F.mse - e * e / (1 - h)) / (F.dfE - 1);
-        const rstud = e / Math.sqrt(s2i * (1 - h));
-        const cook = stud * stud * h / (F.rank * (1 - h));
-        const dffits = rstud * Math.sqrt(h / (1 - h));
-        const covratio = Math.pow(s2i / F.mse, F.rank) / (1 - h);
+        const e = M.y[i] - yhat, seFit = Math.sqrt(Math.max(0, F.mse * h));
+        const oneMinusH = 1 - h, okH = oneMinusH > 1e-12;
+        const seRes = okH ? Math.sqrt(Math.max(0, F.mse * oneMinusH)) : 0;
+        const stud = okH && seRes > 0 ? e / seRes : NaN;
+        const s2i = okH && F.dfE > 1 ? Math.max(0, (F.dfE * F.mse - e * e / oneMinusH) / (F.dfE - 1)) : NaN;
+        const rstud = okH && s2i > 0 ? e / Math.sqrt(s2i * oneMinusH) : NaN;
+        const cook = okH && F.rank > 0 && isFinite(stud) ? stud * stud * h / (F.rank * oneMinusH) : NaN;
+        const dffits = okH && h >= 0 && isFinite(rstud) ? rstud * Math.sqrt(h / oneMinusH) : NaN;
+        const covratio = okH && F.mse > 0 && isFinite(s2i) ? Math.pow(s2i / F.mse, F.rank) / oneMinusH : NaN;
         return { row: M.rows[i] + 1, y: M.y[i], yhat, seFit, low: yhat - tcrit * seFit, high: yhat + tcrit * seFit, resid: e, seRes, stud, rstud, h, cook, dffits, covratio };
       });
     }
@@ -140,25 +163,27 @@
 
   // ---------- model selection ----------
   function selection(data, candidates, yName, { method = 'stepwise', alphaIn = 0.05, alphaOut = 0.05 } = {}) {
-    const names = data.columns.map((c) => c.name);
-    const parsed = candidates.map((t) => parseExpr(t, names));
     const M = buildMatrix(data, candidates, yName);
-    const n = M.y.length;
+    const n = M.y.length, pAll = M.X[0].length;
+    if (n <= 2) throw new Error(T('Not enough complete observations ({0}) for model selection.', n));
+    if (method === 'backward' && n <= pAll) throw new Error(T('Not enough complete observations ({0}) for {1} parameters.', n, pAll));
     const fitWith = (set) => olsFit(M.X.map((r) => [1, ...set.map((j) => r[j + 1])]), M.y);
     const steps = [];
     let cur = method === 'backward' ? candidates.map((_, j) => j) : [];
     const partialF = (set, j) => { // F to remove j from set
       const full = fitWith(set), red = fitWith(set.filter((k) => k !== j));
-      const ss = red.sse - full.sse, Fv = ss / full.mse;
-      return { F: Fv, p: D.pf(Fv, 1, full.dfE, true), ss };
+      if (!(full.dfE > 0)) return { F: NaN, p: NaN, ss: NaN };
+      const ss = Math.max(0, red.sse - full.sse);
+      const Fv = full.mse > 0 ? ss / full.mse : (ss > 0 ? Infinity : 0);
+      return { F: Fv, p: full.mse > 0 ? D.pf(Fv, 1, full.dfE, true) : (ss > 0 ? 0 : 1), ss, dfDiff: full.rank - red.rank };
     };
     const enterF = (set, j) => { const r = partialF([...set, j], j); return r; };
     for (let iter = 0; iter < 200; iter++) {
       let changed = false;
-      if (method === 'forward' || method === 'stepwise') {
+      if ((method === 'forward' || method === 'stepwise') && cur.length + 2 < n) {
         const out = candidates.map((_, j) => j).filter((j) => !cur.includes(j));
         let best = null;
-        for (const j of out) { const r = enterF(cur, j); if (isFinite(r.p) && (!best || r.p < best.p)) best = { j, ...r }; }
+        for (const j of out) { const r = enterF(cur, j); if (r.dfDiff > 0 && isFinite(r.p) && (!best || r.p < best.p)) best = { j, ...r }; }
         if (best && best.p <= alphaIn) { cur.push(best.j); steps.push({ action: T('Entered'), term: candidates[best.j], F: best.F, p: best.p, model: cur.map((k) => candidates[k]) }); changed = true; }
       }
       if (method === 'backward' || method === 'stepwise') {

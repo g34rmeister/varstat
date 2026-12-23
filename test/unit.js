@@ -1,0 +1,380 @@
+/* Regression & edge-case unit tests for VarStat's pure-JS engine.
+   Run: node test/unit.js */
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+
+const I18N = require('../src/i18n.js');
+globalThis.I18N = I18N;
+const Dist = require('../src/dist.js');
+const LinAlg = require('../src/linalg.js');
+const Data = require('../src/data.js');
+const Anova = require('../src/anova.js');
+const Desc = require('../src/desc.js');
+const Inf = require('../src/inference.js');
+const Reg = require('../src/regress.js');
+const Des = require('../src/design.js');
+const Rep = require('../src/reports.js');
+
+let passed = 0;
+function test(name, fn) {
+  fn();
+  passed++;
+}
+const approx = (a, b, tol = 1e-9, msg) => {
+  assert.ok(isFinite(a) && Math.abs(a - b) <= tol * Math.max(1, Math.abs(b)), `${msg || ''} expected ${b}, got ${a}`);
+};
+
+// ---------------- dist.js ----------------
+test('pnorm handles NaN, negative sd, and ±Infinity', () => {
+  assert.ok(Number.isNaN(Dist.pnorm(NaN)));
+  assert.ok(Number.isNaN(Dist.pnorm(NaN, 0, 1, true)));
+  assert.ok(Number.isNaN(Dist.pnorm(0, 0, -1)));
+  assert.strictEqual(Dist.pnorm(Infinity), 1);
+  assert.strictEqual(Dist.pnorm(Infinity, 0, 1, true), 0);
+  assert.strictEqual(Dist.pnorm(-Infinity), 0);
+  assert.strictEqual(Dist.pnorm(-Infinity, 0, 1, true), 1);
+});
+
+test('pf and pchisq handle Infinity and invalid params', () => {
+  assert.strictEqual(Dist.pf(Infinity, 1, 3, true), 0);
+  assert.strictEqual(Dist.pf(Infinity, 1, 3, false), 1);
+  assert.ok(Number.isNaN(Dist.pf(NaN, 1, 3)));
+  assert.ok(Number.isNaN(Dist.pf(2, 0, 3)));
+  assert.strictEqual(Dist.pchisq(Infinity, 3, true), 0);
+  assert.strictEqual(Dist.pchisq(Infinity, 3, false), 1);
+  assert.ok(Number.isNaN(Dist.pchisq(2, 0)));
+  assert.ok(Number.isNaN(Dist.pchisqNC(2, 3, -1)));
+});
+
+test('ptukey and qtukey handle Infinity and invalid df', () => {
+  assert.strictEqual(Dist.ptukey(Infinity, 3, 10, false), 1);
+  assert.strictEqual(Dist.ptukey(Infinity, 3, 10, true), 0);
+  assert.ok(Number.isNaN(Dist.ptukey(3, 3, 0)));
+  assert.ok(Number.isNaN(Dist.qtukey(0.95, 3, 0)));
+  approx(Dist.ptukey(Dist.qtukey(0.95, 5, 15), 5, 15), 0.95, 1e-8);
+  approx(Dist.qtukey(0.95, 2, 10), Math.SQRT2 * Dist.qt(0.975, 10), 1e-8);
+});
+
+test('qt upper-tail quantile and extreme tails', () => {
+  approx(Dist.qt(1e-10, 10, true), -Dist.qt(1e-10, 10, false), 1e-9);
+  approx(Dist.pt(Dist.qt(1e-10, 10, true), 10, true), 1e-10, 1e-6);
+  // reference values: 40-digit numerical integration (mpmath)
+  approx(Dist.ptNC(500, 10, 5, true) / 1.04657801143e-18, 1, 1e-9);
+  approx(Dist.ptNC(200, 10, 5, true) / 9.94279716534e-15, 1, 1e-9);
+  approx(Dist.ptNC(5, 10, 5, true) + Dist.ptNC(5, 10, 5, false), 1, 1e-12);
+  approx(Dist.ptNC(25, 10, 5, true), 1 - Dist.ptNC(25, 10, 5, false), 1e-7);
+  approx(Dist.pbinom(0, 50, 0.5, true) + Dist.pbinom(0, 50, 0.5, false), 1, 1e-12);
+  assert.ok(Dist.ppois(40, 5, true) > 0 && Dist.ppois(40, 5, true) < 1e-20);
+  // negative t & negative delta must not cancel via 1 - ptNC(-t, df, -delta, false)
+  approx(Dist.ptNC(-500, 10, -5, false) / 1.04657801143e-18, 1, 1e-9);
+});
+
+test('quantile and discrete functions return NaN on invalid/NaN inputs', () => {
+  assert.ok(Number.isNaN(Dist.qnorm(NaN)));
+  assert.ok(Number.isNaN(Dist.qnorm(0.5, 0, -1)));
+  assert.ok(Number.isNaN(Dist.qchisq(NaN, 3)));
+  assert.ok(Number.isNaN(Dist.qf(NaN, 3, 12)));
+  assert.ok(Number.isNaN(Dist.qchisqNC(NaN, 3, 1)));
+  assert.ok(Number.isNaN(Dist.qtNC(NaN, 3, 1)));
+  assert.ok(Number.isNaN(Dist.qtukey(0.95, 0, 10)));
+  assert.ok(Number.isNaN(Dist.pbinom(NaN, 10, 0.5)));
+  assert.ok(Number.isNaN(Dist.ppois(NaN, 3)));
+  assert.ok(Number.isNaN(Dist.solveMonotone((x) => x, NaN, 0, 1)));
+  assert.ok(Number.isNaN(Dist.solveMonotone(() => NaN, 0.5, 0, 1)));
+});
+
+// ---------------- linalg.js ----------------
+test('lstsq handles uncentered degree-6 polynomial on 100..106 with full rank', () => {
+  const xs = [100, 101, 102, 103, 104, 105, 106];
+  const X = xs.map((x) => [1, x, x ** 2, x ** 3, x ** 4, x ** 5, x ** 6]);
+  const y = xs.map((x) => (x - 103) ** 2);
+  const fit = LinAlg.lstsq(X, y);
+  assert.strictEqual(fit.rank, 7);
+  assert.ok(fit.aliased.every((a) => !a));
+  xs.forEach((x, i) => {
+    const yhat = LinAlg.dot(X[i], fit.b);
+    approx(yhat, y[i], 1e-6);
+  });
+  // Verify ginv * XtX = I approximately on well-conditioned problem
+  const X2 = [[1, 10, 2], [1, 12, 5], [1, 15, 3], [1, 18, 9], [1, 20, 4]];
+  const y2 = [3, 7, 6, 15, 10];
+  const f2 = LinAlg.lstsq(X2, y2);
+  const prod = LinAlg.matMul(f2.ginv, f2.XtX);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) approx(prod[i][j], i === j ? 1 : 0, 1e-9);
+  // Negative weight is clamped to 0 consistently across XtX and QR
+  const fNeg = LinAlg.lstsq([[1, 2], [1, 4], [1, 6]], [3, 5, 9], [1, 1, -5]);
+  const fZero = LinAlg.lstsq([[1, 2], [1, 4], [1, 6]], [3, 5, 9], [1, 1, 0]);
+  assert.deepStrictEqual(fNeg.XtX, fZero.XtX);
+  assert.deepStrictEqual(Array.from(fNeg.b), Array.from(fZero.b));
+});
+
+// ---------------- anova.js ----------------
+test('fitModel preserves precision with large offset', () => {
+  const ds = { columns: [
+    { name: 'Trt', type: 'text', values: ['A', 'A', 'A', 'B', 'B', 'B'] },
+    { name: 'Y', type: 'numeric', values: [1e8 + 1, 1e8 + 2, 1e8 + 3, 1e8 + 4, 1e8 + 5, 1e8 + 6] },
+  ] };
+  const fit = Anova.fitModel(ds, Anova.parseModel(['Trt'], ['Trt', 'Y']), 'Y');
+  approx(fit.rows[0].ss, 13.5, 1e-8);
+  approx(fit.residual.ss, 4.0, 1e-8);
+  // Whitespace-only Y is missing, and constant Y gives F=0, p=1
+  const ws = { columns: [
+    { name: 'Trt', type: 'text', values: ['A', 'A', 'B', 'B', 'B'] },
+    { name: 'Y', type: 'text', values: [5, 5, '   ', 5, 5] },
+  ] };
+  const fConst = Anova.fitModel(ws, Anova.parseModel(['Trt'], ['Trt', 'Y']), 'Y');
+  assert.strictEqual(fConst.n, 4);
+  assert.strictEqual(fConst.rows[0].F, 0);
+  assert.strictEqual(fConst.rows[0].p, 1);
+  assert.ok(Anova.naturalCompare(' ', 0) > 0);
+});
+
+test('parseTerm rejects stray * before (', () => {
+  assert.throws(() => Anova.parseTerm('A*(B)', ['A', 'B']));
+});
+
+test('scottKnottGroups and compareMeans guard mse=0, df<=0, F=Infinity', () => {
+  assert.deepStrictEqual(Anova.scottKnottGroups([10, 10, 10, 10], 0, 4, 12, 0.05), [[0, 3]]);
+  assert.throws(() => Anova.compareMeans([{ label: 'a', mean: 1, n: 2 }, { label: 'b', mean: 2, n: 2 }], { method: 'tukey', mse: 1, df: 0 }));
+  for (const method of ['tukey', 'snk', 'lsd', 'bonferroni', 'scottknott', 'wallerduncan']) {
+    const eq = Anova.compareMeans([{ label: 'a', mean: 5, n: 2 }, { label: 'b', mean: 5, n: 2 }], { method, mse: 0, df: 2, F: Infinity, qdf: 1 });
+    assert.strictEqual(eq.rows[0].letters, eq.rows[1].letters, `${method} mse=0 equal means`);
+    const ne = Anova.compareMeans([{ label: 'a', mean: 1, n: 2 }, { label: 'b', mean: 2, n: 2 }], { method, mse: 0, df: 2, F: Infinity, qdf: 1 });
+    assert.notStrictEqual(ne.rows[0].letters, ne.rows[1].letters, `${method} mse=0 unequal means`);
+  }
+  assert.throws(() => Anova.compareMeans([{ label: 'a', mean: 1, n: 2 }, { label: 'b', mean: 2, n: 2 }], { method: 'bogus', mse: 0, df: 2 }), /Unknown test/);
+  const wdLow = Anova.compareMeans([{ label: 'a', mean: 1, n: 2 }, { label: 'b', mean: 2, n: 2 }], { method: 'wallerduncan', mse: 0, df: 2, F: 0.5, qdf: 1 });
+  assert.strictEqual(wdLow.rows[0].letters, wdLow.rows[1].letters);
+});
+
+test('contrasts and complexVariance guard degenerate inputs', () => {
+  const zc = Anova.contrasts([{ label: 'a', mean: 1, n: 2 }, { label: 'b', mean: 2, n: 2 }], [{ name: 'z', coefs: [0, 0] }], { mse: 1, df: 2 })[0];
+  assert.ok(Number.isNaN(zc.t) && Number.isNaN(zc.pT));
+  const c1 = Anova.contrasts([{ label: 'a', mean: 1, n: 2 }], [{ name: 'c', coefs: [1] }], { mse: 1, df: 2 })[0];
+  assert.ok(Number.isNaN(c1.scheffeF) && Number.isNaN(c1.pScheffe));
+  const ds = Data.parseDelimited(fs.readFileSync(path.join(__dirname, '..', 'examples', 'split_plot.csv'), 'utf8'));
+  const fit = Anova.fitModel(ds, Anova.parseModel(['Block', 'Tillage', 'error=Block*Tillage', 'Cultivar', 'Tillage*Cultivar']), 'Yield');
+  assert.throws(() => Anova.complexVariance(fit, { b: 1, k: 0, ea: 1, eb: 2 }));
+  assert.throws(() => Anova.complexVariance(fit, { b: -100, k: 2, ea: 1, eb: 2 }));
+  const badMse = Anova.contrasts([{ label: 'a', mean: 1, n: 2 }, { label: 'b', mean: 2, n: 2 }], [{ name: 'c', coefs: [-1, 1] }], { mse: NaN, df: 2 })[0];
+  assert.ok(Number.isNaN(badMse.se) && Number.isNaN(badMse.t) && Number.isNaN(badMse.pT) && Number.isNaN(badMse.pScheffe));
+  const negMse = Anova.contrasts([{ label: 'a', mean: 1, n: 2 }, { label: 'b', mean: 2, n: 2 }], [{ name: 'c', coefs: [-1, 1] }], { mse: -1, df: 2 })[0];
+  assert.ok(Number.isNaN(negMse.se) && Number.isNaN(negMse.t) && Number.isNaN(negMse.pScheffe));
+  const zeroDf = Anova.contrasts([{ label: 'a', mean: 1, n: 2 }, { label: 'b', mean: 2, n: 2 }], [{ name: 'c', coefs: [-1, 1] }], { mse: 0, df: 0 })[0];
+  assert.ok(Number.isNaN(zeroDf.pT) && Number.isNaN(zeroDf.pScheffe));
+});
+
+test('regressionOnLevels handles mse=0 and full degree-6 poly on 100..106', () => {
+  const items = [100, 101, 102, 103, 104, 105, 106].map((x) => ({ x, mean: (x - 103) ** 2, n: 4 }));
+  const reg = Anova.regressionOnLevels(items, [1, 2, 3, 4, 5, 6], { mse: 0, df: 21 });
+  assert.strictEqual(reg.models.length, 6);
+  assert.strictEqual(reg.table[1].p, 0);
+  const flat = Anova.regressionOnLevels([1, 2, 3, 4].map((x) => ({ x, mean: 5, n: 3 })), [1], { mse: 0, df: 8 });
+  assert.strictEqual(flat.models[0].coefs[1].t, 0);
+  assert.strictEqual(flat.models[0].coefs[1].p, 1);
+  const prop = Anova.regressionOnLevels([1, 2, 3, 4].map((x) => ({ x, mean: 2 * x, n: 3 })), [1], { mse: 0, df: 8 });
+  assert.strictEqual(prop.models[0].coefs[0].t, 0);
+  assert.strictEqual(prop.models[0].coefs[0].p, 1);
+});
+
+// ---------------- data.js ----------------
+const colsOf = (txt) => Data.parseDelimited(txt).columns.map((c) => c.values);
+test('typed numbers: a decimal point is never taken for a thousands separator', () => {
+  for (const pt of [false, true]) {
+    for (const [s, v] of [['0.001', 0.001], ['0.125', 0.125], ['1.234', 1.234], ['12.345', 12.345], ['0,125', 0.125], ['1,5', 1.5], [',5', 0.5], ['.5', 0.5], ['1e-3', 0.001],
+      ['1.234,5', 1234.5], ['1.234.567', 1234567], ['1,234.5', 1234.5], ['1,234,567', 1234567], ['-1,5', -1.5]]) assert.strictEqual(Data.parseCellNumber(s, pt), v, `${s} pt=${pt}`);
+    for (const s of ['', 'abc', '1,2,3', '1.2.3', '1,23.4']) assert.ok(Number.isNaN(Data.parseCellNumber(s, pt)), s);
+  }
+  assert.strictEqual(Data.parseCellNumber('1,500', false), 1500);
+  assert.strictEqual(Data.parseCellNumber('1,500', true), 1.5);
+});
+
+test('file columns: decimal comma, decimal point and thousands', () => {
+  assert.deepStrictEqual(colsOf('a\tb\n0.125\t2,5\n0.250\t3,5'), [[0.125, 0.25], [2.5, 3.5]]);
+  assert.deepStrictEqual(colsOf('a\tb\n1.234\t2,5\n2.500\t3,5'), [[1.234, 2.5], [2.5, 3.5]]);
+  assert.deepStrictEqual(colsOf('a,b\n"1,5",x\n"2,3",y'), [[1.5, 2.3], ['x', 'y']]);
+  assert.deepStrictEqual(colsOf('a;b\n,5;1\n5,;2'), [[0.5, 5], [1, 2]]);
+  assert.deepStrictEqual(colsOf('a;b\n1.234,5;1\n2.500;2'), [[1234.5, 2500], [1, 2]]);
+  assert.deepStrictEqual(colsOf('a;b\n1.2;2,3\n3.4;4,2'), [[1.2, 3.4], [2.3, 4.2]]);
+  assert.deepStrictEqual(colsOf('x\n1,5\n2.5'), [[1.5, 2.5]]);
+  assert.strictEqual(Data.parseDelimited('a;b\n1,5;x\nfoo;y').columns[0].type, 'text');
+  const mat = Data.fromMatrix([['a', 'b', 'c', 'd'], [1, 'NA', '0,125', '1,234.5'], [2, '.', '0,250', '2,000'], [3, 4, '1,5', 7]]);
+  assert.deepStrictEqual(mat.columns.map((c) => c.type), ['numeric', 'numeric', 'numeric', 'numeric']);
+  assert.deepStrictEqual(mat.columns.map((c) => c.values), [[1, 2, 3], [null, null, 4], [0.125, 0.25, 1.5], [1234.5, 2000, 7]]);
+  // Scientific notation with thousands separators
+  assert.strictEqual(Data.parseNumber('1,234.5e2', undefined), 123450);
+  assert.strictEqual(Data.parseNumber('1.234,5e2', undefined), 123450);
+  assert.strictEqual(Data.parseNumber('1.234e2', undefined), 123.4);
+  // Mixed opposite grouping/decimal conventions in one column become text
+  assert.strictEqual(Data.parseDelimited('x\n1.234,5\n12.34').columns[0].type, 'text');
+  assert.strictEqual(Data.parseDelimited('x\n1.234,5\n1,234.5').columns[0].type, 'text');
+  assert.ok(Number.isNaN(Data.parseNumber('1,234.5', '.')));
+  assert.ok(Number.isNaN(Data.parseNumber('1.234,5', ',')));
+  // Explicit opts.decimalComma is honored (and plain integers / dot-less scientific notation stay numeric)
+  assert.deepStrictEqual(Data.parseDelimited('a;b\n1.234;0,125\n2.500;1,5', { decimalComma: true }).columns.map((c) => c.values), [[1234, 2500], [0.125, 1.5]]);
+  assert.deepStrictEqual(Data.parseDelimited('a;b\n1,234;0.125\n2,500;1.5', { decimalComma: false }).columns.map((c) => c.values), [[1234, 2500], [0.125, 1.5]]);
+  assert.strictEqual(Data.parseDelimited('a;b\n1.5;2,5', { decimalComma: true }).columns[0].type, 'text');
+  assert.deepStrictEqual(Data.parseDelimited('a\n1.234,5\n2\n1e5').columns[0].values, [1234.5, 2, 100000]);
+  assert.deepStrictEqual(Data.parseDelimited('a;b\n1;2\n3;4', { decimalComma: true }).columns.map((c) => c.values), [[1, 3], [2, 4]]);
+  assert.deepStrictEqual(Data.parseDelimited('a;b\n1.234;2\n2.500;3', { decimalComma: true }).columns.map((c) => c.values), [[1234, 2500], [2, 3]]);
+  // Trailing separator before exponent (and lone trailing separator on grouped numbers) rejected
+  for (const s of ['1.234,e2', '1,234.e2', '1.234,', '1,234.']) assert.ok(Number.isNaN(Data.parseNumber(s)), s);
+  // fromMatrix treats JS NaN as null (numeric) and trims text cells
+  const matNaN = Data.fromMatrix([['a', 'b'], [1, ' foo '], [NaN, 'bar']]);
+  assert.strictEqual(matNaN.columns[0].type, 'numeric');
+  assert.deepStrictEqual(matNaN.columns[0].values, [1, null]);
+  assert.deepStrictEqual(matNaN.columns[1].values, ['foo', 'bar']);
+});
+
+test('regression aliases columns that are collinear up to rounding, consistently with type I SS', () => {
+  const rnd = LinAlg.rng(7), n = 40, x1 = [], x2 = [], x3 = [], y = [];
+  for (let i = 0; i < n; i++) { x1.push(rnd() * 10); x2.push(rnd() * 10); x3.push(+(x1[i] + x2[i]).toFixed(10)); y.push(2 + x1[i] + 0.5 * x2[i] + rnd() - 0.5); }
+  const r = Reg.regression({ columns: [['X1', x1], ['X2', x2], ['X3', x3], ['Y', y]].map(([name, values]) => ({ name, values })) }, ['X1', 'X2', 'X3'], 'Y', { type1: true });
+  assert.deepStrictEqual(r.coefs.map((c) => c.aliased), [false, false, false, true]);
+  assert.strictEqual(r.type1.reduce((s, t) => s + t.df, 0), r.anova[0].df);
+});
+
+test('parseFDT throws friendly Error on truncated file', () => {
+  const buf = Buffer.concat([
+    Buffer.from('ADBS\x00\x00\x00\x00'),
+    Buffer.from([0xFF, 0x01, 0x04, 0x00, 0x02, 0x00, 0x00, 0x00, 0x58, 0x00]),
+    Buffer.from([0xFF, 0x02, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x04]),
+    Buffer.from([0x00, 0x00, 0x01, 0x02]),
+  ]);
+  assert.throws(() => Data.parseFDT(buf), (e) => !(e instanceof RangeError) && /Truncated/i.test(e.message));
+});
+
+// ---------------- desc.js ----------------
+test('desc guards: cv abs/zero, freqDist k cap, bootstrapMean B, kde h<=0', () => {
+  approx(Desc.summary([-10, -10, -10]).cv, 0, 1e-12);
+  assert.ok(Number.isNaN(Desc.summary([-1, 0, 1]).cv));
+  assert.ok(Desc.freqDist([1, 2, 3, 4, 5], 'manual', 1e9).k <= 500);
+  assert.strictEqual(Desc.bootstrapMean([1, 2, 3], 1).B, 2);
+  assert.throws(() => Desc.kde([1, 2, 3], 'gaussian', 0));
+  assert.strictEqual(Desc.kde(Array.from({ length: 120000 }, (_, i) => i % 10), 'gaussian', 1, 10).x.length, 10);
+  assert.strictEqual(Desc.tTestOne([5, 5, 5], 5).p, 1);
+  assert.strictEqual(Desc.tTestOne([5, 5, 5], 4).p, 0);
+  assert.strictEqual(Desc.tTestOne([5, 5, 5], 4, 'less').p, 1);
+  const k1 = Desc.kde([1, 2, 3], 'gaussian', 1, 1);
+  assert.ok(k1.x.length >= 2 && k1.x.every(isFinite) && k1.y.every(isFinite));
+});
+
+// ---------------- inference.js ----------------
+test('inference edge cases: proportion, CV, zero variance', () => {
+  const tp = Inf.testProportion({ y: 0, n: 10, p0: 0 });
+  assert.strictEqual(tp.p, 1);
+  assert.strictEqual(tp.pExact, 1);
+  assert.strictEqual(tp.reject, false);
+  assert.strictEqual(Inf.ciProportion({ y: 0, n: 10 }).methods[1].low, 0);
+  assert.strictEqual(Inf.ciProportion({ y: 10, n: 10 }).methods[1].high, 1);
+  assert.throws(() => Inf.ciProportion({ y: 11, n: 10 }));
+  const cv = Inf.ciCV({ cv: 150, n: 5 });
+  assert.strictEqual(cv.unboundedHigh, true);
+  assert.ok(Number.isNaN(cv.high));
+  assert.strictEqual(Inf.varianceRatio({ s1: 2, n1: 5, s2: 0, n2: 5 }).p, 0);
+  assert.strictEqual(Inf.testMean({ mean: 5, sd: 0, n: 5, mu0: 5 }).p, 1);
+  assert.strictEqual(Inf.testMean({ mean: 6, sd: 0, n: 5, mu0: 5 }).p, 0);
+  // s1 = s2 = 0: testDiffMeans and estimation('diff') agree on pooled
+  const tdEq = Inf.testDiffMeans({ m1: 5, s1: 0, n1: 3, m2: 5, s2: 0, n2: 3 });
+  assert.strictEqual(tdEq.recommended, 'pooled');
+  assert.strictEqual(tdEq.pooled.p, 1);
+  assert.strictEqual(tdEq.reject, false);
+  const tdNe = Inf.testDiffMeans({ m1: 5, s1: 0, n1: 3, m2: 6, s2: 0, n2: 3 });
+  assert.strictEqual(tdNe.recommended, 'pooled');
+  assert.strictEqual(tdNe.pooled.p, 0);
+  assert.strictEqual(tdNe.reject, true);
+  assert.ok(Rep.estimation('diff', { m1: 5, s1: 0, n1: 3, m2: 6, s2: 0, n2: 3 }, 0.05).some((b) => b.type === 'note' && /pooled/i.test(b.text)));
+});
+
+// ---------------- regress.js ----------------
+test('regress parseExpr, buildMatrix, diagnostics, and selection edge cases', () => {
+  assert.strictEqual(Reg.parseExpr('log(X)', ['X', 'log']).f({ X: 100, log: 5 }), 2);
+  const bm = Reg.buildMatrix({ columns: [{ name: 'A+B', values: [1, 2, 3] }, { name: 'X', values: [2, 4, 6] }] }, ['X'], 'A+B');
+  assert.deepStrictEqual(bm.y, [1, 2, 3]);
+  const bmPct = Reg.buildMatrix({ columns: [{ name: 'A%B', values: [1, 2, 3] }, { name: 'X', values: [2, 4, 6] }] }, ['X'], 'A%B');
+  assert.deepStrictEqual(bmPct.y, [1, 2, 3]);
+  // Type I SS preserves precision with large Y offset
+  const off = { columns: [{ name: 'X', values: [1, 2, 3, 4] }, { name: 'Y', values: [1e8 + 2, 1e8 + 4, 1e8 + 6, 1e8 + 8] }] };
+  const rOff = Reg.regression(off, ['X'], 'Y', { type1: true, type2: true });
+  approx(rOff.type1[0].ss, 20, 1e-8);
+  // Constant Y regression
+  const cReg = Reg.regression({ columns: [{ name: 'X', values: [1, 2, 3, 4] }, { name: 'Y', values: [5, 5, 5, 5] }] }, ['X'], 'Y', { type1: true, type2: true });
+  assert.ok(Number.isNaN(cReg.r2));
+  assert.strictEqual(cReg.anova[0].F, 0);
+  assert.strictEqual(cReg.anova[0].p, 1);
+  assert.strictEqual(cReg.coefs[1].t, 0);
+  assert.strictEqual(cReg.coefs[1].p, 1);
+  const df1 = { columns: [{ name: 'X', values: [1, 2, 3] }, { name: 'Y', values: [1.1, 1.9, 3.2] }] };
+  const d0 = Reg.regression(df1, ['X'], 'Y', { diagnostics: true }).diag[0];
+  assert.ok(Number.isNaN(d0.rstud) && Number.isNaN(d0.covratio));
+  const perf = { columns: [{ name: 'X1', values: [1, 2, 3, 4, 5] }, { name: 'X2', values: [2, 1, 4, 3, 5] }, { name: 'Y', values: [3, 5, 7, 9, 11] }] };
+  const sel = Reg.selection(perf, ['X1', 'X2'], 'Y', { method: 'stepwise' });
+  assert.ok(sel.finalTerms.includes('X1'));
+  // Forward selection on n=3 with collinear candidate does not crash or enter constant X1
+  const fwdSmall = { columns: [{ name: 'X1', values: [1, 1, 1] }, { name: 'X2', values: [1, 2, 3] }, { name: 'Y', values: [2, 4, 6] }] };
+  const selSmall = Reg.selection(fwdSmall, ['X1', 'X2'], 'Y', { method: 'forward', alphaIn: 1 });
+  assert.ok(!selSmall.finalTerms.includes('X1'));
+  assert.deepStrictEqual(selSmall.finalTerms, ['X2']);
+  const tooSmall = { columns: [{ name: 'X1', values: [1, 2, 3] }, { name: 'X2', values: [1, 3, 2] }, { name: 'X3', values: [2, 1, 3] }, { name: 'Y', values: [1, 2, 3] }] };
+  assert.throws(() => Reg.selection(tooSmall, ['X1', 'X2', 'X3'], 'Y', { method: 'backward' }));
+});
+
+// ---------------- design.js ----------------
+test('randomizePlan TDZ fixed and bootstrapMCP guards mse=0 / dfE<=0', () => {
+  assert.throws(() => Des.randomizePlan({ design: 'crd', reps: 2, plotFactors: [] }), /Define at least one factor/);
+  assert.throws(() => Des.randomizePlan({ design: 'crd', reps: 0, plotFactors: [{ name: 'T', levels: 2 }] }), /Replicates must be at least 1/);
+  assert.throws(() => Des.randomizeLattice({ k: 3, reps: 0 }), /Replicates must be at least 1/);
+  const p0a = Des.randomizePlan({ design: 'rcbd', reps: 2, plotFactors: [{ name: 'Plot', levels: 2 }], seed: 0 });
+  const p0b = Des.randomizePlan({ design: 'rcbd', reps: 2, plotFactors: [{ name: 'Plot', levels: 2 }], seed: 0 });
+  assert.deepStrictEqual(p0a.rows, p0b.rows);
+  assert.deepStrictEqual(p0a.cols, ['Plot', 'Block', 'Plot_2']);
+  assert.deepStrictEqual(Des.randomizeLattice({ k: 3, reps: 2, seed: 0 }).rows, Des.randomizeLattice({ k: 3, reps: 2, seed: 0 }).rows);
+  const constG = [{ label: 'A', values: [5, 5] }, { label: 'B', values: [5, 5] }];
+  assert.strictEqual(Des.bootstrapMCP(constG, { method: 'tukey', B: 200 }).rows[0].letters, Des.bootstrapMCP(constG, { method: 'tukey', B: 200 }).rows[1].letters);
+  assert.strictEqual(Des.bootstrapMCP(constG, { method: 'control', control: 'A', B: 200 }).comparisons[0].pAdj, 1);
+  assert.strictEqual(Des.bootstrapMCP(constG, { method: 'control', control: 'A', B: 200 }).comparisons[0].significant, false);
+  assert.throws(() => Des.bootstrapMCP([{ label: 'A', values: [1] }, { label: 'B', values: [2] }], { method: 'tukey', B: 200 }));
+  assert.throws(() => Des.bootstrapMCP([{ label: 'A', values: [1, 2] }], { method: 'tukey', B: 200 }));
+});
+
+// ---------------- reports.js ----------------
+test('reports: constant Shapiro-Wilk, direct tails, Cook\'s D, p kind, pctLabel', () => {
+  const dr = Rep.descriptive({ columns: [{ name: 'x', type: 'numeric', values: [5, 5, 5, 5] }] }, { vars: ['x'], alpha: 0.42, options: { normality: true, bootstrap: true, B: 200 } });
+  assert.ok(dr.some((b) => b.type === 'warning'));
+  assert.ok(dr.find((b) => b.title && b.title.includes('Bootstrap')).rows.some((r) => r[0].includes('(58%)')));
+  const dr2 = Rep.descriptive({ columns: [{ name: 'x', type: 'numeric', values: [1, 2, 3, 4] }] }, { vars: ['x'], alpha: 0.0025 });
+  assert.ok(dr2.find((b) => b.type === 'kv').rows.some((r) => r[0].includes('(99.75%)')));
+  const bInf = Rep.bootstrapMCP({ columns: [{ name: 'g', type: 'text', values: ['A', 'A', 'A', 'B', 'B', 'B'] }, { name: 'y', type: 'numeric', values: [1, 2, Infinity, 3, NaN, 4] }] }, 'g', ['y'], { method: 'tukey', B: 200 });
+  assert.ok(bInf.find((b) => b.type === 'table').rows.every((r) => r[1] === 2));
+  const pNeg = Rep.probability('norm', { mean: 0, variance: -1, x: 1, mode: 'prob' })[1].rows;
+  assert.ok(Number.isNaN(pNeg[3][1]));
+  const pLow = Rep.probability('norm', { mean: 0, variance: 1, x: -10, mode: 'prob' })[1].rows;
+  assert.ok(pLow[4][1] > 0 && pLow[4][1] < 1e-20);
+  const hm = Rep.hypothesis('mean', { mean: 10, sd: 2, n: 20, mu0: 9 }, 0.05, 'greater')[1].rows;
+  assert.strictEqual(hm.find((r) => r[0] === 'p-value')[2], 'p');
+  assert.ok(hm.some((r) => r[0] === 'Critical t'));
+  const hv = Rep.hypothesis('variance', { variance: 4, n: 20, sigma2: 3 }, 0.05, 'two')[1].rows;
+  assert.strictEqual(hv.find((r) => r[0] === 'p-value')[2], 'p');
+  const mreg = Data.parseDelimited(fs.readFileSync(path.join(__dirname, '..', 'examples', 'multiple_regression.csv'), 'utf8'));
+  const rDiag = Rep.regression(mreg, ['X1', 'X2'], ['Y'], { predicted: true }).find((b) => b.title && b.title.includes('Predicted'));
+  assert.ok(rDiag.columns.includes("Cook's D"));
+  assert.ok(rDiag.columns.includes('DFFITS'));
+  assert.ok(!rDiag.columns.some((c) => c.includes("CookT('s")));
+  const gr = Rep.descriptive({ columns: [{ name: 'g', type: 'text', values: ['A', 'A', 'A'] }, { name: 'x', type: 'numeric', values: [1, NaN, 3] }] }, { vars: ['x'], by: 'g' });
+  assert.strictEqual(gr.find((b) => b.type === 'kv').rows[0][1], 2);
+});
+
+// ---------------- all bundled examples ----------------
+test('all bundled CSV examples parse cleanly', () => {
+  const dir = path.join(__dirname, '..', 'examples');
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.csv'));
+  assert.strictEqual(files.length, 14);
+  for (const f of files) {
+    const ds = Data.parseDelimited(fs.readFileSync(path.join(dir, f), 'utf8'));
+    assert.ok(ds.columns.length >= 2, f);
+  }
+});
+
+console.log(`all ${passed} unit test suites passed`);

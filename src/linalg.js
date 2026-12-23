@@ -40,29 +40,104 @@
     return swept;
   }
 
-  // Least squares via sweep on [X'WX X'Wy; y'WX y'Wy]. Returns coefficients, g-inverse, rank, SSE.
-  function lstsq(X, y, w) {
+  // Least squares via weighted two-pass modified Gram–Schmidt QR.
+  // Avoids squaring the condition number (unlike normal-equation sweep) so
+  // high-degree polynomials and large-offset predictors remain well-conditioned.
+  // Returns coefficients, generalized inverse, rank, SSE, aliased flags, and unscaled X'WX.
+  // tol: a column is aliased when less than this fraction of its length is independent of the previous ones.
+  // The default suits powers computed in full precision; use SEQ_TOL for measured columns, which carry rounding noise.
+  const SEQ_TOL = 1e-8;
+  function lstsq(X, y, w, tol = 1e-13) {
     const n = X.length, p = X[0] ? X[0].length : 0;
-    const M = zeros(p + 1, p + 1);
+    const XtX = zeros(p, p);
     for (let i = 0; i < n; i++) {
-      const wi = w ? w[i] : 1, xi = X[i];
+      const rawW = w ? w[i] : 1, wi = rawW > 0 ? rawW : 0, xi = X[i];
       for (let a = 0; a < p; a++) {
         const xa = xi[a] * wi; if (xa === 0) continue;
-        for (let b = a; b < p; b++) M[a][b] += xa * xi[b];
-        M[a][p] += xa * y[i];
+        for (let b = a; b < p; b++) XtX[a][b] += xa * xi[b];
       }
-      M[p][p] += wi * y[i] * y[i];
     }
-    for (let a = 0; a < p + 1; a++) for (let b = 0; b < a; b++) M[a][b] = M[b][a];
-    const XtX = M.slice(0, p).map((r) => Float64Array.from(r.slice(0, p)));
-    const swept = sweepAll(M, 1e-9, Array.from({ length: p }, (_, i) => i));
-    const b = new Float64Array(p), ginv = zeros(p, p);
-    let rank = 0;
-    for (let a = 0; a < p; a++) {
-      if (swept[a]) { rank++; b[a] = M[a][p]; }
-      for (let c = 0; c < p; c++) ginv[a][c] = (swept[a] && swept[c]) ? M[a][c] : 0;
+    for (let a = 0; a < p; a++) for (let b = 0; b < a; b++) XtX[a][b] = XtX[b][a];
+
+    const sw = new Float64Array(n);
+    const wy = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      const wi = w ? w[i] : 1;
+      sw[i] = wi > 0 ? Math.sqrt(wi) : 0;
+      wy[i] = sw[i] * y[i];
     }
-    return { b, ginv, rank, sse: M[p][p], aliased: swept.slice(0, p).map((s) => !s), XtX };
+
+    const Q = [], act = [], Rrows = [];
+    const aliased = new Array(p).fill(true);
+    for (let j = 0; j < p; j++) {
+      const v = new Float64Array(n);
+      for (let i = 0; i < n; i++) v[i] = sw[i] * X[i][j];
+      const n0 = Math.sqrt(dot(v, v));
+      if (n0 === 0) continue;
+      const rCol = new Float64Array(Q.length);
+      for (let pass = 0; pass < 2; pass++) {
+        for (let k = 0; k < Q.length; k++) {
+          const d = dot(Q[k], v);
+          rCol[k] += d;
+          if (d !== 0) for (let i = 0; i < n; i++) v[i] -= d * Q[k][i];
+        }
+      }
+      const nv = Math.sqrt(dot(v, v));
+      if (nv > tol * n0) {
+        for (let i = 0; i < n; i++) v[i] /= nv;
+        const idx = Q.length;
+        Q.push(v);
+        act.push(j);
+        aliased[j] = false;
+        for (let k = 0; k < idx; k++) Rrows[k].push(rCol[k]);
+        const newRow = new Array(idx).fill(0);
+        newRow.push(nv);
+        Rrows.push(newRow);
+      }
+    }
+
+    const rank = act.length;
+    const b = new Float64Array(p);
+    const ginv = zeros(p, p);
+    const ry = Float64Array.from(wy);
+    const qtY = new Float64Array(rank);
+    for (let pass = 0; pass < 2; pass++) {
+      for (let k = 0; k < rank; k++) {
+        const d = dot(Q[k], ry);
+        qtY[k] += d;
+        if (d !== 0) for (let i = 0; i < n; i++) ry[i] -= d * Q[k][i];
+      }
+    }
+    const sse = dot(ry, ry);
+
+    // Back-substitute R * bAct = qtY
+    const bAct = new Float64Array(rank);
+    for (let r = rank - 1; r >= 0; r--) {
+      let s = qtY[r];
+      for (let c = r + 1; c < rank; c++) s -= Rrows[r][c] * bAct[c];
+      bAct[r] = s / Rrows[r][r];
+    }
+    for (let r = 0; r < rank; r++) b[act[r]] = bAct[r];
+
+    // Compute R^-1 via back-substitution, then ginv = R^-1 (R^-1)'
+    const Rinv = Array.from({ length: rank }, () => new Float64Array(rank));
+    for (let m = 0; m < rank; m++) {
+      for (let r = m; r >= 0; r--) {
+        let s = r === m ? 1 : 0;
+        for (let c = r + 1; c <= m; c++) s -= Rrows[r][c] * Rinv[c][m];
+        Rinv[r][m] = s / Rrows[r][r];
+      }
+    }
+    for (let a = 0; a < rank; a++) {
+      const ja = act[a];
+      for (let c = a; c < rank; c++) {
+        let s = 0;
+        for (let m = c; m < rank; m++) s += Rinv[a][m] * Rinv[c][m];
+        ginv[ja][act[c]] = s;
+        ginv[act[c]][ja] = s;
+      }
+    }
+    return { b, ginv, rank, sse, aliased, XtX };
   }
 
   function inverse(A) {
@@ -89,7 +164,7 @@
         if (n0 === 0) continue;
         for (let pass = 0; pass < 2; pass++) for (const q of this.Q) { const d = dot(q, v); if (d !== 0) for (let i = 0; i < v.length; i++) v[i] -= d * q[i]; }
         const nv = Math.sqrt(dot(v, v));
-        if (nv > 1e-8 * n0) {
+        if (nv > SEQ_TOL * n0) {
           for (let i = 0; i < v.length; i++) v[i] /= nv;
           this.Q.push(v); df++;
           const t = dot(v, y); ss += t * t;
@@ -109,7 +184,7 @@
   // Seeded RNG (Mulberry32) for reproducible bootstrap
   function rng(seed) { let s = seed >>> 0; return function () { s += 0x6D2B79F5; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-  const LinAlg = { zeros, transpose, matMul, matVec, dot, sweepAll, lstsq, inverse, SeqBasis, sum, mean, variance, sorted, rng };
+  const LinAlg = { zeros, transpose, matMul, matVec, dot, sweepAll, lstsq, SEQ_TOL, inverse, SeqBasis, sum, mean, variance, sorted, rng };
   root.LinAlg = LinAlg;
   if (typeof module !== 'undefined' && module.exports) module.exports = LinAlg;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

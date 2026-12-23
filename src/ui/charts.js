@@ -3,6 +3,8 @@
   'use strict';
   const NS = 'http://www.w3.org/2000/svg';
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let clipSeq = 0;
+  const LIGHT_VARS = { '--chart-bg': '#ffffff', '--ink': '#18261f', '--muted': '#56655d', '--grid': '#e3e9e3', '--bar': '#cfe3d6', '--bar-edge': '#6f9a82', '--accent': '#2c6a4c', '--accent-2': '#b5651d' };
 
   function niceTicks(lo, hi, n = 6) {
     if (!(hi > lo)) { hi = lo + 1; }
@@ -18,14 +20,18 @@
   function render(spec, opts = {}) {
     const W = opts.width || 640, H = opts.height || 380;
     const m = { l: 64, r: 20, t: spec.title ? 40 : 18, b: 52 };
-    let xs = [], ys = [0];
+    let xMin = Infinity, xMax = -Infinity, yMin = Infinity, yMax = -Infinity;
+    let hasDataY = false;
+    const updX = (v) => { if (isFinite(v)) { if (v < xMin) xMin = v; if (v > xMax) xMax = v; } };
+    const updY = (v) => { if (isFinite(v)) { hasDataY = true; if (v < yMin) yMin = v; if (v > yMax) yMax = v; } };
     for (const L of spec.layers) {
-      if (L.type === 'bars') L.bars.forEach((b) => { xs.push(b.x0, b.x1); ys.push(b.y); });
-      else { xs.push(...L.x); ys.push(...L.y.filter(isFinite)); }
+      if (L.type === 'bars') L.bars.forEach((b) => { updX(b.x0); updX(b.x1); updY(b.y); });
+      else { for (let i = 0; i < L.x.length; i++) if (isFinite(L.x[i]) && isFinite(L.y[i])) { updX(L.x[i]); updY(L.y[i]); } }
     }
-    let [x0, x1] = spec.xDomain || [Math.min(...xs), Math.max(...xs)];
-    let [y0, y1] = spec.yDomain || [Math.min(0, ...ys), Math.max(...ys)];
-    if (spec.yNoZero) { y0 = Math.min(...ys.slice(1)); }
+    if (!isFinite(xMin)) { xMin = 0; xMax = 1; }
+    if (!hasDataY) { yMin = 0; yMax = 1; }
+    let [x0, x1] = spec.xDomain || [xMin, xMax];
+    let [y0, y1] = spec.yDomain || [spec.yNoZero ? yMin : Math.min(0, yMin), spec.yNoZero ? yMax : Math.max(0, yMax)];
     if (x1 === x0) { x0 -= 1; x1 += 1; }
     if (y1 === y0) { y1 = y0 + 1; }
     const padY = (y1 - y0) * 0.06; if (!spec.yDomain) { y1 += padY; if (spec.yNoZero) y0 -= padY; }
@@ -45,15 +51,15 @@
     });
     parts.push(`<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" stroke="var(--ink)" stroke-width="1"/>`);
     parts.push(`<line x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H - m.b}" stroke="var(--ink)" stroke-width="1"/>`);
-    const clip = `clip-${Math.random().toString(36).slice(2, 8)}`;
+    const clip = `vs-clip-${++clipSeq}`;
     parts.push(`<defs><clipPath id="${clip}"><rect x="${m.l}" y="${m.t - 2}" width="${W - m.l - m.r}" height="${H - m.t - m.b + 2}"/></clipPath></defs><g clip-path="url(#${clip})">`);
     for (const L of spec.layers) {
-      if (L.type === 'bars') L.bars.forEach((b) => parts.push(`<rect x="${X(b.x0) + 0.5}" y="${Y(b.y)}" width="${Math.max(0, X(b.x1) - X(b.x0) - 1)}" height="${Math.max(0, Y(y0 > 0 ? y0 : 0) - Y(b.y))}" fill="var(--bar)" stroke="var(--bar-edge)" stroke-width="1"/>`));
+      if (L.type === 'bars') L.bars.forEach((b) => { if (isFinite(b.x0) && isFinite(b.x1) && isFinite(b.y)) parts.push(`<rect x="${X(b.x0) + 0.5}" y="${Y(b.y)}" width="${Math.max(0, X(b.x1) - X(b.x0) - 1)}" height="${Math.max(0, Y(y0 > 0 ? y0 : 0) - Y(b.y))}" fill="var(--bar)" stroke="var(--bar-edge)" stroke-width="1"/>`); });
       if (L.type === 'line') {
-        const pts = L.x.map((x, i) => [x, L.y[i]]).filter((p) => isFinite(p[1]));
+        const pts = L.x.map((x, i) => [x, L.y[i]]).filter((p) => isFinite(p[0]) && isFinite(p[1]));
         if (pts.length) parts.push(`<polyline fill="none" stroke="${L.color || 'var(--accent)'}" stroke-width="${L.width || 2.25}" ${L.dash ? 'stroke-dasharray="6 4"' : ''} stroke-linejoin="round" points="${pts.map((p) => X(p[0]).toFixed(2) + ',' + Y(p[1]).toFixed(2)).join(' ')}"/>`);
       }
-      if (L.type === 'points') L.x.forEach((x, i) => parts.push(`<circle cx="${X(x)}" cy="${Y(L.y[i])}" r="4.5" fill="var(--chart-bg)" stroke="${L.color || 'var(--ink)'}" stroke-width="2"/>`));
+      if (L.type === 'points') L.x.forEach((x, i) => { if (isFinite(x) && isFinite(L.y[i])) parts.push(`<circle cx="${X(x)}" cy="${Y(L.y[i])}" r="4.5" fill="var(--chart-bg)" stroke="${L.color || 'var(--ink)'}" stroke-width="2"/>`); });
     }
     parts.push('</g>');
     if (spec.xLabel) parts.push(`<text x="${(m.l + W - m.r) / 2}" y="${H - 12}" text-anchor="middle" class="c-label" fill="var(--ink)">${esc(spec.xLabel)}</text>`);
@@ -67,12 +73,12 @@
     return `<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(spec.title || 'chart')}" class="chart-svg">${parts.join('')}</svg>`;
   }
 
-  // Export a standalone SVG string with concrete colors resolved from CSS variables
-  function standalone(svgEl) {
-    const cs = getComputedStyle(svgEl);
-    const vars = ['--chart-bg', '--ink', '--muted', '--grid', '--bar', '--bar-edge', '--accent', '--accent-2'];
+  // Export a standalone SVG string with concrete colors (light palette by default for HTML/Word/print)
+  function standalone(svgEl, { light = true } = {}) {
+    const cs = light ? null : getComputedStyle(svgEl);
+    const vars = Object.keys(LIGHT_VARS);
     let s = svgEl.outerHTML;
-    for (const v of vars) s = s.split(`var(${v})`).join(cs.getPropertyValue(v).trim() || '#000');
+    for (const v of vars) s = s.split(`var(${v})`).join(light ? LIGHT_VARS[v] : (cs.getPropertyValue(v).trim() || LIGHT_VARS[v]));
     s = s.replace('<svg ', '<svg style="font-family: Helvetica, Arial, sans-serif" ');
     s = s.replace(/class="c-title"/g, 'font-size="16" font-weight="600"').replace(/class="c-tick"/g, 'font-size="12"').replace(/class="c-label"/g, 'font-size="13"');
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + s;

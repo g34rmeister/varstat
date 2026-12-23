@@ -14,10 +14,10 @@
   const L = root.LinAlg || require('./linalg.js');
 
   // ---------------- helpers ----------------
-  const isMissing = (v) => v === null || v === undefined || v === '' || (typeof v === 'number' && !isFinite(v));
+  const isMissing = (v) => v === null || v === undefined || (typeof v === 'string' ? v.trim() === '' : typeof v === 'number' && !isFinite(v));
   function naturalCompare(a, b) {
     const na = Number(a), nb = Number(b);
-    const aNum = typeof a === 'number' || (a !== '' && !isNaN(na)), bNum = typeof b === 'number' || (b !== '' && !isNaN(nb));
+    const aNum = typeof a === 'number' || (String(a).trim() !== '' && !isNaN(na)), bNum = typeof b === 'number' || (String(b).trim() !== '' && !isNaN(nb));
     if (aNum && bNum) return na - nb;
     if (aNum) return -1; if (bNum) return 1;
     return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
@@ -66,6 +66,7 @@
     let main = s, within = '';
     if (open >= 0) {
       main = s.slice(0, open); within = s.slice(open + 1, close);
+      if (main.trim().endsWith('*')) throw new Error(T('Unexpected "*" before "(" in: {0}', text));
       if (s.slice(close + 1).trim()) throw new Error(T('Unexpected text after ")" in: {0}', text));
     }
     const factors = tokenizeFactorList(main), win = within ? tokenizeFactorList(within) : [];
@@ -114,14 +115,14 @@
     const yc = Float64Array.from(y, (v) => v - ybar);
     const sst = L.dot(yc, yc);
     const basis = new L.SeqBasis(n);
-    basis.add([new Float64Array(n).fill(1)], y);
+    basis.add([new Float64Array(n).fill(1)], yc);
     const keyOf = (i, names) => names.map((nm) => String(F[nm][idx[i]])).join('\u0001');
     const rows = [];
     let ssAcc = 0;
     for (const t of terms) {
       const map = new Map();
       for (let i = 0; i < n; i++) { const k = keyOf(i, t.all); let v = map.get(k); if (!v) { v = new Float64Array(n); map.set(k, v); } v[i] = 1; }
-      const r = basis.add([...map.values()], y);
+      const r = basis.add([...map.values()], yc);
       rows.push({ term: t, label: t.display, df: r.df, ss: r.ss });
       ssAcc += r.ss;
     }
@@ -141,10 +142,10 @@
       const E = nextErr !== undefined ? rows[nextErr] : residual;
       r.error = E;
       if (r.df > 0 && E.df > 0 && E.ms > 0) { r.F = r.ms / E.ms; r.p = D.pf(r.F, r.df, E.df, true); }
-      else if (r.df > 0 && E.df > 0 && E.ms === 0) { r.F = Infinity; r.p = 0; }
+      else if (r.df > 0 && E.df > 0 && E.ms === 0) { r.F = r.ms > 0 ? Infinity : 0; r.p = r.ms > 0 ? 0 : 1; }
     }
     const errorList = [...errorObjs, residual];
-    const cv = errorList.map((e) => ({ name: e.errorName || e.label, cv: 100 * Math.sqrt(e.ms) / Math.abs(ybar) }));
+    const cv = errorList.map((e) => ({ name: e.errorName || e.label, cv: ybar !== 0 ? 100 * Math.sqrt(e.ms) / Math.abs(ybar) : NaN }));
     return { yName, transform, tfLabel: tf.label, n, idx, y, yOrig, ybar, ybarOrig: L.mean(yOrig), sst, rows, residual, errorList, cv, F, terms };
   }
 
@@ -201,6 +202,7 @@
         if (best < 0 || B > bestB + 1e-12 * Math.abs(bestB)) { bestB = B; best = s; }
       }
       let ssm = 0; for (let i = lo; i <= hi; i++) ssm += (means[i] - gm) ** 2;
+      if (bestB <= 0 || ssm <= 0) { groups.push([lo, hi]); return; }
       const sigma2 = (ssm + df * s2y) / (k + df);
       const lambda = sigma2 > 0 ? c * bestB / sigma2 : Infinity;
       const v0 = k / (Math.PI - 2);
@@ -241,8 +243,30 @@
     const se = Math.sqrt(mse / r);
     const res = { method, alpha, k, r, se, mse, df, rows: sorted, info: [] };
     if (k < 2) { sorted.forEach((s) => (s.letters = 'a')); return res; }
+    if (!(df > 0) || !isFinite(mse) || mse < 0) throw new Error(T('Mean comparisons require a valid non-negative error mean square and positive error degrees of freedom.'));
+    const eqTol = (i, j) => Math.abs(means[j] - means[i]) <= 1e-12 * Math.max(1, Math.abs(means[i]), Math.abs(means[j]));
     let homog;
-    if (method === 'tukey') {
+    if (mse === 0) {
+      if (!['tukey', 'snk', 'lsd', 'bonferroni', 'wallerduncan', 'scottknott'].includes(method)) throw new Error('Unknown test: ' + method);
+      res.dms = 0;
+      res.info.push([T('Minimum significant difference (MSD)'), 0], [T('Note'), T('Error mean square is zero: unequal means are treated as significantly different.')]);
+      if (method === 'scottknott') {
+        const groups = [];
+        let start = 0;
+        for (let i = 1; i < k; i++) if (!eqTol(i - 1, i)) { groups.push([start, i - 1]); start = i; }
+        groups.push([start, k - 1]);
+        groups.forEach(([a, b], g) => { for (let x = a; x <= b; x++) sorted[x].letters = letterName(g); });
+        res.groups = groups.length;
+        if (order === 'desc') res.rows = sorted.slice().reverse();
+        return res;
+      }
+      if (method === 'wallerduncan' && !(F > 1)) {
+        res.info.push([T('k-ratio'), kratio || (alpha <= 0.01 ? 500 : alpha >= 0.1 ? 50 : 100)], [T('Note'), T('F ≤ 1: no differences are declared by the Waller–Duncan test')]);
+        homog = () => true;
+      } else {
+        homog = eqTol;
+      }
+    } else if (method === 'tukey') {
       const qv = D.qtukey(1 - alpha, k, df), dms = qv * se;
       res.info.push([T('Minimum significant difference (MSD)'), dms], [T('Studentized range q'), qv]);
       res.dms = dms; homog = (i, j) => means[j] - means[i] <= dms * (1 + 1e-12);
@@ -266,6 +290,9 @@
       if (!(F > 1)) {
         res.info.push([T('k-ratio'), K], [T('Note'), T('F ≤ 1: no differences are declared by the Waller–Duncan test')]);
         homog = () => true;
+      } else if (!isFinite(F)) {
+        res.info.push([T('k-ratio'), K], [T('F value'), F], [T('Minimum significant difference (MSD)'), 0]);
+        res.dms = 0; homog = eqTol;
       } else {
         const tb = wallerT(K, F, qdf || k - 1, df), dms = tb * Math.sqrt(2) * se;
         res.info.push([T('k-ratio'), K], [T('F value'), F], [T('Critical value of t (Waller–Duncan)'), tb], [T('Minimum significant difference (MSD)'), dms]);
@@ -291,10 +318,13 @@
       const c = cs.coefs;
       let est = 0, v = 0, sumc = 0;
       items.forEach((it, i) => { const ci = c[i] || 0; est += ci * it.mean; v += ci * ci / it.n; sumc += ci; });
-      const varC = mse * v, se = Math.sqrt(varC), t = est / se;
-      const pT = 2 * D.pt(-Math.abs(t), df);
+      if (v === 0) return { name: cs.name, coefs: c, estimate: est, variance: 0, se: 0, t: NaN, pT: NaN, F: NaN, pF: NaN, ss: NaN, scheffeF: NaN, pScheffe: NaN, sumc };
+      if (!(mse >= 0) || !isFinite(mse)) return { name: cs.name, coefs: c, estimate: est, variance: NaN, se: NaN, t: NaN, pT: NaN, F: NaN, pF: NaN, ss: est * est / v, scheffeF: NaN, pScheffe: NaN, sumc };
+      const varC = mse * v, se = Math.sqrt(varC);
+      const t = se > 0 ? est / se : (est === 0 ? 0 : Math.sign(est) * Infinity);
+      const pT = df > 0 ? (se > 0 ? 2 * D.pt(-Math.abs(t), df) : (est === 0 ? 1 : 0)) : NaN;
       const Fv = t * t, ss = est * est / v;
-      const scheffeF = Fv / (kq - 1), pS = D.pf(scheffeF, kq - 1, df, true);
+      const scheffeF = kq > 1 ? Fv / (kq - 1) : NaN, pS = kq > 1 && df > 0 ? D.pf(scheffeF, kq - 1, df, true) : NaN;
       return { name: cs.name, coefs: c, estimate: est, variance: varC, se, t, pT, F: Fv, pF: pT, ss, scheffeF, pScheffe: pS, sumc };
     });
   }
@@ -338,10 +368,18 @@
       if (!aliased) {
         prevSSR = ssr;
         usable.push(m - 1);
+        const yScale = Math.max(...ym.map(Math.abs)) || 1;
         const coefs = Array.from(fit.b).map((b, j) => {
-          const se = Math.sqrt(mse * fit.ginv[j][j]);
-          const t = b / se;
-          return { name: j === 0 ? 'b0' : 'b' + j, term: j === 0 ? T('Intercept') : cols[j - 1].label, estimate: b, se, t, p: fit.aliased[j] ? NaN : 2 * D.pt(-Math.abs(t), df), aliased: fit.aliased[j] };
+          if (fit.aliased[j]) return { name: j === 0 ? 'b0' : 'b' + j, term: j === 0 ? T('Intercept') : cols[j - 1].label, estimate: b, se: NaN, t: NaN, p: NaN, aliased: true };
+          const se = mse >= 0 && isFinite(mse) ? Math.sqrt(mse * fit.ginv[j][j]) : NaN;
+          let t = NaN, p = NaN;
+          if (se > 0) { t = b / se; p = df > 0 ? 2 * D.pt(-Math.abs(t), df) : NaN; }
+          else if (se === 0) {
+            const isZeroB = Math.abs(b) * Math.sqrt(fit.XtX[j][j] / W) <= 1e-12 * yScale;
+            t = isZeroB ? 0 : Math.sign(b) * Infinity;
+            p = df > 0 ? (isZeroB ? 1 : 0) : NaN;
+          }
+          return { name: j === 0 ? 'b0' : 'b' + j, term: j === 0 ? T('Intercept') : cols[j - 1].label, estimate: b, se, t, p, aliased: false };
         });
         const nTermsUsed = 1 + fit.aliased.slice(1).filter((a) => !a).length;
         const lackDf = dfFactor - (nTermsUsed - 1);
@@ -351,7 +389,13 @@
     const dfReg = seq.reduce((s, r) => s + r.df, 0);
     const devDf = dfFactor - dfReg, devSS = Math.max(0, ssFactor - prevSSR);
     const table = [...seq.map((r) => ({ ...r })), { label: T('Deviation from regression'), df: devDf, ss: devSS }];
-    table.forEach((r) => { r.ms = r.df > 0 ? r.ss / r.df : NaN; if (r.df > 0 && df > 0) { r.F = r.ms / mse; r.p = D.pf(r.F, r.df, df, true); } });
+    table.forEach((r) => {
+      r.ms = r.df > 0 ? r.ss / r.df : NaN;
+      if (r.df > 0 && df > 0) {
+        if (mse > 0) { r.F = r.ms / mse; r.p = D.pf(r.F, r.df, df, true); }
+        else if (mse === 0) { r.F = r.ms > 0 ? Infinity : 0; r.p = r.ms > 0 ? 0 : 1; }
+      }
+    });
     table.push({ label: T('Error'), df, ss: mse * df, ms: mse });
     return { ssFactor, dfFactor, table, models, x: X0, means: ym, ns: w };
   }
@@ -361,11 +405,15 @@
     const E = fit.errorList;
     const A = E[ea - 1], B = E[eb - 1];
     if (!A || !B) throw new Error(T('Complex variance: error number out of range (the analysis has {0} errors).', E.length));
+    if (!(k > 0) || !isFinite(b)) throw new Error(T('Complex variance: k must be positive and b must be finite.'));
+    if (!(A.df > 0 && B.df > 0)) throw new Error(T('Complex variance: both error terms must have positive degrees of freedom.'));
     const num = A.ms + b * B.ms;
+    if (!(num >= 0)) throw new Error(T('Complex variance: resulting variance is negative.'));
     const vc = num / k;
-    const dfv = num * num / (A.ms * A.ms / A.df + (b * B.ms) ** 2 / B.df);
+    const den = A.ms * A.ms / A.df + (b * B.ms) ** 2 / B.df;
+    const dfv = den > 0 ? num * num / den : NaN;
     // Sisvar convention: Satterthwaite DF rounded to the nearest integer
-    return { mse: vc, df: Math.max(1, Math.round(dfv)), dfExact: dfv, A, B, b, k };
+    return { mse: vc, df: isFinite(dfv) ? Math.max(1, Math.round(dfv)) : NaN, dfExact: dfv, A, B, b, k };
   }
 
   // Which error tests a given factor name (its main effect term), else fallback
@@ -450,8 +498,9 @@
       const ss = L.sum(cells.map((x) => x.n * (x.mean - m) ** 2));
       const dfS = cells.length - 1;
       const ms = dfS > 0 ? ss / dfS : NaN;
-      const F = mse > 0 ? ms / mse : NaN;
-      return { name: others.map((nm, j) => `${nm} = ${c.levels[j]}`).join(', '), cells, ss, df: dfS, ms, F, p: dfS > 0 ? D.pf(F, dfS, df, true) : NaN };
+      const F = mse > 0 ? ms / mse : (mse === 0 && dfS > 0 ? (ms > 0 ? Infinity : 0) : NaN);
+      const p = dfS > 0 && df > 0 && isFinite(ms) ? D.pf(F, dfS, df, true) : NaN;
+      return { name: others.map((nm, j) => `${nm} = ${c.levels[j]}`).join(', '), cells, ss, df: dfS, ms, F, p };
     });
     const arows = slices.map((s) => [T('{0} within {1}', U, s.name), s.df, s.ss, s.ms, s.F, s.p]);
     arows.push([errLabel, df, mse * df, mse, '', '']);
@@ -487,7 +536,7 @@
         blocks.push({ type: 'table', columns: [T('Parameter'), T('Term'), T('Estimate'), T('Std. error'), 't', T('Pr > |t|')], kinds: ['text', 'text', 'num', 'num', 'num', 'p'],
           rows: m.coefs.map((c) => [c.name, c.term, c.aliased ? T('aliased') : c.estimate, c.aliased ? '' : c.se, c.aliased ? '' : c.t, c.aliased ? '' : c.p]) });
         const kv = [[T('R² (%)'), 100 * m.r2], [T('Sum of squares of the model'), m.ssr]];
-        if (m.lackDf > 0) { const msl = m.lackSS / m.lackDf, Fl = msl / mse; kv.push([T('Lack of fit (deviation): DF'), m.lackDf], [T('Lack of fit F'), Fl], [T('Lack of fit Pr > F'), D.pf(Fl, m.lackDf, df, true), 'p']); }
+        if (m.lackDf > 0) { const msl = m.lackSS / m.lackDf, Fl = mse > 0 ? msl / mse : (msl > 0 ? Infinity : 0); kv.push([T('Lack of fit (deviation): DF'), m.lackDf], [T('Lack of fit F'), Fl], [T('Lack of fit Pr > F'), df > 0 ? D.pf(Fl, m.lackDf, df, true) : NaN, 'p']); }
         blocks.push({ type: 'kv', rows: kv });
       });
       blocks.push({ type: 'table', title: T('Observed and fitted means'), columns: ['X', 'n', T('Observed mean'), ...reg.models.map((_, i) => T('Fitted (model {0})', i + 1))], kinds: ['text', 'int', 'num', ...reg.models.map(() => 'num')],

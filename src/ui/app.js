@@ -22,14 +22,16 @@
 
   // ---------- state ----------
   const S = {
-    ds: { columns: [] }, dsName: T('Untitled'), report: [], settings: { decimals: 4, order: 'asc' }, tab: 'data',
+    ds: { columns: [] }, dsName: T('Untitled'), dsToken: 1, report: [], settings: { decimals: 4, order: 'asc' }, tab: 'data',
   };
   const STORE = 'varstat.session.v1';
+  let persistWarned = false;
   function persist() {
-    try { localStorage.setItem(STORE, JSON.stringify({ ds: S.ds, dsName: S.dsName, report: S.report.slice(-60), settings: S.settings })); } catch (e) { /* storage unavailable or full */ }
+    try { localStorage.setItem(STORE, JSON.stringify({ ds: S.ds, dsName: S.dsName, report: S.report.slice(-60), settings: S.settings })); persistWarned = false; }
+    catch (e) { if (!persistWarned) { persistWarned = true; toast(T('Could not save session in browser storage (storage may be full).')); } }
   }
   function restore() {
-    try { const raw = localStorage.getItem(STORE); if (!raw) return false; const o = JSON.parse(raw); if (!o || !o.ds) return false; Object.assign(S, { ds: o.ds, dsName: o.dsName, report: o.report || [], settings: { ...S.settings, ...(o.settings || {}) } }); return true; } catch (e) { return false; }
+    try { const raw = localStorage.getItem(STORE); if (!raw) return false; const o = JSON.parse(raw); if (!o || !o.ds || !Array.isArray(o.ds.columns)) return false; Object.assign(S, { ds: o.ds, dsName: o.dsName || T('Untitled'), report: Array.isArray(o.report) ? o.report : [], settings: { ...S.settings, ...(o.settings || {}) } }); return true; } catch (e) { return false; }
   }
   const nRows = () => Data.nRows(S.ds);
   const colNames = () => S.ds.columns.map((c) => c.name);
@@ -39,7 +41,7 @@
   function fmt(v, kind) {
     if (v === '' || v === null || v === undefined) return '';
     if (typeof v === 'string') return v;
-    if (typeof v === 'boolean') return v ? 'yes' : 'no';
+    if (typeof v === 'boolean') return v ? T('yes') : T('no');
     if (Number.isNaN(v)) return '—';
     if (!isFinite(v)) return v > 0 ? '∞' : '−∞';
     const d = S.settings.decimals;
@@ -70,6 +72,7 @@
       } catch (e) { showError(e); }
       return;
     }
+    // dist/index.html is published inside a host page whose sandbox blocks plain downloads; save through the host there
     try {
       const dl = window.claude && typeof window.claude.use === 'function' ? await window.claude.use('downloads') : null;
       if (dl) {
@@ -100,13 +103,24 @@
 
   // ---------- data loading ----------
   function setDataset(ds, name, { silent } = {}) {
-    S.ds = { columns: ds.columns }; S.dsName = name || T('Untitled');
+    S.ds = { columns: ds.columns }; S.dsName = name || T('Untitled'); S.dsToken++;
+    renderLimit = MAX_RENDER;
     renderGrid(); persist();
     if (!silent) toast(T('Opened {0}: {1} variables, {2} rows', S.dsName, S.ds.columns.length, nRows()));
   }
   function decodeText(buf) {
     try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
     catch (e) { return new TextDecoder('windows-1252').decode(buf); }
+  }
+  function pickSheetDialog(names) {
+    return new Promise((resolve) => {
+      let chosen = names[0], settled = false;
+      const done = (val) => { if (!settled) { settled = true; resolve(val); } };
+      const lb = listbox(names.map((n) => ({ value: n, label: n })), { selected: [chosen], onActivate: (v, dbl) => { chosen = v; if (dbl) { done(chosen); dlg.close(); } } });
+      const dlg = dialog({ title: T('Choose a worksheet'), narrow: true, body: [h('p', { class: 'note', style: { margin: 0 } }, T('This workbook contains multiple sheets. Choose one to open.')), lb],
+        actions: [{ label: T('Cancel'), onClick: (close) => { done(null); close(); } }, { label: T('Open'), primary: true, onClick: (close) => { done(chosen); close(); } }],
+        onClose: () => done(null) });
+    });
   }
   async function openFile(file) {
     const ext = (file.name.split('.').pop() || '').toLowerCase();
@@ -115,7 +129,9 @@
     if (['xlsx', 'xls', 'ods', 'xlsm'].includes(ext)) {
       if (!window.XLSX) throw new Error(T('The spreadsheet reader did not load. Check your internet connection, or save the sheet as CSV.'));
       const wb = XLSX.read(buf, { type: 'array' });
-      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const sheetName = wb.SheetNames.length > 1 ? await pickSheetDialog(wb.SheetNames) : wb.SheetNames[0];
+      if (!sheetName) return;
+      const sheet = wb.Sheets[sheetName];
       ds = Data.fromMatrix(XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true, defval: null }));
     } else if (ext === 'fdt') ds = Data.parseFDT(buf);
     else ds = Data.parseDelimited(decodeText(buf));
@@ -158,14 +174,19 @@
     const thead = h('thead', null, h('tr', null, h('th', { class: 'corner' }, '#'), S.ds.columns.map((c, j) => h('th', null,
       h('div', { class: 'colh', title: T('Click to rename, change type or delete'), onclick: () => columnDialog(j) }, h('span', { class: 'typetag' + (c.type === 'text' ? ' t' : '') }, c.type === 'text' ? T('T') : T('N')), c.name)))));
     const tbody = h('tbody');
+    tbody.addEventListener('change', (e) => {
+      const inpEl = e.target;
+      if (inpEl && inpEl.tagName === 'INPUT' && inpEl.dataset.r !== undefined) editCell(+inpEl.dataset.r, +inpEl.dataset.c, inpEl);
+    });
+    tbody.addEventListener('keydown', (e) => {
+      if (e.target && e.target.tagName === 'INPUT' && e.target.dataset.r !== undefined) gridKey(e);
+    });
     const lim = Math.min(n, renderLimit);
     for (let i = 0; i < lim; i++) {
       const tr = h('tr', null, h('th', null, i + 1));
       S.ds.columns.forEach((c, j) => {
         const v = c.values[i];
-        const inp = h('input', { value: v === null || v === undefined ? '' : String(v), 'aria-label': `${c.name} row ${i + 1}`, 'data-r': i, 'data-c': j, placeholder: '·' });
-        inp.addEventListener('change', () => editCell(i, j, inp));
-        inp.addEventListener('keydown', gridKey);
+        const inp = h('input', { value: v === null || v === undefined ? '' : String(v), 'aria-label': T('{0} row {1}', c.name, i + 1), 'data-r': i, 'data-c': j, placeholder: '·' });
         tr.append(h('td', { class: (c.type === 'numeric' ? 'num' : '') + (v === null || v === undefined ? ' missing' : '') }, inp));
       });
       tbody.append(tr);
@@ -178,20 +199,25 @@
     let tr = r, tc = c;
     if (e.key === 'Enter' || e.key === 'ArrowDown') tr = r + 1; else if (e.key === 'ArrowUp') tr = r - 1; else return;
     e.preventDefault();
-    if (e.key === 'Enter') e.target.dispatchEvent(new Event('change'));
     const nx = document.querySelector(`#grid input[data-r="${tr}"][data-c="${tc}"]`);
     if (nx) { nx.focus(); nx.select(); }
+    else if (e.key === 'Enter') e.target.blur();
   }
   function editCell(i, j, inp) {
     const c = S.ds.columns[j], raw = inp.value.trim();
-    if (raw === '') c.values[i] = null;
-    else if (c.type === 'numeric') {
-      const v = Data.parseNumber(raw, false), v2 = Data.parseNumber(raw, true);
-      const val = isFinite(v) ? v : v2;
+    const preferDC = I18N.lang === 'pt' || I18N.lang === 'es';
+    if (raw === '') {
+      while (c.values.length <= i) c.values.push(null);
+      c.values[i] = null;
+    } else if (c.type === 'numeric') {
+      const val = Data.parseCellNumber(raw, preferDC);
       if (!isFinite(val)) { toast(T('"{0}" is not a number. Change {1} to a text variable to enter labels.', raw, c.name)); inp.value = c.values[i] ?? ''; return; }
+      while (c.values.length <= i) c.values.push(null);
       c.values[i] = val;
-    } else c.values[i] = raw;
-    while (c.values.length <= i) c.values.push(null);
+    } else {
+      while (c.values.length <= i) c.values.push(null);
+      c.values[i] = raw;
+    }
     inp.parentElement.classList.toggle('missing', raw === '');
     persist();
   }
@@ -313,15 +339,14 @@
   const entryText = (e) => `${e.title}\n${'='.repeat(e.title.length)}\n${e.source ? T('Data: ') + e.source + '\n' : ''}` + e.blocks.map(blockText).join('\n') + '\n';
   function entryHTML(e, el) {
     const clone = (el || renderEntry(e)).cloneNode(true);
+    const liveSvgs = (el || clone).querySelectorAll('svg');
     clone.querySelectorAll('.tools, .chart-tools, .chart-edit').forEach((x) => x.remove());
-    clone.querySelectorAll('svg').forEach((s, i) => { const live = (el || document).querySelectorAll('svg')[i]; if (live) s.outerHTML = Charts.standalone(live).replace(/^<\?xml[^>]*>\s*/, ''); });
+    clone.querySelectorAll('svg').forEach((s, i) => { const live = liveSvgs[i]; if (live) s.outerHTML = Charts.standalone(live, { light: true }).replace(/^<\?xml[^>]*>\s*/, ''); });
     return clone.outerHTML;
   }
   function reportDocument() {
-    const live = $('#report');
     const parts = S.report.map((e) => entryHTML(e, document.getElementById('e-' + e.id)));
     const css = `body{font-family:Helvetica,Arial,sans-serif;font-size:13px;color:#18261f;max-width:960px;margin:24px auto;padding:0 16px}h1{font-size:19px;border-bottom:1px solid #999;padding-bottom:4px}h2{font-size:16px}h3,h4,h5{font-size:14px}.entry{margin-bottom:28px}.stamp{color:#666;font-size:11px;margin-left:8px}table{border-collapse:collapse;margin:6px 0}caption{text-align:left;font-weight:bold;padding-bottom:4px}th{border-top:1.5px solid #000;border-bottom:1px solid #000;padding:4px 9px;text-align:right}th:first-child,td:first-child{text-align:left}td{padding:3px 9px;text-align:right;border-bottom:1px solid #ddd;font-family:Menlo,Consolas,monospace;font-size:12px}tr:last-child td{border-bottom:1.5px solid #000}td.txt{font-family:inherit;text-align:left}td.grp{font-weight:bold;text-align:left}.kv{display:grid;grid-template-columns:max-content max-content;gap:2px 16px}.kv.two{grid-template-columns:1fr 1fr}.kv.two>div{display:flex;justify-content:space-between;gap:10px}.v{font-family:Menlo,Consolas,monospace}.note{color:#555}.warning{background:#f8ebd2;padding:5px 9px}.example-tag{font-size:10px;color:#8a5300;margin-left:6px}svg{max-width:100%;height:auto}`;
-    void live;
     return `<!doctype html><html><head><meta charset="utf-8"><title>VarStat report</title><style>${css}</style></head><body><p style="color:#666">VarStat report · ${new Date().toLocaleString()}</p>${parts.join('\n')}</body></html>`;
   }
 
@@ -329,54 +354,112 @@
   function switchTab(t) { S.tab = t; $('.panes').dataset.tab = t; document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t)); }
 
   // ---------- generic dialog ----------
+  const dialogStack = [];
   function dialog({ title, body, actions = [], narrow, onClose }) {
-    const close = () => { scrim.remove(); document.removeEventListener('keydown', esc); onClose && onClose(); };
-    const esc = (e) => { if (e.key === 'Escape') close(); };
+    const prevFocus = document.activeElement;
+    let closed = false;
+    const close = () => {
+      if (closed) return;
+      closed = true;
+      const idx = dialogStack.indexOf(entry);
+      if (idx >= 0) dialogStack.splice(idx, 1);
+      scrim.remove();
+      document.removeEventListener('keydown', onKey);
+      if (prevFocus && typeof prevFocus.focus === 'function' && prevFocus.isConnected) prevFocus.focus();
+      onClose && onClose();
+    };
+    const onKey = (e) => {
+      if (dialogStack[dialogStack.length - 1] !== entry) return;
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
+      if (e.key === 'Tab') {
+        const focusables = [...dlg.querySelectorAll('button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"], a[href]')].filter((el) => el.offsetParent !== null);
+        if (!focusables.length) return;
+        const first = focusables[0], last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    };
     const foot = h('div', { class: 'dlg-foot' });
     const dlg = h('div', { class: 'dialog' + (narrow ? ' narrow' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
       h('div', { class: 'dlg-head' }, h('h3', null, title), h('button', { class: 'btn ghost x', onclick: close, 'aria-label': T('Close') }, '✕')),
       h('div', { class: 'dlg-body' }, body), foot);
     const scrim = h('div', { class: 'scrim', onmousedown: (e) => { if (e.target === scrim) close(); } }, dlg);
+    const entry = { dlg, close };
+    dialogStack.push(entry);
     const setActions = (acts) => { foot.innerHTML = ''; acts.forEach((a) => foot.append(a instanceof Node ? a : h('button', { class: 'btn' + (a.primary ? ' primary' : ''), onclick: () => a.onClick(close), disabled: a.disabled }, a.label))); };
     setActions(actions);
-    document.body.append(scrim); document.addEventListener('keydown', esc);
-    setTimeout(() => { const f = dlg.querySelector('.dlg-body input, .dlg-body select, .dlg-body .item'); if (f && f.focus) f.focus(); }, 30);
+    document.body.append(scrim); document.addEventListener('keydown', onKey);
+    setTimeout(() => { if (!closed && !dlg.contains(document.activeElement)) { const f = dlg.querySelector('.dlg-body input:not([disabled]), .dlg-body select:not([disabled])') || dlg.querySelector('.dlg-body .listbox, .dlg-head button'); if (f && f.focus) f.focus(); } }, 30);
     return { close, setActions, body: dlg.querySelector('.dlg-body'), foot };
   }
   // listbox widget: items [{value,label,meta,disabled}], multi selection
   function listbox(items, { multi = false, selected = [], onChange, onActivate, empty = T('Nothing to show') } = {}) {
     const sel = new Set(selected);
+    let activeIdx = items.findIndex((it) => !it.disabled && sel.has(it.value));
+    if (activeIdx < 0) activeIdx = items.findIndex((it) => !it.disabled);
     const box = h('div', { class: 'listbox', role: 'listbox', 'aria-multiselectable': multi ? 'true' : 'false', tabindex: '0' });
+    const toggleItem = (idx, dbl = false) => {
+      const it = items[idx];
+      if (!it || it.disabled) return;
+      activeIdx = idx;
+      if (multi) { sel.has(it.value) ? sel.delete(it.value) : sel.add(it.value); } else { sel.clear(); sel.add(it.value); }
+      render(); onChange && onChange([...sel]); onActivate && !multi && onActivate(it.value, dbl);
+    };
     const render = () => {
       box.innerHTML = '';
       if (!items.length) box.append(h('div', { class: 'empty' }, empty));
-      for (const it of items) {
-        const row = h('div', { class: 'item' + (sel.has(it.value) ? ' sel' : '') + (it.disabled ? ' disabled' : ''), role: 'option', 'aria-selected': sel.has(it.value) ? 'true' : 'false' },
+      items.forEach((it, idx) => {
+        const row = h('div', { class: 'item' + (sel.has(it.value) ? ' sel' : '') + (idx === activeIdx ? ' active' : '') + (it.disabled ? ' disabled' : ''), role: 'option', 'aria-selected': sel.has(it.value) ? 'true' : 'false', 'data-idx': idx },
           multi ? h('input', { type: 'checkbox', tabindex: '-1', checked: sel.has(it.value), disabled: it.disabled }) : null, h('span', { class: 'grow' }, it.label), it.meta ? h('span', { class: 'pill' }, it.meta) : null);
-        row.addEventListener('click', () => { if (it.disabled) return; if (multi) { sel.has(it.value) ? sel.delete(it.value) : sel.add(it.value); } else { sel.clear(); sel.add(it.value); } render(); onChange && onChange([...sel]); onActivate && !multi && onActivate(it.value); });
+        row.addEventListener('click', () => toggleItem(idx, false));
         row.addEventListener('dblclick', () => { if (!it.disabled && onActivate) onActivate(it.value, true); });
         box.append(row);
-      }
+      });
     };
+    box.addEventListener('keydown', (e) => {
+      if (!items.length) return;
+      const move = (dir) => {
+        if (items.every((it) => it.disabled)) return;
+        let next = activeIdx < 0 ? (dir > 0 ? -1 : 0) : activeIdx;
+        for (let step = 0; step < items.length; step++) {
+          next = (next + dir + items.length) % items.length;
+          if (!items[next].disabled) break;
+        }
+        activeIdx = next;
+        if (!multi) { sel.clear(); sel.add(items[activeIdx].value); render(); onChange && onChange([...sel]); onActivate && onActivate(items[activeIdx].value, false); }
+        else {
+          box.querySelectorAll('.item.active').forEach((x) => x.classList.remove('active'));
+          const rowEl = box.querySelector(`[data-idx="${activeIdx}"]`);
+          if (rowEl) rowEl.classList.add('active');
+        }
+        const rowEl = box.querySelector(`[data-idx="${activeIdx}"]`);
+        if (rowEl && rowEl.scrollIntoView) rowEl.scrollIntoView({ block: 'nearest' });
+      };
+      if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
+      else if (e.key === 'Home') { e.preventDefault(); activeIdx = -1; move(1); }
+      else if (e.key === 'End') { e.preventDefault(); activeIdx = 0; move(-1); }
+      else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleItem(activeIdx, e.key === 'Enter'); }
+    });
     render();
     box.getSelected = () => [...sel];
-    box.setItems = (its) => { items = its; for (const v of [...sel]) if (!items.find((i) => i.value === v)) sel.delete(v); render(); };
-    box.setSelected = (vals) => { sel.clear(); vals.forEach((v) => sel.add(v)); render(); };
+    box.setItems = (its) => { items = its; for (const v of [...sel]) if (!items.find((i) => i.value === v)) sel.delete(v); activeIdx = items.findIndex((it) => !it.disabled); render(); };
+    box.setSelected = (vals) => { sel.clear(); vals.forEach((v) => sel.add(v)); const idx = items.findIndex((it) => !it.disabled && sel.has(it.value)); if (idx >= 0) activeIdx = idx; render(); };
     return box;
   }
   const field = (label, control, id) => { if (id && control.id === '') control.id = id; return h('div', { class: 'field' }, h('label', { for: control.id || undefined }, label), control); };
   let uid = 0; const nid = (p) => `${p}-${++uid}`;
   const inp = (attrs) => h('input', { type: 'text', id: nid('f'), ...attrs });
   const sel = (opts, value, attrs = {}) => { const s = h('select', { id: nid('s'), ...attrs }, opts.map(([v, l]) => h('option', { value: v, selected: String(v) === String(value) }, l))); return s; };
-  const num = (el) => { const v = Data.parseNumber(el.value, false); return isFinite(v) ? v : Data.parseNumber(el.value, true); };
-  const varItems = (filter) => S.ds.columns.filter((c) => !filter || filter(c)).map((c) => ({ value: c.name, label: c.name, meta: c.type === 'text' ? 'text' : 'num' }));
+  const num = (el) => Data.parseCellNumber(el.value, I18N.lang === 'pt' || I18N.lang === 'es');
+  const varItems = (filter) => S.ds.columns.filter((c) => !filter || filter(c)).map((c) => ({ value: c.name, label: c.name, meta: c.type === 'text' ? T('text') : T('num') }));
   function requireData() { if (!S.ds.columns.length) { toast(T('Open a data file first (File → Open data file).')); return false; } return true; }
 
   // ---------- variable dialogs ----------
   function columnDialog(j) {
     const c = S.ds.columns[j];
     const name = inp({ value: c.name }), type = sel([['numeric', T('Numeric')], ['text', T('Text (labels)')]], c.type);
-    const d = dialog({ title: T('Variable {0}', c.name), narrow: true, body: [field(T('Name'), name), field(T('Type'), type), h('p', { class: 'note' }, T('Converting text to numeric turns entries that are not numbers into missing values.'))],
+    dialog({ title: T('Variable {0}', c.name), narrow: true, body: [field(T('Name'), name), field(T('Type'), type), h('p', { class: 'note' }, T('Converting text to numeric turns entries that are not numbers into missing values.'))],
       actions: [{ label: T('Delete variable'), onClick: (close) => { S.ds.columns.splice(j, 1); renderGrid(); persist(); close(); toast(T('Deleted {0}', c.name)); } },
         { label: T('Apply'), primary: true, onClick: (close) => {
           const nn = name.value.trim();
@@ -385,17 +468,16 @@
           c.name = nn;
           if (type.value !== c.type) {
             if (type.value === 'text') c.values = c.values.map((v) => (v === null ? null : String(v)));
-            else c.values = c.values.map((v) => { if (v === null) return null; const x = Data.parseNumber(v, false); return isFinite(x) ? x : (isFinite(Data.parseNumber(v, true)) ? Data.parseNumber(v, true) : null); });
+            else c.values = c.values.map((v) => { if (v === null) return null; const x = Data.parseCellNumber(v, I18N.lang === 'pt' || I18N.lang === 'es'); return isFinite(x) ? x : null; });
             c.type = type.value;
           }
           renderGrid(); persist(); close();
         } }] });
-    void d;
   }
   function computeDialog() {
     if (!requireData()) return;
     const name = inp({ value: T('NewVar') }), expr = inp({ placeholder: T('e.g. (X1 + X2) / 2  or  ln([Yield])'), style: { fontFamily: 'var(--f-data)' } });
-    const vars = listbox(varItems((c) => c.type === 'numeric'), { onActivate: (v) => { expr.value += (/[\s*()+\-/^\[\]=]/.test(v) ? '[' + v + ']' : v); expr.focus(); } });
+    const vars = listbox(varItems((c) => c.type === 'numeric'), { onActivate: (v) => { expr.value += (/^[A-Za-z_À-ɏ][\w.À-ɏ]*$/.test(v) || v.includes(']') ? v : '[' + v + ']'); expr.focus(); } });
     dialog({ title: T('Compute a new variable'), body: [h('div', { class: 'cols2' }, h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Numeric variables (click to insert)')), vars), h('div', { style: { display: 'flex', flexDirection: 'column', gap: '12px' } }, field(T('New variable name'), name), field(T('Expression'), expr), h('p', { class: 'note' }, T('Operators: + − * / ^ and parentheses. Functions: ln, log (base 10), log2, exp, sqrt, abs, sin, cos, tan. Rows where the expression is undefined become missing.')))) ],
       actions: [{ label: T('Create'), primary: true, onClick: (close) => {
         try {
@@ -444,7 +526,7 @@
   function pasteDialog() {
     const ta = h('textarea', { id: nid('t'), rows: 12, placeholder: T('Paste cells copied from Excel, Numbers, LibreOffice or Google Sheets. The first row must hold the variable names.') });
     const nm = inp({ value: T('Pasted data') });
-    dialog({ title: T('Paste data from a spreadsheet'), body: [field('Data (first row = variable names)', ta), field(T('Dataset name'), nm)], actions: [{ label: T('Use this data'), primary: true, onClick: (close) => {
+    dialog({ title: T('Paste data from a spreadsheet'), body: [field(T('Data (first row = variable names)'), ta), field(T('Dataset name'), nm)], actions: [{ label: T('Use this data'), primary: true, onClick: (close) => {
       try { const ds = Data.parseDelimited(ta.value); setDataset(ds, nm.value || T('Pasted data')); close(); switchTab('data'); } catch (e) { showError(e); }
     } }] });
   }
@@ -458,7 +540,7 @@
     dlgRef = dialog({ title: T('Open an example dataset'), body: [h('p', { class: 'note', style: { margin: 0 } }, T('Sample datasets made for VarStat from simulated data, plus Fisher’s iris data.')), h('div', { class: 'cols2' }, lb, desc)], actions: [{ label: T('Open'), primary: true, onClick: go }] });
   }
   function settingsDialog() {
-    const dec = sel([2, 3, 4, 5, 6, 8].map((d) => [d, d + ' decimal places']), S.settings.decimals), ord = sel([['asc', T('Ascending (smallest mean first, as in Sisvar)')], ['desc', T('Descending (largest mean first)')]], S.settings.order);
+    const dec = sel([2, 3, 4, 5, 6, 8].map((d) => [d, T('{0} decimal places', d)]), S.settings.decimals), ord = sel([['asc', T('Ascending (smallest mean first, as in Sisvar)')], ['desc', T('Descending (largest mean first)')]], S.settings.order);
     dialog({ title: T('Settings'), narrow: true, body: [field(T('Numbers in the report'), dec), field(T('Order of means in comparison tables'), ord), h('p', { class: 'note' }, T('Decimal places apply to the whole report immediately. The order of means applies to new analyses.'))],
       actions: [{ label: T('Apply'), primary: true, onClick: (close) => { S.settings.decimals = +dec.value; S.settings.order = ord.value; Reports.setDecimals(S.settings.decimals); persist(); renderReport(); close(); } }] });
   }
@@ -474,7 +556,7 @@
   // ---------- menus ----------
   const MENUS = () => [
     [T('File'), [
-      [T('Open data file…'), T('CSV, TXT, XLSX, ODS, FDT'), () => pickFile('.csv,.txt,.tsv,.dat,.xlsx,.xls,.ods,.fdt', openFile), 'CmdOrCtrl+O'],
+      [T('Open data file…'), T('CSV, TXT, XLSX, ODS, FDT'), () => pickFile('.csv,.txt,.tsv,.dat,.xlsx,.xls,.xlsm,.ods,.fdt', openFile), 'CmdOrCtrl+O'],
       [T('Open example…'), '', examplesDialog],
       [T('Paste from spreadsheet…'), '', pasteDialog],
       [T('New dataset…'), '', newDatasetDialog],
@@ -555,14 +637,30 @@
         else if (typeof it === 'string') dd.append(h('div', { class: 'sub-label' }, it));
         else dd.append(h('button', { role: 'menuitem', onclick: () => { closeMenus(); it[2](); } }, h('span', null, it[0]), it[1] ? h('small', null, it[1]) : null));
       }
-      const m = h('div', { class: 'menu' }, h('button', { 'aria-haspopup': 'true', onclick: (e) => { e.stopPropagation(); const open = m.classList.contains('open'); closeMenus(); if (!open) m.classList.add('open'); }, onmouseenter: () => { if (document.querySelector('.menu.open') && !m.classList.contains('open')) { closeMenus(); m.classList.add('open'); } } }, name), dd);
+      const trigger = h('button', { 'aria-haspopup': 'true', 'aria-expanded': 'false', onclick: (e) => { e.stopPropagation(); const open = m.classList.contains('open'); closeMenus(); if (!open) { m.classList.add('open'); trigger.setAttribute('aria-expanded', 'true'); } }, onmouseenter: () => { if (document.querySelector('.menu.open') && !m.classList.contains('open')) { closeMenus(); m.classList.add('open'); trigger.setAttribute('aria-expanded', 'true'); } } }, name);
+      const m = h('div', { class: 'menu' }, trigger, dd);
+      m.addEventListener('keydown', (e) => {
+        const menus = [...bar.querySelectorAll('.menu')];
+        const mi = menus.indexOf(m);
+        const menuItems = [...dd.querySelectorAll('button[role="menuitem"]')];
+        const fi = menuItems.indexOf(document.activeElement);
+        if (e.key === 'ArrowRight') { e.preventDefault(); const nx = menus[(mi + 1) % menus.length]; closeMenus(); nx.classList.add('open'); nx.querySelector('button').setAttribute('aria-expanded', 'true'); nx.querySelector('button').focus(); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); const pv = menus[(mi - 1 + menus.length) % menus.length]; closeMenus(); pv.classList.add('open'); pv.querySelector('button').setAttribute('aria-expanded', 'true'); pv.querySelector('button').focus(); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); if (!m.classList.contains('open')) { closeMenus(); m.classList.add('open'); trigger.setAttribute('aria-expanded', 'true'); } if (menuItems.length) menuItems[(fi + 1) % menuItems.length].focus(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); if (m.classList.contains('open') && menuItems.length) menuItems[fi <= 0 ? menuItems.length - 1 : fi - 1].focus(); }
+      });
       bar.append(m);
     }
     if (rebuild) return;
     document.addEventListener('click', closeMenus);
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenus(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const open = document.querySelector('.menu.open > button');
+        if (open) { closeMenus(); open.focus(); }
+      }
+    });
   }
-  const closeMenus = () => document.querySelectorAll('.menu.open').forEach((m) => m.classList.remove('open'));
+  const closeMenus = () => document.querySelectorAll('.menu.open').forEach((m) => { m.classList.remove('open'); const b = m.querySelector('button[aria-expanded]'); if (b) b.setAttribute('aria-expanded', 'false'); });
 
   // ---------- boot ----------
   function seedExample() {
@@ -587,7 +685,7 @@
     applyStaticText();
     buildMenus();
     document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.t)));
-    $('#btn-open').addEventListener('click', () => pickFile('.csv,.txt,.tsv,.dat,.xlsx,.xls,.ods,.fdt', openFile));
+    $('#btn-open').addEventListener('click', () => pickFile('.csv,.txt,.tsv,.dat,.xlsx,.xls,.xlsm,.ods,.fdt', openFile));
     $('#btn-examples').addEventListener('click', examplesDialog);
     $('#btn-anova').addEventListener('click', () => window.Dialogs.anova());
     $('#btn-copyrep').addEventListener('click', () => copyText(S.report.map(entryText).join('\n\n'), reportDocument()));

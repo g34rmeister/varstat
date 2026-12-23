@@ -32,9 +32,11 @@ jobs:
         with:
           node-version: 20
       - name: Install build tools
-        run: npm install --no-audit --no-fund xlsx@0.18.5 @electron/packager@18.3.6
+        run: npm ci --no-audit --no-fund
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      - name: Run unit tests
+        run: node test/unit.js
       - name: Build pages
         run: node build.js
       - name: Package
@@ -85,13 +87,15 @@ jobs:
         with:
           node-version: 20
       - name: Build offline page
-        run: npm install --no-audit --no-fund xlsx@0.18.5 && node build.js
+        run: npm ci --no-audit --no-fund && node build.js
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       - uses: actions/download-artifact@v4
         with:
           path: out
           merge-multiple: true
+      - name: Generate SHA-256 checksums
+        run: (cd out && sha256sum *.zip *.tar.gz > SHA256SUMS.txt) && (cd dist && sha256sum VarStat.html >> ../out/SHA256SUMS.txt)
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
@@ -102,4 +106,5 @@ jobs:
           files: |
             out/*.zip
             out/*.tar.gz
+            out/SHA256SUMS.txt
             dist/VarStat.html

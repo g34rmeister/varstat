@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      - name: Run unit tests
+        run: node test/unit.js
+      - name: Build bundles
+        run: node build.js
+      - name: Check i18n extraction, placeholders, and sync
+        run: |
+          python3 tools_extract.py
+          python3 tools_merge.py pt es tl
+          python3 -c "
+          import json
+          keys = json.load(open('i18n_src/keys.json', encoding='utf-8'))
+          for lang in ('pt', 'es', 'tl'):
+              d = json.load(open(f'i18n_src/{lang}.json', encoding='utf-8'))
+              missing = [k for k in keys if k not in d]
+              if missing:
+                  raise SystemExit(f'{lang} missing {len(missing)} keys: {missing[:10]}')
+          print('i18n ok:', len(keys), 'keys')
+          "
+          git diff --exit-code src/i18n/ i18n_src/keys.json
+      - name: Verify built bundles are up to date
+        run: git diff --exit-code dist/

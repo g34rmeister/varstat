@@ -409,6 +409,16 @@ test('Scott class count follows 3.49 s n^(-1/3)', () => {
   assert.strictEqual(Desc.freqDist(x, 'scott').k ?? Desc.freqDist(x, 'scott').classes.length, 4);
 });
 
+test('a source with no effect is not significant when the error is only rounding', () => {
+  for (const base of [0.1, 22.94, 495.3, 3170.24]) for (const nb of [1, 2, 5]) for (const nt of [3, 6]) {
+    const b = [], t = [], y = [];
+    for (let i = 0; i < Math.max(nb, 2); i++) for (let j = 0; j < nt; j++) { b.push('b' + i); t.push('t' + j); y.push(nb === 1 ? base : +(base * (1 + i * 0.37)).toFixed(2)); }
+    const f = Anova.fitModel(table({ b, t, y }), Anova.parseModel(['b', 't'], ['b', 't', 'y']), 'y');
+    assert.strictEqual(f.rows[1].p, 1, `base ${base}, ${nb} blocks, ${nt} levels: p = ${f.rows[1].p}`);
+    if (nb > 1) assert.strictEqual(f.rows[0].p, 0, 'real block differences are still found');
+  }
+});
+
 // ---------------- all bundled examples ----------------
 test('all bundled CSV examples parse cleanly', () => {
   const dir = path.join(__dirname, '..', 'examples');

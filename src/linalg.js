@@ -172,6 +172,12 @@
       }
       return { df, ss };
     }
+    // residual sum of squares of y after every direction added so far (no cancellation against the total SS)
+    residualSS(y) {
+      const r = Float64Array.from(y);
+      for (let pass = 0; pass < 2; pass++) for (const q of this.Q) { const d = dot(q, r); if (d !== 0) for (let i = 0; i < r.length; i++) r[i] -= d * q[i]; }
+      return dot(r, r);
+    }
     fitted(y) { const f = new Float64Array(this.n); for (const q of this.Q) { const d = dot(q, y); for (let i = 0; i < this.n; i++) f[i] += d * q[i]; } return f; }
   }
 

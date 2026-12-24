@@ -36,7 +36,7 @@ function examples() {
 
 const MODULES = ['src/i18n.js', 'src/i18n/en.js', 'src/i18n/pt.js', 'src/i18n/es.js', 'src/i18n/tl.js', 'src/dist.js', 'src/linalg.js', 'src/data.js', 'src/adjusted.js', 'src/anova.js', 'src/desc.js', 'src/assumptions.js', 'src/extra.js', 'src/inference.js', 'src/regress.js', 'src/design.js', 'src/reports.js', '@examples', 'src/ui/charts.js', 'src/ui/app.js', 'src/ui/dialogs.js'];
 function scripts({ inlineXLSX, desktop }) {
-  const xl = inlineXLSX ? `<script>${R('node_modules/xlsx/dist/xlsx.full.min.js').replace(/<\/script/gi, '<\\/script')}</script>` : '<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>';
+  const xl = inlineXLSX ? `<script>${R('node_modules/xlsx/dist/xlsx.full.min.js').replace(/<\/script/gi, '<\\/script')}</script>` : '<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>';
   const body = MODULES.map((m) => {
     if (m === '@examples') return examples();
     const p = path.join(__dirname, m);

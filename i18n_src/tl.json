@@ -773,5 +773,6 @@
 "{0} and this interaction are tested by different errors, so this comparison uses the complex variance. The values come from the model.": "Magkaibang error ang sumusubok sa {0} at sa interaksyong ito, kaya complex variance ang gamit ng paghahambing na ito. Galing sa modelo ang mga value.",
 "Empty cells filled from merged cells: {0}.": "Mga walang lamang cell na napunan mula sa mga pinagsamang cell: {0}.",
 "{0}: entries that are not numbers and became missing values: {1}.": "{0}: mga entry na hindi numero at naging missing value: {1}.",
-"Rows with {2} left out for having no value in {3}: {0} of {1}.": "Mga row na may {2} na hindi isinama dahil walang value sa {3}: {0} sa {1}."
+"Rows with {2} left out for having no value in {3}: {0} of {1}.": "Mga row na may {2} na hindi isinama dahil walang value sa {3}: {0} sa {1}.",
+"{0} of the {1} values of {2} were copied from merged cells when the file was opened, and each counts as a separate observation. If a merged cell holds a single measurement, delete the copies, or the tests may find differences that are not real.": "{0} sa {1} halaga ng {2} ay kinopya mula sa mga pinagsamang cell noong binuksan ang file, at binibilang ang bawat isa bilang hiwalay na obserbasyon. Kung iisang sukat lang ang laman ng pinagsamang cell, burahin ang mga kopya, kung hindi ay maaaring makakita ang mga test ng mga pagkakaibang hindi totoo."
 }

@@ -2646,7 +2646,7 @@ I18N.add('tl', {
 "Largest standardized residual (row {0})": "Pinakamalaking standardized residual (row {0})",
 "Possible outlier": "Posibleng outlier",
 "row {0} is far from the rest, so check it for a typing error": "malayo sa iba ang row {0}, kaya tingnan kung may mali sa pag-type",
-"Check": "Sinuri",
+"Check": "Pagsubok",
 "The F tests and comparisons of this analysis may not be reliable: {0}.": "Maaaring hindi maaasahan ang mga F test at paghahambing ng pagsusuring ito: {0}.",
 "A transformation of the response often helps with normality and variances.": "Kadalasang nakatutulong sa normalidad at mga varyans ang transpormasyon ng response.",
 "Residuals — {0}": "Mga residual — {0}",
@@ -4594,7 +4594,8 @@ I18N.add('tl', {
     return v;
   }
   function median(a, k) { // of a[0..k-1]; sorts in place
-    for (let i = 1; i < k; i++) { const x = a[i]; let j = i - 1; while (j >= 0 && a[j] > x) { a[j + 1] = a[j]; j--; } a[j + 1] = x; }
+    if (k > 40) a.subarray(0, k).sort(); // a typed array sorts by value; below this size the loop is faster
+    else for (let i = 1; i < k; i++) { const x = a[i]; let j = i - 1; while (j >= 0 && a[j] > x) { a[j + 1] = a[j]; j--; } a[j + 1] = x; }
     return k % 2 ? a[(k - 1) / 2] : (a[k / 2 - 1] + a[k / 2]) / 2;
   }
   // Levene's test centred on medians. Returns the sums of squares of the absolute deviations between and within groups.
@@ -4606,8 +4607,8 @@ I18N.add('tl', {
       let s = 0; for (const i of g) { const z = Math.abs(e[i] - m); s += z; squares += z * z; }
       between += s * s / g.length; total += s; n += g.length;
     }
-    const c = total * total / n;
-    return { between: Math.max(0, between - c), within: Math.max(0, squares - between), n };
+    const c = total * total / n, real = (ss) => (ss > 1e-12 * squares ? ss : 0); // deviations that are all equal differ by rounding only
+    return { between: real(between - c), within: real(squares - between), n };
   }
   const share = (s) => { const t = s.between + s.within; return t > 0 ? s.between / t : 0; };
 
@@ -4656,7 +4657,7 @@ I18N.add('tl', {
       const o = observed[j];
       if (!o || !t.varies) return { label: t.label, testable: false, F: NaN, p: NaN };
       const k = t.groups.length;
-      return { label: t.label, testable: true, df1: k - 1, df2: o.n - k, F: (o.between / (k - 1)) / (o.within / (o.n - k)), p: p(t.hits) };
+      return { label: t.label, testable: true, df1: k - 1, df2: o.n - k, F: o.between > 0 ? (o.between / (k - 1)) / (o.within / (o.n - k)) : 0, p: p(t.hits) };
     });
     const ue = used.map((i) => e[i]);
     const sw = ue.length >= 3 && ue.length <= 5000 ? S.shapiroWilk(ue) : null;
@@ -6463,7 +6464,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
   function anova() {
     if (!requireData()) return;
     const saved = S.lastAnova && S.lastAnova.dsToken === S.dsToken ? S.lastAnova : { dsToken: S.dsToken, terms: [], opts: {}, responses: {} };
-    const st = { dsToken: saved.dsToken, terms: saved.terms.slice(), opts: JSON.parse(JSON.stringify(saved.opts)), responses: JSON.parse(JSON.stringify(saved.responses)) };
+    const st = { dsToken: saved.dsToken, terms: saved.terms.slice(), opts: JSON.parse(JSON.stringify(saved.opts)), responses: JSON.parse(JSON.stringify(saved.responses)), check: !!S.settings.checkAssumptions };
     let step = 1, parsed = [];
     const stepsBar = h('div', { class: 'steps' });
     const content = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '14px' } });
@@ -6599,8 +6600,8 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
         tb.append(h('tr', null, h('td', { class: 'txt' }, on.el), TRANSFORMS().map(([k, l]) => { const x = h('input', { type: 'checkbox', checked: cur.tf.includes(k), 'aria-label': `${c.name} ${l}` }); x.addEventListener('change', () => { cur.tf = x.checked ? [...new Set([...cur.tf, k])] : cur.tf.filter((y) => y !== k); }); return h('td', { style: { textAlign: 'center' } }, x); })));
       }
       tbl.append(tb);
-      const checks = chk(T('Check the assumptions (normal residuals, equal variances, outliers)'), !!S.settings.checkAssumptions);
-      checks.c.addEventListener('change', () => { S.settings.checkAssumptions = checks.c.checked; });
+      const checks = chk(T('Check the assumptions (normal residuals, equal variances, outliers)'), st.check);
+      checks.c.addEventListener('change', () => { st.check = checks.c.checked; });
       content.append(h('p', { class: 'note', style: { margin: 0 } }, T('Tick the response variables to analyse. Each ticked transformation produces a separate analysis.')), h('div', { class: 'tbl-wrap' }, tbl), checks.el);
     }
     async function run() {
@@ -6622,7 +6623,8 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
         });
       } catch (e) { showError(e); return; }
       S.lastAnova = { dsToken: S.dsToken, terms: st.terms.slice(), opts: JSON.parse(JSON.stringify(st.opts)), responses: JSON.parse(JSON.stringify(st.responses)) };
-      const ds = App.snapshot(), terms = parsed.slice(), rs = resp.map(([n, r]) => [n, r.tf.length ? r.tf.slice() : ['none']]), dsName = S.dsName, order = S.settings.order, check = !!S.settings.checkAssumptions;
+      S.settings.checkAssumptions = st.check; // kept for the next analysis, but not when the dialog is cancelled
+      const ds = App.snapshot(), terms = parsed.slice(), rs = resp.map(([n, r]) => [n, r.tf.length ? r.tf.slice() : ['none']]), dsName = S.dsName, order = S.settings.order, check = st.check;
       await busy(T('Computing…'), () => {
         App.record('Analysis of variance', () => {
           const blocks = [{ type: 'kv', rows: [[T('Model'), terms.map((t) => t.display).join(' + ') + ' + ' + T('Error')], [T('Data'), dsName]] }];

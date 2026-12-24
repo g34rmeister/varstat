@@ -769,7 +769,7 @@ I18N.add('tl', {
 "Largest standardized residual (row {0})": "Pinakamalaking standardized residual (row {0})",
 "Possible outlier": "Posibleng outlier",
 "row {0} is far from the rest, so check it for a typing error": "malayo sa iba ang row {0}, kaya tingnan kung may mali sa pag-type",
-"Check": "Sinuri",
+"Check": "Pagsubok",
 "The F tests and comparisons of this analysis may not be reliable: {0}.": "Maaaring hindi maaasahan ang mga F test at paghahambing ng pagsusuring ito: {0}.",
 "A transformation of the response often helps with normality and variances.": "Kadalasang nakatutulong sa normalidad at mga varyans ang transpormasyon ng response.",
 "Residuals — {0}": "Mga residual — {0}",

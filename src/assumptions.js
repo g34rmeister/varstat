@@ -15,7 +15,8 @@
     return v;
   }
   function median(a, k) { // of a[0..k-1]; sorts in place
-    for (let i = 1; i < k; i++) { const x = a[i]; let j = i - 1; while (j >= 0 && a[j] > x) { a[j + 1] = a[j]; j--; } a[j + 1] = x; }
+    if (k > 40) a.subarray(0, k).sort(); // a typed array sorts by value; below this size the loop is faster
+    else for (let i = 1; i < k; i++) { const x = a[i]; let j = i - 1; while (j >= 0 && a[j] > x) { a[j + 1] = a[j]; j--; } a[j + 1] = x; }
     return k % 2 ? a[(k - 1) / 2] : (a[k / 2 - 1] + a[k / 2]) / 2;
   }
   // Levene's test centred on medians. Returns the sums of squares of the absolute deviations between and within groups.
@@ -27,8 +28,8 @@
       let s = 0; for (const i of g) { const z = Math.abs(e[i] - m); s += z; squares += z * z; }
       between += s * s / g.length; total += s; n += g.length;
     }
-    const c = total * total / n;
-    return { between: Math.max(0, between - c), within: Math.max(0, squares - between), n };
+    const c = total * total / n, real = (ss) => (ss > 1e-12 * squares ? ss : 0); // deviations that are all equal differ by rounding only
+    return { between: real(between - c), within: real(squares - between), n };
   }
   const share = (s) => { const t = s.between + s.within; return t > 0 ? s.between / t : 0; };
 
@@ -77,7 +78,7 @@
       const o = observed[j];
       if (!o || !t.varies) return { label: t.label, testable: false, F: NaN, p: NaN };
       const k = t.groups.length;
-      return { label: t.label, testable: true, df1: k - 1, df2: o.n - k, F: (o.between / (k - 1)) / (o.within / (o.n - k)), p: p(t.hits) };
+      return { label: t.label, testable: true, df1: k - 1, df2: o.n - k, F: o.between > 0 ? (o.between / (k - 1)) / (o.within / (o.n - k)) : 0, p: p(t.hits) };
     });
     const ue = used.map((i) => e[i]);
     const sw = ue.length >= 3 && ue.length <= 5000 ? S.shapiroWilk(ue) : null;

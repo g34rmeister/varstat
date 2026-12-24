@@ -606,6 +606,10 @@ test('assumption checks find a typing error and unequal variances', () => {
 test('assumption checks say when a design cannot be tested', () => {
   const two = checked(table({ B: ['1', '1', '2', '2', '3', '3', '4', '4'], T: ['a', 'b', 'a', 'b', 'a', 'b', 'a', 'b'], Y: [5, 7, 6, 9, 4, 5, 8, 9] }), ['B', 'T'], 'Y');
   assert.deepStrictEqual(two.variances.map((v) => v.testable), [false, false], 'two treatments in blocks have mirrored residuals');
+  const T = [...'aaaabbbb'], levene = (Y) => { const v = checked(table({ T, Y }), ['T'], 'Y').variances[0]; return [v.F, v.p]; };
+  assert.deepStrictEqual(levene([0, 1, 0, 1, 0, 1, 0, 1]), [0, 1]);
+  assert.deepStrictEqual(levene([0.1, 0.4, 0.1, 0.4, 1.1, 1.4, 1.1, 1.4]), [0, 1], 'equal spreads that differ by rounding only');
+  const apart = levene([1, 2, 1, 2, 10, 20, 10, 20]); assert.ok(apart[0] === Infinity && apart[1] < 0.01, 'spreads that are constant within each level but differ between them');
   assert.throws(() => checked(table({ T: ['a', 'b', 'c'], Y: [1, 2, 4] }), ['T'], 'Y'), /no degrees of freedom/);
   assert.throws(() => checked(table({ T: ['a', 'a', 'b', 'b'], Y: [1, 1, 2, 2] }), ['T'], 'Y'), /no error variation/);
 });

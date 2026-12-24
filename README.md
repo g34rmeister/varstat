@@ -52,6 +52,7 @@ against the web page, the offline HTML, the Linux app and the Windows .exe (unde
 
 ## Tests
     npm test                     # engine unit tests, no extra software needed
+    npm run test:browser         # dialogs, translations and reports in Chrome or Chromium
     node test/examples_R.js      # ANOVA on every sample design vs R (needs Rscript)
     node test/parity.js web dist/VarStat.html out.json   # one feature battery; see the file header
 

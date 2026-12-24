@@ -3964,7 +3964,7 @@ I18N.add('tl', {
     const k = cells.length, parts = [...(m.G || []), null].map((G) => { const GA = A.map((x) => x && (G ? L.matVec(G, x) : x)); return A.map((x) => Float64Array.from(GA, (y) => (x && y ? dot(x, y) : NaN))); });
     const v = several ? m.v : [m.mse], V = L.zeros(k, k);
     for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) for (let l = 0; l <= K; l++) V[i][j] += v[l] * parts[l][i][j];
-    const out = cells.map((x, i) => ({ ...x, adj: A[i] ? fit.ybar + dot(A[i], m.z) : NaN, adjOrig: A[i] ? fit.ybarOrig + dot(A[i], m.zOrig) : NaN, se: Math.sqrt(V[i][i]) }));
+    const out = cells.map((x, i) => ({ ...x, adj: A[i] ? fit.ybar + dot(A[i], m.z) : NaN, adjOrig: A[i] ? fit.ybarOrig + dot(A[i], m.zOrig) : NaN, se: Math.sqrt(Math.max(0, V[i][i])) }));
     // Satterthwaite DF of a variance that is linear in the estimated variances: var = Σ v[l]·g[l]
     const dfOf = (g) => { if (!several) return m.dfE; let s = 0; for (let l = 0; l <= K; l++) s += v[l] * g[l]; return 2 * s * s / quad(g, m.vcov, g); };
     return { cells: out, V, parts, dfOf, onlyObserved, mse: several ? null : m.mse, dfE: m.dfE, variances: m.v || null, atZero: m.atZero || [] };
@@ -4080,8 +4080,9 @@ I18N.add('tl', {
       if (fam.all.some((x, i) => c[i] && !isFinite(x.adj))) return { ...blank, missing: true };
       const h = Float64Array.from(fam.cells, (x) => c[fam.all.indexOf(x)] || 0);
       if (!h.some((x) => x !== 0)) return { ...blank, estimate: 0, variance: 0, se: 0 };
-      const r = fam.contrast(h), se = Math.sqrt(r.variance), t = r.est === 0 ? 0 : r.est / se, F = t * t, p = 2 * D.pt(-Math.abs(t), r.df), sF = F / (fam.k - 1);
-      return { ...blank, estimate: r.est, variance: r.variance, se, df: r.df, t, pT: p, F, pF: p, scheffeF: sF, pScheffe: D.pf(sF, fam.k - 1, r.df, true) };
+      const r = fam.contrast(h), se = Math.sqrt(r.variance), t = r.est === 0 ? 0 : r.est / se, F = t * t, p = 2 * D.pt(-Math.abs(t), r.df);
+      const sF = fam.k > 1 ? F / (fam.k - 1) : NaN;
+      return { ...blank, estimate: r.est, variance: r.variance, se, df: r.df, t, pT: p, F, pF: p, scheffeF: sF, pScheffe: fam.k > 1 ? D.pf(sF, fam.k - 1, r.df, true) : NaN };
     });
   }
 
@@ -4824,6 +4825,7 @@ I18N.add('tl', {
     if (fam) items = items.map((it, i) => ({ ...it, mean: fam.all[i].adj }));
     const meanLabel = fam ? T('Adjusted mean') : T('Mean');
     if (op.test === 'contrasts') {
+      if (fam && fam.k < 2) return [{ type: 'warning', text: T('Fewer than two adjusted means can be compared here.') }];
       const sets = (op.contrasts || []).map((c) => ({ name: c.name, coefs: items.map((it) => Number(c.coefs[String(it.x)] ?? c.coefs[it.label] ?? 0)) }));
       const res = fam ? M.contrasts(fam, sets) : contrasts(items, sets, { mse, df }), ownDf = fam && fam.mse === null;
       blocks.push({ type: 'table', title: T('Contrast coefficients'), columns: [T('Level'), meanLabel, 'n', ...sets.map((s) => s.name)], kinds: ['text', 'num', 'int', ...sets.map(() => 'num')], rows: items.map((it, i) => [it.label, it.mean, it.n, ...sets.map((s) => s.coefs[i])]) });
@@ -4834,6 +4836,7 @@ I18N.add('tl', {
       return blocks;
     }
     if (op.test === 'regression') {
+      if (fam && fam.k < 2) return [{ type: 'warning', text: T('Fewer than two adjusted means can be compared here.') }];
       const ids = op.regTerms && op.regTerms.length ? op.regTerms : [1, 2], level = fam && new Map(fam.all.map((c, i) => [c, items[i].x]));
       if (fam) items = items.filter((it) => isFinite(it.mean));
       const reg = fam ? M.regression(fam, ids.map((id) => ({ id, ...REG_TERMS[id] })), (c) => level.get(c)) : regressionOnLevels(items, ids, { mse, df });

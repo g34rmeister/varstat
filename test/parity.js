@@ -123,7 +123,7 @@ async function web(file, outPath) {
   const b = await pw.chromium.launch({ ...(CHROME ? { executablePath: CHROME } : {}), args: ['--headless=new'] });
   const ctx = await b.newContext({ acceptDownloads: true, viewport: { width: 1360, height: 860 } });
   // the published page loads SheetJS from jsDelivr; serve the identical npm file locally (the sandbox has no CDN access)
-  await ctx.route('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', (r) => r.fulfill({ path: path.join(__dirname, '../node_modules/xlsx/dist/xlsx.full.min.js'), contentType: 'text/javascript' }));
+  await ctx.route('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', (r) => r.fulfill({ path: require.resolve('xlsx/dist/xlsx.full.min.js'), contentType: 'text/javascript' }));
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort()); // no web access in the test sandbox
   const p = await ctx.newPage();
   let html = fs.readFileSync(file, 'utf8');
@@ -159,6 +159,8 @@ async function electron(exe, outPath, wine) {
   });
   res.nativeMenu = await app.evaluate(({ Menu }) => Menu.getApplicationMenu().items.map((i) => i.label).join(' | '));
   fs.writeFileSync(outPath, JSON.stringify(res, null, 1)); await app.close();
+  const bad = [...res.errors, ...['open', 'dialogs', 'saves'].flatMap((g) => Object.entries(res[g]).filter(([, v]) => /^ERROR|^NO OUTPUT|^NOT SAVED/.test(v)).map(([k, v]) => `${k}: ${v}`))];
+  if (bad.length) { console.error('PROBLEMS', bad); process.exitCode = 1; }
 }
 
 // An app already running with --remote-debugging-port=9333 --inspect=9229 (used for the Windows .exe under Wine)
@@ -184,6 +186,8 @@ async function cdp(outPath, winPaths) {
   });
   res.userAgent = await p.evaluate(() => navigator.userAgent);
   fs.writeFileSync(outPath, JSON.stringify(res, null, 1)); ws.close(); await b.close();
+  const bad = [...res.errors, ...['open', 'dialogs', 'saves'].flatMap((g) => Object.entries(res[g]).filter(([, v]) => /^ERROR|^NO OUTPUT|^NOT SAVED/.test(v)).map(([k, v]) => `${k}: ${v}`))];
+  if (bad.length) { console.error('PROBLEMS', bad); process.exitCode = 1; }
 }
 
 function compare(files) {

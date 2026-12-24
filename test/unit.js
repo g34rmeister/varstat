@@ -733,6 +733,22 @@ test('assumption checks appear in the report only when asked for', () => {
   assert.deepStrictEqual([...on.slice(0, at), ...on.slice(at + 4)], off, 'the rest of the report is unchanged');
 });
 
+test('adjusted contrasts and regression handle single-estimable-level slices', () => {
+  const ds = table({
+    Block: ['B1', 'B1', 'B1', 'B1', 'B1', 'B1', 'B2', 'B2', 'B2', 'B2', 'B2', 'B2'],
+    A: ['1', '1', '2', '2', '3', '3', '1', '1', '2', '2', '3', '3'],
+    B: ['1', '2', '1', '2', '1', '2', '1', '2', '1', '2', '1', '2'],
+    Y: [10, 12, 14, 15, 18, 20, 11, 13, 15, 16, 19, 21],
+  });
+  const fit = Anova.fitModel(ds, Anova.parseModel(['Block', 'A', 'B', 'A*B'], ['Block', 'A', 'B', 'Y']), 'Y');
+  const res = Adjusted.adjustedMeans(fit, ['A', 'B'], Anova.cellStats(fit, ['A', 'B']));
+  const oneEst = { ...res, cells: res.cells.map((c, i) => (i === 2 ? { ...c, adj: NaN } : c)) };
+  const fam1 = Adjusted.family(oneEst, [2, 4]);
+  const c1 = Adjusted.contrasts(fam1, [{ name: 'C', coefs: [0, 1] }])[0];
+  assert.strictEqual(fam1.k, 1);
+  assert.ok(Number.isNaN(c1.scheffeF) && Number.isNaN(c1.pScheffe));
+});
+
 // ---------------- all bundled examples ----------------
 test('all bundled CSV examples parse cleanly', () => {
   const dir = path.join(__dirname, '..', 'examples');

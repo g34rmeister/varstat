@@ -797,5 +797,18 @@
 "The points should form an even band around zero, without a funnel or a curve. With few error degrees of freedom these tests only find large problems, so look at the chart too. The p-values of Levene’s test (centred on medians) and of the largest residual are simulated for this design ({0} samples).": "Os pontos devem formar uma faixa uniforme em torno de zero, sem funil nem curva. Com poucos graus de liberdade do erro, estes testes só detectam problemas grandes, portanto observe também o gráfico. Os valores-p do teste de Levene (centrado nas medianas) e do maior resíduo são simulados para este delineamento ({0} amostras).",
 "These are the residuals of {0}; the other errors are not checked.": "Estes são os resíduos do {0}; os outros erros não são verificados.",
 "Check the assumptions (normal residuals, equal variances, outliers)": "Verificar as pressuposições (resíduos normais, variâncias iguais, valores discrepantes)",
-"{0} of the {1} values of {2} were copied from merged cells when the file was opened, and each counts as a separate observation. If a merged cell holds a single measurement, delete the copies, or the tests may find differences that are not real.": "{0} dos {1} valores de {2} foram copiados de células mescladas ao abrir o arquivo, e cada um conta como uma observação separada. Se uma célula mesclada contém uma única medição, apague as cópias, ou os testes poderão encontrar diferenças que não são reais."
+"{0} of the {1} values of {2} were copied from merged cells when the file was opened, and each counts as a separate observation. If a merged cell holds a single measurement, delete the copies, or the tests may find differences that are not real.": "{0} dos {1} valores de {2} foram copiados de células mescladas ao abrir o arquivo, e cada um conta como uma observação separada. Se uma célula mesclada contém uma única medição, apague as cópias, ou os testes poderão encontrar diferenças que não são reais.",
+"Undo data edit": "Desfazer edição de dados",
+"Redo data edit": "Refazer edição de dados",
+"Undid: {0}": "Desfeito: {0}",
+"Redid: {0}": "Refeito: {0}",
+"Nothing to undo.": "Nada para desfazer.",
+"Nothing to redo.": "Nada para refazer.",
+"edit cell": "editar célula",
+"edit variable": "editar variável",
+"delete variable": "excluir variável",
+"compute variable": "calcular variável",
+"add variable": "adicionar variável",
+"add rows": "adicionar linhas",
+"delete rows": "excluir linhas"
 }

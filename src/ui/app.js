@@ -101,9 +101,30 @@
     }
   }
 
+  // ---------- data undo / redo ----------
+  const MAX_UNDO = 50;
+  let undoStack = [], redoStack = [];
+  function pushUndo(label) {
+    undoStack.push({ ds: snapshot(), dsName: S.dsName, label });
+    if (undoStack.length > MAX_UNDO) undoStack.shift();
+    redoStack = [];
+  }
+  function applyHistory(from, to, fmtMsg, emptyMsg) {
+    if (!from.length) { toast(emptyMsg); return false; }
+    const item = from.pop();
+    to.push({ ds: snapshot(), dsName: S.dsName, label: item.label });
+    S.ds = item.ds; S.dsName = item.dsName;
+    renderGrid(); persist();
+    toast(fmtMsg(item.label));
+    return true;
+  }
+  const undoData = () => applyHistory(undoStack, redoStack, (l) => T('Undid: {0}', l), T('Nothing to undo.'));
+  const redoData = () => applyHistory(redoStack, undoStack, (l) => T('Redid: {0}', l), T('Nothing to redo.'));
+
   // ---------- data loading ----------
   function setDataset(ds, name, { silent } = {}) {
     S.ds = { columns: ds.columns }; S.dsName = name || T('Untitled'); S.dsToken++;
+    undoStack = []; redoStack = [];
     renderLimit = MAX_RENDER;
     renderGrid(); persist();
     if (silent) return;
@@ -210,19 +231,21 @@
   function editCell(i, j, inp) {
     const c = S.ds.columns[j], raw = inp.value.trim();
     const preferDC = I18N.lang === 'pt' || I18N.lang === 'es';
-    if (raw === '') {
-      while (c.values.length <= i) c.values.push(null);
-      c.values[i] = null;
-    } else if (c.type === 'numeric') {
+    let nextVal;
+    if (raw === '') nextVal = null;
+    else if (c.type === 'numeric') {
       const val = Data.parseCellNumber(raw, preferDC);
       if (!isFinite(val)) { toast(T('"{0}" is not a number. Change {1} to a text variable to enter labels.', raw, c.name)); inp.value = c.values[i] ?? ''; return; }
-      while (c.values.length <= i) c.values.push(null);
-      c.values[i] = val;
-    } else {
-      while (c.values.length <= i) c.values.push(null);
-      c.values[i] = raw;
-    }
-    if (c.texts) c.texts[i] = raw === '' ? null : raw;
+      nextVal = val;
+    } else nextVal = raw;
+    const prevVal = i < c.values.length ? (c.values[i] === undefined ? null : c.values[i]) : null;
+    const prevText = c.texts ? (c.texts[i] === undefined ? null : c.texts[i]) : null;
+    const nextText = c.texts ? (raw === '' ? null : raw) : null;
+    if (Object.is(prevVal, nextVal) && prevText === nextText) return;
+    pushUndo(T('edit cell'));
+    while (c.values.length <= i) c.values.push(null);
+    c.values[i] = nextVal;
+    if (c.texts) c.texts[i] = nextText;
     inp.parentElement.classList.toggle('missing', raw === '');
     persist();
   }
@@ -465,11 +488,12 @@
     const c = S.ds.columns[j];
     const name = inp({ value: c.name }), type = sel([['numeric', T('Numeric')], ['text', T('Text (labels)')]], c.type);
     dialog({ title: T('Variable {0}', c.name), narrow: true, body: [field(T('Name'), name), field(T('Type'), type), h('p', { class: 'note' }, T('Converting text to numeric turns entries that are not numbers into missing values.'))],
-      actions: [{ label: T('Delete variable'), onClick: (close) => { S.ds.columns.splice(j, 1); renderGrid(); persist(); close(); toast(T('Deleted {0}', c.name)); } },
+      actions: [{ label: T('Delete variable'), onClick: (close) => { pushUndo(T('delete variable')); S.ds.columns.splice(j, 1); renderGrid(); persist(); close(); toastUndo(T('Deleted {0}', c.name), undoData); } },
         { label: T('Apply'), primary: true, onClick: (close) => {
           const nn = name.value.trim();
           if (!nn) return toast(T('The name cannot be empty.'));
           if (nn !== c.name && colNames().includes(nn)) return toast(T('A variable named {0} already exists.', nn));
+          if (nn !== c.name || type.value !== c.type) pushUndo(T('edit variable'));
           c.name = nn;
           if (type.value !== c.type) {
             const old = c.values;
@@ -495,6 +519,7 @@
           const nn = name.value.trim(); if (!nn) throw new Error(T('Give the new variable a name.')); if (colNames().includes(nn)) throw new Error(T('A variable named {0} already exists.', nn));
           const pe = Regress.parseExpr(expr.value, colNames());
           const vals = []; for (let i = 0; i < nRows(); i++) { const rec = {}; S.ds.columns.forEach((c) => (rec[c.name] = typeof c.values[i] === 'number' ? c.values[i] : NaN)); const v = pe.f(rec); vals.push(isFinite(v) ? v : null); }
+          pushUndo(T('compute variable'));
           S.ds.columns.push({ name: nn, type: 'numeric', values: vals }); renderGrid(); persist(); close(); toast(T('Created {0}', nn));
         } catch (e) { showError(e); }
       } }] });
@@ -503,6 +528,7 @@
     const name = inp({ value: T('V') + (S.ds.columns.length + 1) }), type = sel([['numeric', T('Numeric')], ['text', T('Text (labels)')]], 'numeric');
     dialog({ title: T('Add an empty variable'), narrow: true, body: [field(T('Name'), name), field(T('Type'), type)], actions: [{ label: T('Add'), primary: true, onClick: (close) => {
       const nn = name.value.trim(); if (!nn || colNames().includes(nn)) return toast(T('Choose a new, unique name.'));
+      pushUndo(T('add variable'));
       S.ds.columns.push({ name: nn, type: type.value, values: new Array(Math.max(nRows(), 10)).fill(null) }); S.ds.columns.forEach((c) => { while (c.values.length < Math.max(nRows(), 10)) c.values.push(null); });
       renderGrid(); persist(); close();
     } }] });
@@ -512,6 +538,7 @@
     const n = inp({ value: '10', inputmode: 'numeric' });
     dialog({ title: T('Add rows'), narrow: true, body: [field(T('Number of empty rows to add at the end'), n)], actions: [{ label: T('Add rows'), primary: true, onClick: (close) => {
       const k = Math.max(1, Math.min(100000, Math.round(num(n)) || 0)); const N = nRows();
+      pushUndo(T('add rows'));
       S.ds.columns.forEach((c) => { while (c.values.length < N) c.values.push(null); for (let i = 0; i < k; i++) c.values.push(null); }); renderGrid(); persist(); close();
     } }] });
   }
@@ -523,7 +550,11 @@
         const N = nRows(), lo = Math.max(1, Math.round(num(a))) - 1, hi = Math.min(N, Math.round(num(b)));
         const keep = []; for (let i = 0; i < N; i++) { const inRange = i >= lo && i < hi; const isEmpty = S.ds.columns.every((c) => c.values[i] === null || c.values[i] === undefined); keep.push(!(inRange && (!empty.checked || isEmpty))); }
         const removed = keep.filter((k) => !k).length;
-        S.ds.columns.forEach((c) => { c.values = c.values.filter((_, i) => keep[i]); if (c.texts) c.texts = c.texts.filter((_, i) => keep[i]); if (c.copied) c.copied = c.copied.filter((_, i) => keep[i]); }); renderGrid(); persist(); close(); toast(T('Deleted {0} rows', removed));
+        if (removed) {
+          pushUndo(T('delete rows'));
+          S.ds.columns.forEach((c) => { c.values = c.values.filter((_, i) => keep[i]); if (c.texts) c.texts = c.texts.filter((_, i) => keep[i]); if (c.copied) c.copied = c.copied.filter((_, i) => keep[i]); });
+          renderGrid(); persist(); close(); toastUndo(T('Deleted {0} rows', removed), undoData);
+        } else { close(); toast(T('Deleted {0} rows', 0)); }
       } }] });
   }
   function newDatasetDialog() {
@@ -575,6 +606,8 @@
       [T('Save data as CSV'), '', () => requireData() && exportCSV(), 'CmdOrCtrl+S'],
       [T('Save data as Excel (.xlsx)'), '', () => requireData() && exportXLSX()],
       '-', T('Edit data'),
+      [T('Undo data edit'), '', undoData],
+      [T('Redo data edit'), '', redoData],
       [T('Compute new variable…'), '', computeDialog],
       [T('Add empty variable…'), '', addVariableDialog],
       [T('Add rows…'), '', addRowsDialog],
@@ -704,6 +737,13 @@
     // drag & drop files
     document.addEventListener('dragover', (e) => e.preventDefault());
     document.addEventListener('drop', async (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) { try { await openFile(f); } catch (er) { showError(er); } } });
+    document.addEventListener('keydown', (e) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z' || dialogStack.length) return;
+      const el = document.activeElement;
+      if (el && (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable)) return;
+      e.preventDefault();
+      if (e.shiftKey) redoData(); else undoData();
+    });
     if (restored) { Reports.setDecimals(S.settings.decimals); renderGrid(); renderReport(); }
     else { renderGrid(); renderReport(); seedExample(); }
     switchTab('data');
@@ -715,6 +755,6 @@
     }
   }
 
-  window.App = { S, record, snapshot, helpModels, setLanguage, MENUS, openFile, exportCSV, exportXLSX, reportDocument, entryText, copyText, h, $, dialog, listbox, field, inp, sel, num, nid, varItems, requireData, addEntry, toast, busy, showError, fmt, colNames, numericCols, nRows, setDataset, switchTab, saveFile, renderGrid };
+  window.App = { S, record, snapshot, undoData, redoData, canUndo: () => undoStack.length > 0, canRedo: () => redoStack.length > 0, helpModels, setLanguage, MENUS, openFile, exportCSV, exportXLSX, reportDocument, entryText, copyText, h, $, dialog, listbox, field, inp, sel, num, nid, varItems, requireData, addEntry, toast, busy, showError, fmt, colNames, numericCols, nRows, setDataset, switchTab, saveFile, renderGrid };
   document.addEventListener('DOMContentLoaded', boot);
 })();

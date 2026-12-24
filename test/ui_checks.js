@@ -84,6 +84,21 @@ const ok = (name, pass, seen = '') => { console.log(pass ? 'PASS' : 'FAIL', name
     const c = p.locator('#grid input[data-r="0"][data-c="0"]'); await c.fill(typed); await c.press('Enter');
     const v = await p.evaluate(() => App.S.ds.columns[0].values[0]); ok(`typing ${typed} in English gives ${want}`, v === want, v);
   }
+  // ---------- data-edit undo / redo ----------
+  await p.evaluate(() => App.setDataset({ columns: [{ name: 'A', type: 'numeric', values: [10, 20] }] }, 'undo-test', { silent: true }));
+  ok('undo: empty after opening dataset', await p.evaluate(() => !App.canUndo() && !App.canRedo()));
+  const uc = p.locator('#grid input[data-r="0"][data-c="0"]'); await uc.fill('99'); await uc.press('Enter');
+  ok('undo: cell edit can be undone and redone', await p.evaluate(() => {
+    const a = App.S.ds.columns[0].values[0];
+    App.undoData(); const b = App.S.ds.columns[0].values[0];
+    App.redoData(); const c = App.S.ds.columns[0].values[0];
+    return a === 99 && b === 10 && c === 99;
+  }));
+  await p.evaluate(() => { document.activeElement && document.activeElement.blur(); });
+  await p.keyboard.press('Control+z');
+  ok('undo: Ctrl+Z reverts last edit outside input', await p.evaluate(() => App.S.ds.columns[0].values[0] === 10));
+  await p.keyboard.press('Control+Shift+Z');
+  ok('undo: Ctrl+Shift+Z reapplies edit', await p.evaluate(() => App.S.ds.columns[0].values[0] === 99));
   ok('no errors on the page', !errs.length, errs);
   await b.close();
   if (failed) { console.log(failed + ' failed'); process.exit(1); }

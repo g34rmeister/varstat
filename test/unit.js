@@ -12,6 +12,7 @@ const LinAlg = require('../src/linalg.js');
 const Data = require('../src/data.js');
 const Anova = require('../src/anova.js');
 const Desc = require('../src/desc.js');
+const Assumptions = require('../src/assumptions.js');
 const Inf = require('../src/inference.js');
 const Reg = require('../src/regress.js');
 const Des = require('../src/design.js');
@@ -534,6 +535,51 @@ test('codes that read as the same number are flagged and can be restored', () =>
   c.values[1] = 7; assert.strictEqual(Data.cellText(c, 1), '7', 'an edited cell does not get its old text back');
   assert.strictEqual(ds.columns[1].texts, undefined);
   assert.strictEqual(Data.cellText(Data.parseDelimited('Plot,Y\n01,3\n02,4\n').columns[0], 0), '01');
+});
+
+// ---------------- assumptions.js ----------------
+// The reference values come from SciPy; the simulated p-values from an independent simulation in NumPy with 20 000 samples.
+const checked = (ds, model, y, opt) => Assumptions.check(Anova.fitModel(ds, Anova.parseModel(model, ds.columns.map((c) => c.name)), y), opt);
+test('assumption checks match reference values', () => {
+  const crd = checked(example('crd_diets.csv'), ['Diet'], 'WeightGain');
+  approx(crd.normal.W, 0.95144, 1e-5); approx(crd.normal.p, 0.3625, 2e-4);
+  approx(crd.variances[0].F, 1.1132732870611863, 1e-10); assert.deepStrictEqual([crd.variances[0].df1, crd.variances[0].df2], [3, 17]);
+  approx(crd.variances[0].p, 0.290, 0.03); approx(crd.outlier.p, 0.778, 0.03);
+  const rcbd = checked(example('rcbd_cultivars.csv'), ['Block', 'Cultivar'], 'Yield');
+  approx(rcbd.normal.W, 0.96292, 1e-5); approx(rcbd.normal.p, 0.4999, 2e-4);
+  approx(rcbd.variances[0].p, 0.391, 0.03); approx(rcbd.variances[1].p, 0.276, 0.03);
+  assert.deepStrictEqual(checked(example('rcbd_cultivars.csv'), ['Block', 'Cultivar'], 'Yield'), rcbd, 'the simulation is repeatable');
+});
+
+test('assumption checks find a typing error and unequal variances', () => {
+  const ds = example('rcbd_cultivars.csv'), y = ds.columns.find((c) => c.name === 'Yield').values;
+  y[10] *= 10;
+  const typo = checked(ds, ['Block', 'Cultivar'], 'Yield');
+  assert.strictEqual(typo.outlier.row, 11); assert.ok(typo.outlier.p < 0.01 && typo.outlier.z > 0);
+  const text = (d, m, resp) => warns(Anova.analyze(d, Anova.parseModel(m, d.columns.map((c) => c.name)), resp, 'none', {}, { check: true })).join(' ');
+  assert.match(text(ds, ['Block', 'Cultivar'], 'Yield'), /row 11 is far from the rest/); assert.doesNotMatch(text(ds, ['Block', 'Cultivar'], 'Yield'), /transformation/);
+  y.unshift(null); ds.columns.forEach((c) => { if (c.values !== y) c.values.unshift(c.values[0]); });
+  assert.strictEqual(checked(ds, ['Block', 'Cultivar'], 'Yield').outlier.row, 12, 'rows left out still count in the row number');
+  const T = [], Y = [], dev = [-1.2, 0.7, -0.4, 1.1, 0.3, -0.5];
+  ['a', 'b', 'c', 'd'].forEach((t, i) => dev.forEach((d) => { T.push(t); Y.push(20 + i + d * (t === 'd' ? 12 : 1)); }));
+  assert.ok(checked(table({ T, Y }), ['T'], 'Y').variances[0].p < 0.01);
+  assert.match(text(table({ T, Y }), ['T'], 'Y'), /the variance changes between levels of T.*A transformation of the response/);
+});
+
+test('assumption checks say when a design cannot be tested', () => {
+  const two = checked(table({ B: ['1', '1', '2', '2', '3', '3', '4', '4'], T: ['a', 'b', 'a', 'b', 'a', 'b', 'a', 'b'], Y: [5, 7, 6, 9, 4, 5, 8, 9] }), ['B', 'T'], 'Y');
+  assert.deepStrictEqual(two.variances.map((v) => v.testable), [false, false], 'two treatments in blocks have mirrored residuals');
+  assert.throws(() => checked(table({ T: ['a', 'b', 'c'], Y: [1, 2, 4] }), ['T'], 'Y'), /no degrees of freedom/);
+  assert.throws(() => checked(table({ T: ['a', 'a', 'b', 'b'], Y: [1, 1, 2, 2] }), ['T'], 'Y'), /no error variation/);
+});
+
+test('assumption checks appear in the report only when asked for', () => {
+  const ds = example('split_plot.csv'), model = Anova.parseModel(['Block', 'Tillage', 'error=Block*Tillage', 'Cultivar', 'Tillage*Cultivar'], ds.columns.map((c) => c.name));
+  const off = Anova.analyze(ds, model, 'Yield', 'none', {}, {}).blocks, on = Anova.analyze(ds, model, 'Yield', 'none', {}, { check: true }).blocks;
+  const at = on.findIndex((b) => b.text === 'Assumptions of the analysis of variance');
+  assert.deepStrictEqual(on.slice(at, at + 4).map((b) => b.type), ['heading', 'table', 'chart', 'note']);
+  assert.match(on[at + 3].text, /the other errors are not checked/);
+  assert.deepStrictEqual([...on.slice(0, at), ...on.slice(at + 4)], off, 'the rest of the report is unchanged');
 });
 
 // ---------------- all bundled examples ----------------

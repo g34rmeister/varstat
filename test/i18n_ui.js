@@ -22,7 +22,7 @@ const CHROME = ['/opt/pw-browsers/chromium-1194/chrome-linux/chrome', '/usr/bin/
       App.addEntry(T('Analysis of variance'), r.blocks);
       App.setDataset(ex('doses.csv'), 'doses.csv', { silent: true });
       const t2 = Anova.parseModel(['Block', 'Dose'], App.colNames());
-      App.addEntry(T('Analysis of variance'), Anova.analyze(App.S.ds, t2, 'Yield', 'none', { 1: [{ test: 'regression', regTerms: [1, 2] }, { test: 'contrasts', contrasts: [{ name: 'C1', coefs: { '0': -4, '40': 1, '80': 1, '120': 1, '160': 1 } }] }, { test: 'wallerduncan' }] }, App.S.settings).blocks);
+      App.addEntry(T('Analysis of variance'), Anova.analyze(App.S.ds, t2, 'Yield', 'none', { 1: [{ test: 'regression', regTerms: [1, 2] }, { test: 'contrasts', contrasts: [{ name: 'C1', coefs: { '0': -4, '40': 1, '80': 1, '120': 1, '160': 1 } }] }, { test: 'wallerduncan' }] }, { ...App.S.settings, check: true }).blocks);
       App.addEntry(T('Descriptive statistics'), Reports.descriptive(ex('iris.csv'), { vars: ['sepal.length'], options: { freq: true, hist: true, normal: true, normality: true, percentiles: true, meanTest: { mu0: 5, wilcoxon: true, sign: true }, bootstrap: true, B: 300 } }));
       App.addEntry('x', Reports.regression(ex('multiple_regression.csv'), ['X1', 'X2'], ['Y'], { type1: true, type2: true, partialR2: true, xtx: true, predicted: true, standardized: true }));
       App.addEntry('x', Reports.estimation('diff', { m1: 10, s1: 2, n1: 10, m2: 8, s2: 3, n2: 12 }, 0.05));

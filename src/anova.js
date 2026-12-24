@@ -686,6 +686,7 @@
     if (fam) items = items.map((it, i) => ({ ...it, mean: fam.all[i].adj }));
     const meanLabel = fam ? T('Adjusted mean') : T('Mean');
     if (op.test === 'contrasts') {
+      if (fam && fam.k < 2) return [{ type: 'warning', text: T('Fewer than two adjusted means can be compared here.') }];
       const sets = (op.contrasts || []).map((c) => ({ name: c.name, coefs: items.map((it) => Number(c.coefs[String(it.x)] ?? c.coefs[it.label] ?? 0)) }));
       const res = fam ? M.contrasts(fam, sets) : contrasts(items, sets, { mse, df }), ownDf = fam && fam.mse === null;
       blocks.push({ type: 'table', title: T('Contrast coefficients'), columns: [T('Level'), meanLabel, 'n', ...sets.map((s) => s.name)], kinds: ['text', 'num', 'int', ...sets.map(() => 'num')], rows: items.map((it, i) => [it.label, it.mean, it.n, ...sets.map((s) => s.coefs[i])]) });
@@ -696,6 +697,7 @@
       return blocks;
     }
     if (op.test === 'regression') {
+      if (fam && fam.k < 2) return [{ type: 'warning', text: T('Fewer than two adjusted means can be compared here.') }];
       const ids = op.regTerms && op.regTerms.length ? op.regTerms : [1, 2], level = fam && new Map(fam.all.map((c, i) => [c, items[i].x]));
       if (fam) items = items.filter((it) => isFinite(it.mean));
       const reg = fam ? M.regression(fam, ids.map((id) => ({ id, ...REG_TERMS[id] })), (c) => level.get(c)) : regressionOnLevels(items, ids, { mse, df });

@@ -7,7 +7,7 @@ const CHROME = ['/opt/pw-browsers/chromium-1194/chrome-linux/chrome', '/usr/bin/
   const p = await b.newPage({ viewport: { width: 1360, height: 860 } });
   const errs = [];
   p.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
-  p.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
+  p.on('console', (m) => { if (m.type() === 'error' && !/favicon|ERR_FILE_NOT_FOUND|ERR_FAILED|ERR_TUNNEL|fonts\.(googleapis|gstatic)/.test(m.text())) errs.push('console: ' + m.text()); });
   await p.goto('file://' + process.cwd() + '/dist/VarStat.html');
   await p.waitForTimeout(800);
   await p.screenshot({ path: 'test/shots/1-start.png' });

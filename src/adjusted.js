@@ -247,7 +247,7 @@
     const k = cells.length, parts = [...(m.G || []), null].map((G) => { const GA = A.map((x) => x && (G ? L.matVec(G, x) : x)); return A.map((x) => Float64Array.from(GA, (y) => (x && y ? dot(x, y) : NaN))); });
     const v = several ? m.v : [m.mse], V = L.zeros(k, k);
     for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) for (let l = 0; l <= K; l++) V[i][j] += v[l] * parts[l][i][j];
-    const out = cells.map((x, i) => ({ ...x, adj: A[i] ? fit.ybar + dot(A[i], m.z) : NaN, adjOrig: A[i] ? fit.ybarOrig + dot(A[i], m.zOrig) : NaN, se: Math.sqrt(V[i][i]) }));
+    const out = cells.map((x, i) => ({ ...x, adj: A[i] ? fit.ybar + dot(A[i], m.z) : NaN, adjOrig: A[i] ? fit.ybarOrig + dot(A[i], m.zOrig) : NaN, se: Math.sqrt(Math.max(0, V[i][i])) }));
     // Satterthwaite DF of a variance that is linear in the estimated variances: var = Σ v[l]·g[l]
     const dfOf = (g) => { if (!several) return m.dfE; let s = 0; for (let l = 0; l <= K; l++) s += v[l] * g[l]; return 2 * s * s / quad(g, m.vcov, g); };
     return { cells: out, V, parts, dfOf, onlyObserved, mse: several ? null : m.mse, dfE: m.dfE, variances: m.v || null, atZero: m.atZero || [] };
@@ -363,8 +363,9 @@
       if (fam.all.some((x, i) => c[i] && !isFinite(x.adj))) return { ...blank, missing: true };
       const h = Float64Array.from(fam.cells, (x) => c[fam.all.indexOf(x)] || 0);
       if (!h.some((x) => x !== 0)) return { ...blank, estimate: 0, variance: 0, se: 0 };
-      const r = fam.contrast(h), se = Math.sqrt(r.variance), t = r.est === 0 ? 0 : r.est / se, F = t * t, p = 2 * D.pt(-Math.abs(t), r.df), sF = F / (fam.k - 1);
-      return { ...blank, estimate: r.est, variance: r.variance, se, df: r.df, t, pT: p, F, pF: p, scheffeF: sF, pScheffe: D.pf(sF, fam.k - 1, r.df, true) };
+      const r = fam.contrast(h), se = Math.sqrt(r.variance), t = r.est === 0 ? 0 : r.est / se, F = t * t, p = 2 * D.pt(-Math.abs(t), r.df);
+      const sF = fam.k > 1 ? F / (fam.k - 1) : NaN;
+      return { ...blank, estimate: r.est, variance: r.variance, se, df: r.df, t, pT: p, F, pF: p, scheffeF: sF, pScheffe: fam.k > 1 ? D.pf(sF, fam.k - 1, r.df, true) : NaN };
     });
   }
 

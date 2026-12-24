@@ -14,7 +14,9 @@ const ok = (name, pass, seen = '') => { console.log(pass ? 'PASS' : 'FAIL', name
   const errs = [];
   const open = async () => {
     const p = await (await b.newContext({ viewport: { width: 1360, height: 900 } })).newPage();
-    p.setDefaultTimeout(15000); p.on('pageerror', (e) => errs.push(e.message));
+    p.setDefaultTimeout(15000);
+    p.on('pageerror', (e) => errs.push(e.message));
+    p.on('console', (m) => { if (m.type() === 'error' && !/favicon|ERR_FILE_NOT_FOUND|ERR_FAILED|ERR_TUNNEL|fonts\.(googleapis|gstatic)/.test(m.text())) errs.push('console: ' + m.text()); });
     await p.goto(PAGE); await p.waitForFunction(() => window.App && window.Dialogs && window.EXAMPLES);
     return p;
   };
@@ -41,6 +43,7 @@ const ok = (name, pass, seen = '') => { console.log(pass ? 'PASS' : 'FAIL', name
   await box.click(); await p.keyboard.press('Escape');
   ok('assumptions: cancelling keeps the old choice', !(await stored()));
   await lastStep();
+  ok('assumptions: reopened checkbox reflects cancelled choice', !(await box.isChecked()));
   let text = await run();
   ok('assumptions: absent from the report when off', !/Assumptions of the analysis/.test(text));
   await lastStep(); await box.click(); text = await run();
@@ -72,9 +75,14 @@ const ok = (name, pass, seen = '') => { console.log(pass ? 'PASS' : 'FAIL', name
   // ---------- typed numbers ----------
   await p.selectOption('#lang', 'pt');
   await p.evaluate(() => App.setDataset({ columns: [{ name: 'A', type: 'numeric', values: [1, 2] }] }, 't', { silent: true }));
-  for (const [typed, want] of [['0.125', 0.125], ['0,125', 0.125], ['1.234,5', 1234.5], ['abc', 1234.5]]) {
+  for (const [typed, want] of [['0.125', 0.125], ['0,125', 0.125], ['1.234', 1.234], ['1,5', 1.5], ['1,500', 1.5], ['1.234,5', 1234.5], ['abc', 1234.5]]) {
     const c = p.locator('#grid input[data-r="0"][data-c="0"]'); await c.fill(typed); await c.press('Enter');
     const v = await p.evaluate(() => App.S.ds.columns[0].values[0]); ok(`typing ${typed} in Portuguese gives ${want}`, v === want, v);
+  }
+  await p.selectOption('#lang', 'en');
+  for (const [typed, want] of [['0.125', 0.125], ['0,125', 0.125], ['1.234', 1.234], ['1,5', 1.5], ['1,500', 1500]]) {
+    const c = p.locator('#grid input[data-r="0"][data-c="0"]'); await c.fill(typed); await c.press('Enter');
+    const v = await p.evaluate(() => App.S.ds.columns[0].values[0]); ok(`typing ${typed} in English gives ${want}`, v === want, v);
   }
   ok('no errors on the page', !errs.length, errs);
   await b.close();

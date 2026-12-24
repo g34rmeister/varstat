@@ -41,3 +41,29 @@ jobs:
           git diff --exit-code src/i18n/ i18n_src/keys.json
       - name: Verify built bundles are up to date
         run: git diff --exit-code dist/
+
+  # Uses the Chrome of the runner image and the committed bundles, which the job above checks against the sources
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      - name: Dialogs, translations and reports in Chrome
+        run: npm run test:browser
+      - name: The offline and published pages give the same results
+        run: |
+          node test/parity.js web dist/VarStat.html "$RUNNER_TEMP/offline.json"
+          node test/parity.js web dist/index.html "$RUNNER_TEMP/published.json"
+          node test/parity.js compare "$RUNNER_TEMP/offline.json" "$RUNNER_TEMP/published.json"
+      - name: Keep the screenshots of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: test/shots

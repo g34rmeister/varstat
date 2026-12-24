@@ -5,6 +5,7 @@ const CHROME = ['/opt/pw-browsers/chromium-1194/chrome-linux/chrome', '/usr/bin/
 (async () => {
   fs.mkdirSync('test/shots', { recursive: true });
   const b = await chromium.launch({ ...(CHROME ? { executablePath: CHROME } : {}), args: ['--headless=new'] });
+  let failed = false;
   for (const lang of ['pt', 'es', 'tl']) {
     const p = await b.newPage({ viewport: { width: 1360, height: 860 } });
     const errs = []; p.on('pageerror', (e) => errs.push(e.message));
@@ -35,9 +36,10 @@ const CHROME = ['/opt/pw-browsers/chromium-1194/chrome-linux/chrome', '/usr/bin/
     const text = await p.evaluate(() => { document.querySelectorAll('.menu').forEach((m) => m.classList.add('open')); return document.body.innerText; });
     const dict = await p.evaluate((l) => I18N.dicts[l], lang);
     const leftovers = keys.filter((k) => k.length > 12 && /[a-z]{4}/.test(k) && !/[{}]/.test(k) && dict[k] && dict[k] !== k && !dict[k].includes(k) && text.includes(k));
-    function require_same(k) { return false; }
     console.log(lang, 'errors', JSON.stringify(errs), 'leftovers:', JSON.stringify(leftovers));
+    if (errs.length || leftovers.length) failed = true;
     await p.close();
   }
   await b.close();
-})();
+  if (failed) process.exit(1);
+})().catch((e) => { console.error(e); process.exit(1); });

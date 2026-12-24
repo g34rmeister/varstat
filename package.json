@@ -5,6 +5,7 @@
   "scripts": {
     "build": "node build.js",
     "test": "node test/unit.js",
+    "test:browser": "node test/ui.js && node test/i18n_ui.js && node test/ui_checks.js",
     "test:r": "node test/examples_R.js"
   },
   "keywords": [],

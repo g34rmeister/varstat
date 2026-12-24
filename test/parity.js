@@ -135,6 +135,8 @@ async function web(file, outPath) {
     getSaved: async (go) => { const [d] = await Promise.all([p.waitForEvent('download', { timeout: 8000 }).catch(() => null), go()]); if (!d) return null; const fp = path.join(tmp, d.suggestedFilename()); await d.saveAs(fp); const buf = fs.readFileSync(fp); return { name: d.suggestedFilename(), size: buf.length, buf }; },
   });
   fs.writeFileSync(outPath, JSON.stringify(res, null, 1)); await b.close();
+  const bad = [...res.errors, ...['open', 'dialogs', 'saves'].flatMap((g) => Object.entries(res[g]).filter(([, v]) => /^ERROR|^NO OUTPUT|^NOT SAVED/.test(v)).map(([k, v]) => `${k}: ${v}`))];
+  if (bad.length) { console.error('PROBLEMS', bad); process.exitCode = 1; }
 }
 
 async function electron(exe, outPath, wine) {
@@ -191,6 +193,7 @@ function compare(files) {
   const maps = rs.map(([n, r]) => [n, new Map(flat(r))]);
   const keys = [...new Set(maps.flatMap(([, m]) => [...m.keys()]))];
   for (const k of keys) { const vals = maps.map(([, m]) => m.get(k)); const same = vals.every((v) => v === vals[0]); keyRows.push([same ? 'same' : 'DIFF', k, same ? vals[0] : maps.map(([n], i) => n + '=' + vals[i]).join('  ||  ')]); }
+  if (keyRows.some((r) => r[0] === 'DIFF')) process.exitCode = 1;
   for (const r of keyRows) console.log(r[0].padEnd(5), r[1].padEnd(22), String(r[2]).slice(0, 260));
 }
 

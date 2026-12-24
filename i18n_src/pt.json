@@ -854,7 +854,6 @@
 "Pairwise tests": "Testes par a par",
 "Chart of means": "Gráfico de médias",
 "Std. dev.": "Desvio padrão",
-"Lower": "Inferior",
 "Dunnett test (vs. control)…": "Teste de Dunnett (vs. controle)…",
 "Kruskal–Wallis / Friedman…": "Kruskal–Wallis / Friedman…",
 "nonparametric": "não paramétrico",
@@ -870,5 +869,14 @@
 "Numeric variables (select two or more)": "Variáveis numéricas (selecione duas ou mais)",
 "Mean ± CI": "Média ± IC",
 "R² (%)": "R² (%)",
-"e.g. X1, X1^2, X2*X3, (X2*X3)^0.5": "ex.: X1, X1^2, X2*X3, (X2*X3)^0.5"
+"e.g. X1, X1^2, X2*X3, (X2*X3)^0.5": "ex.: X1, X1^2, X2*X3, (X2*X3)^0.5",
+"Type III sums of squares are not shown because the model contains duplicate or redundant terms ({0}).": "As somas de quadrados tipo III não são exibidas porque o modelo contém termos duplicados ou redundantes ({0}).",
+"Lower {0}% CI": "LI do IC {0}%",
+"Upper {0}% CI": "LS do IC {0}%",
+"{0} block × treatment cell(s) had duplicate observations and were averaged.": "{0} célula(s) bloco × tratamento tinham observações duplicadas e tiveram a média calculada.",
+"Lower (±SD)": "Inferior (±DP)",
+"Upper (±SD)": "Superior (±DP)",
+"Lower (±SE)": "Inferior (±EP)",
+"Upper (±SE)": "Superior (±EP)",
+"Treatment and block variables must be different.": "As variáveis de tratamento e de bloco devem ser diferentes."
 }

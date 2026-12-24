@@ -853,7 +853,6 @@
 "Pairwise tests": "Mga pairwise test",
 "Chart of means": "Chart ng mga mean",
 "Std. dev.": "Standard deviation",
-"Lower": "Mababang hangganan",
 "Dunnett test (vs. control)…": "Dunnett test (vs. control)…",
 "Kruskal–Wallis / Friedman…": "Kruskal–Wallis / Friedman…",
 "nonparametric": "nonparametric",
@@ -870,5 +869,14 @@
 "Mean ± CI": "Mean ± CI",
 "F": "F",
 "R² (%)": "R² (%)",
-"e.g. X1, X1^2, X2*X3, (X2*X3)^0.5": "hal. X1, X1^2, X2*X3, (X2*X3)^0.5"
+"e.g. X1, X1^2, X2*X3, (X2*X3)^0.5": "hal. X1, X1^2, X2*X3, (X2*X3)^0.5",
+"Type III sums of squares are not shown because the model contains duplicate or redundant terms ({0}).": "Hindi ipinapakita ang mga Type III sum of squares dahil may mga duplicate o redundant na term ang modelo ({0}).",
+"Lower {0}% CI": "Mababang hangganan ({0}% CI)",
+"Upper {0}% CI": "Mataas na hangganan ({0}% CI)",
+"{0} block × treatment cell(s) had duplicate observations and were averaged.": "May mga duplicate na obserbasyon ang {0} cell ng block × treatment at kinuha ang average ng mga ito.",
+"Lower (±SD)": "Mababang hangganan (±SD)",
+"Upper (±SD)": "Mataas na hangganan (±SD)",
+"Lower (±SE)": "Mababang hangganan (±SE)",
+"Upper (±SE)": "Mataas na hangganan (±SE)",
+"Treatment and block variables must be different.": "Dapat magkaiba ang mga variable ng treatment at block."
 }

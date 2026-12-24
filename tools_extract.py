@@ -33,7 +33,7 @@ b = open('build.js', encoding='utf-8').read()
 for m in re.finditer(r"'[\w.]+\.csv': \['([^']+)', ['\"](.+?)['\"]\]", b):
     add(m.group(1))
     add(m.group(2))
-for k in ['backward', 'forward', 'stepwise', 'Language', 'None', 'Estimation', 'Multiple comparisons (bootstrap)', 'Plot', 'Rep', 'Block', 'Subplot', 'Treatment']:
+for k in ['backward', 'forward', 'stepwise', 'Language', 'None', 'Estimation', 'Multiple comparisons (bootstrap)', 'Plot', 'Rep', 'Block', 'Subplot', 'Treatment', 'Friedman test', 'Kruskal–Wallis test']:
     add(k)
 extra_keys = {'F', 'R² (%)'}
 keys = [k for k in keys if (re.search(r'[A-Za-z]{2}|[A-Za-z]\.[A-Za-z]\.', k) or k in extra_keys) and k not in ('help.models', 'help.about')]

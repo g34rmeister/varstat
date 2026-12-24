@@ -473,6 +473,9 @@ test('unfoldRule: combined variance for a whole-plot factor within subplot level
   assert.deepStrictEqual(rule(['Block', 'A', 'error=Block*A', 'B', 'C', 'A*B*C'], 'A*B*C', 'A'), { ea: 1, eb: 2, b: 7, k: 8 });
   // three errors in one comparison: there is no single pair of values
   assert.deepStrictEqual(rule([...split, 'error=Block*A*B', 'C', 'A*B*C'], 'A*B*C', 'A'), { ea: 1, eb: 3 });
+  // B at fixed A and C: the whole-plot error is the same on both sides and cancels, unless B has its own strips
+  assert.deepStrictEqual(rule([...split, 'error=Block*A*B', 'C', 'A*B*C'], 'A*B*C', 'B'), { ea: 2, eb: 3, b: 1, k: 2 });
+  assert.deepStrictEqual(rule(['Block', 'A', 'error=Block*A', 'B', 'error=Block*B', 'A*B', 'error=Block*A*B', 'C', 'A*B*C'], 'A*B*C', 'B'), { ea: 2, eb: 4 });
 });
 
 test('split plot: using one error, or the wrong constants, for a mixed comparison is flagged', () => {
@@ -482,6 +485,13 @@ test('split plot: using one error, or the wrong constants, for a mixed compariso
   assert.match(run({ use: true, ea: 1, eb: 2, b: 2, k: 3 })[0], /calls for error a = 1, error b = 2, b = 1 and k = 2/);
   assert.deepStrictEqual(run({ use: true, ea: 1, eb: 2, b: 1, k: 2 }), []);
   assert.deepStrictEqual(run({ use: false }, 'Cultivar'), []);
+  // values filled in by the dialog follow the rows used, here with every Yield of one cultivar missing
+  const less = example('split_plot.csv'), col = (n) => less.columns.find((c) => c.name === n).values, extra = ['Block', 'Tillage', 'Cultivar', 'Yield'];
+  const rows = col('Block').length;
+  for (let i = 0; i < rows; i += 2) extra.forEach((n) => col(n).push(n === 'Yield' ? null : n === 'Cultivar' ? 'Third' : col(n)[i]));
+  const out = analyze(less, model, 'Yield', { 4: [{ ...TUKEY, unfold: 'Tillage', complex: { use: true, ea: 1, eb: 2, b: 2, k: 3, auto: true } }] });
+  assert.deepStrictEqual(warns(out), []);
+  assert.deepStrictEqual(out.blocks.filter((b) => b.type === 'kv').flatMap((b) => b.rows).filter((x) => x[0] === 'k'), [['k', 2]]);
 });
 
 test('model order: effects pooled into an interaction or an error are flagged', () => {
@@ -516,6 +526,21 @@ test('numeric columns: dashes are missing values and one format holds for the wh
   for (const pt of [false, true]) { const r = Data.textToNumbers(text.values, pt); assert.deepStrictEqual([r.values, r.lost], [[1234.5, 2500, 3100, null], 1]); }
   assert.deepStrictEqual(Data.textToNumbers(['1,234', '0,987', 'x']).values, [1.234, 0.987, null]);
   assert.deepStrictEqual([Data.textToNumbers(['1,250', 'x']).values, Data.textToNumbers(['1,250', 'x'], true).values], [[1250, null], [1.25, null]]);
+});
+
+test('a column that mixes two number formats is reported, and only its clear entries are converted', () => {
+  const r = Data.textToNumbers(['1.234,5', '1,234.5', '1.250', '1,250', '7', 'x']);
+  assert.deepStrictEqual([r.values, r.lost], [[1234.5, 1234.5, null, null, 7, null], 3]);
+  const reason = (...v) => Data.nearlyNumeric([{ name: 'Y', type: 'text', values: v }]);
+  assert.deepStrictEqual(reason('1.234,5', '1,234.5', '3', '4', '5'), [{ name: 'Y', entries: ['1.234,5', '1,234.5'] }]);
+  assert.deepStrictEqual(reason('1.234,5', '2.500', '1.5', '4'), [{ name: 'Y', entries: ['1.5'] }]);
+  assert.deepStrictEqual(reason('a', 'b', '3'), []);
+});
+
+test('saving as CSV keeps codes written with a decimal comma, and never changes a number', () => {
+  const again = (...v) => { const a = Data.parseDelimited('L;Y\n' + v.map((x, i) => x + ';' + i).join('\n')); return [a.columns[0], Data.parseDelimited(Data.toCSV(a)).columns[0]]; };
+  assert.deepStrictEqual(again('1,1', '1,10', '1,2')[1].texts, ['1.1', '1.10', '1.2']);
+  for (const v of [['1.250', '1250', '980,5'], ['1,250', '1250', '980.5'], ['01', '1', '2,50']]) { const [a, b] = again(...v); assert.deepStrictEqual(b.values, a.values, v.join(' ')); }
 });
 
 test('quotes inside a cell do not swallow the following rows', () => {

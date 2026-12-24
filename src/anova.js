@@ -236,7 +236,9 @@
     const ea = errOfFactor(U), eb = errOf(ti);
     if (ea === eb) return null;
     const others = t.all.filter((f) => f !== U);
-    const sub = others.length === 1 ? others : others.filter((f) => errOfFactor(f) !== ea);
+    // Factors inside the error of U are the same on both sides of the comparison, so their own errors cancel
+    const own = terms.filter((x) => x.type === 'error')[ea - 1];
+    const sub = others.length === 1 ? others : others.filter((f) => errOfFactor(f) !== ea && !(own && own.all.includes(f)));
     if (!sub.length || (others.length > 1 && sub.some((f) => errOfFactor(f) !== eb))) return { ea, eb };
     const k = sub.reduce((p, f) => p * nLevels(f), 1);
     return k > 1 ? { ea, eb, b: k - 1, k } : null;
@@ -591,9 +593,11 @@
     const U = op.unfold && term.all.includes(op.unfold) ? op.unfold : term.factors[0];
     const others = term.all.filter((n) => n !== U);
     const rule = unfoldRule(fit.rows.map((r) => r.term), fit.rows.indexOf(row), U, (f) => cellStats(fit, [f]).length);
+    // Values filled in by the dialog count the levels of the whole file; the rows used can have fewer
+    const cx = op.complex && op.complex.use && op.complex.auto ? { ...op.complex, ...rule, use: !!(rule && rule.k) } : op.complex;
     let mse, df, errLabel;
-    if (op.complex && op.complex.use) {
-      const cv = complexVariance(fit, op.complex);
+    if (cx && cx.use) {
+      const cv = complexVariance(fit, cx);
       mse = cv.mse; df = cv.df; errLabel = T('Complex variance');
       blocks.push({ type: 'heading', level: 3, text: T('Unfolding {0} within each level of {1} (source {2})', U, others.join('*'), row.label) });
       blocks.push({ type: 'kv', rows: [
@@ -601,7 +605,7 @@
         ['b', cv.b], ['k', cv.k],
         [T('MS {0} (DF {1})', cv.A.errorName || cv.A.label, cv.A.df), cv.A.ms], [T('MS {0} (DF {1})', cv.B.errorName || cv.B.label, cv.B.df), cv.B.ms],
         [T('Satterthwaite degrees of freedom (exact)'), cv.dfExact], [T('Degrees of freedom used (rounded)'), cv.df]] });
-      if (rule && rule.k && ['ea', 'eb', 'b', 'k'].some((x) => rule[x] !== op.complex[x])) blocks.push({ type: 'warning', text: T('To compare {0} within {1}, this model calls for error a = {2}, error b = {3}, b = {4} and k = {5}. Other values were used.', U, others.join('*'), rule.ea, rule.eb, rule.b, rule.k) });
+      if (rule && rule.k && ['ea', 'eb', 'b', 'k'].some((x) => rule[x] !== cx[x])) blocks.push({ type: 'warning', text: T('To compare {0} within {1}, this model calls for error a = {2}, error b = {3}, b = {4} and k = {5}. Other values were used.', U, others.join('*'), rule.ea, rule.eb, rule.b, rule.k) });
     } else {
       const E = errorForFactor(fit, U, row);
       mse = E.ms; df = E.df; errLabel = E.errorName || E.label;

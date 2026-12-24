@@ -19,6 +19,9 @@
   const RX_COMMA_GROUPS = /^[-+]?[1-9]\d{0,2}(,\d{3})+(\.\d+([eE][-+]?\d+)?|[eE][-+]?\d+)?$/; // 1,234  1,234,567  1,234.5  1,234.5e2
   const dotsGroup = (t) => RX_DOT_GROUPS.test(t) && (t.includes(',') || t.split('.').length > 2);
   const commasGroup = (t) => RX_COMMA_GROUPS.test(t) && (t.includes('.') || t.split(',').length > 2);
+  // Texts that show which character is their decimal separator
+  const commaDecimal = (t) => dotsGroup(t) || (RX_COMMA.test(t) && !RX_COMMA_GROUPS.test(t));
+  const pointDecimal = (t) => commasGroup(t) || (t.includes('.') && RX_DOT.test(t) && !RX_DOT_GROUPS.test(t));
   // thousands: '.' or ',' when that character is known to group thousands
   function parseNumber(s, thousands) {
     if (typeof s === 'number') return s;
@@ -45,6 +48,8 @@
     const commas = texts.some(commasGroup) || (decimalDot && only(',', RX_COMMA_GROUPS));
     return dots && commas ? null : dots ? '.' : commas ? ',' : undefined;
   }
+  // "1.234" and "1,250" can be read in two ways; "1.234,5" and "1.234.567" cannot
+  const ambiguous = (v) => { const t = String(v).trim(); return (RX_DOT_GROUPS.test(t) && !dotsGroup(t)) || (RX_COMMA_GROUPS.test(t) && !commasGroup(t)); };
   const noValue = (v) => isMissingToken(v) || isDash(v);
   // Parse a whole column with one format; returns null when some value is not a number
   function parseNumericColumn(raw, explicitThousands) {
@@ -59,11 +64,12 @@
   // the interface language decides, as for typed values.
   function textToNumbers(raw, preferDecimalComma = false) {
     const texts = raw.filter((v) => !noValue(v)).map((v) => String(v).trim()).filter((t) => isFinite(parseNumber(t)));
-    let thousands = groupingOf(texts) || undefined;
+    const found = groupingOf(texts), clash = found === null; // two formats: only entries that show their own format are safe to read
+    let thousands = found || undefined;
     const withComma = texts.filter((t) => t.includes(','));
-    if (!thousands && !preferDecimalComma && withComma.length && withComma.every((t) => RX_COMMA_GROUPS.test(t))) thousands = ',';
+    if (!clash && !thousands && !preferDecimalComma && withComma.length && withComma.every((t) => RX_COMMA_GROUPS.test(t))) thousands = ',';
     let lost = 0;
-    const values = raw.map((v) => { if (noValue(v)) return null; const x = parseNumber(v, thousands); if (isFinite(x)) return x; lost++; return null; });
+    const values = raw.map((v) => { if (noValue(v)) return null; const x = clash && ambiguous(v) ? NaN : parseNumber(v, thousands); if (isFinite(x)) return x; lost++; return null; });
     return { values, lost, texts: keptTexts(raw, values) };
   }
   // The original texts of a numeric column, kept only when the numbers lose something that may be a code: 1.1 and 1.10
@@ -156,14 +162,18 @@
     if (texts) col.texts = texts;
     return col;
   }
-  // Text columns that are numbers except for a few entries: [{ name, entries }]
+  // Text columns that are numbers except for a few entries, or that mix two number formats: [{ name, entries }]
   function nearlyNumeric(columns) {
     const out = [];
     for (const c of columns) {
       if (c.type !== 'text') continue;
       const vals = c.values.filter((v) => v !== null && !isDash(v));
-      const bad = vals.filter((v) => !isFinite(parseNumber(v)));
-      if (bad.length && vals.length - bad.length >= 2 && bad.length * 2 < vals.length) out.push({ name: c.name, entries: [...new Set(bad)] });
+      const labels = vals.filter((v) => !isFinite(parseNumber(v)));
+      if (vals.length - labels.length < 2 || labels.length * 2 >= vals.length) continue;
+      const nums = vals.filter((v) => isFinite(parseNumber(v))).map((v) => String(v).trim()), format = groupingOf(nums);
+      const odd = format === null ? [nums.find(commaDecimal), nums.find(pointDecimal)] : nums.filter((t) => !isFinite(parseNumber(t, format)));
+      const entries = [...new Set([...labels, ...odd])];
+      if (entries.length) out.push({ name: c.name, entries });
     }
     return out;
   }
@@ -234,7 +244,11 @@
     const n = nRows(ds);
     const lines = [ds.columns.map((c) => esc(c.name)).join(delimiter)];
     // codes such as 1.10 keep their spelling, so that they are still there when the file is opened again
-    const cell = (c, i) => { const t = c.texts && !decimalComma ? cellText(c, i) : null; return t !== null && RX_DOT.test(t) ? t : esc(c.values[i]); };
+    // (with a decimal point, and only when that spelling still gives the same number: 1.250 may stand for 1250)
+    const cell = (c, i) => {
+      const t = c.texts && !decimalComma ? cellText(c, i) : null, s = t !== null && RX_COMMA.test(t) ? t.replace(',', '.') : t;
+      return s !== null && RX_DOT.test(s) && Number(s) === c.values[i] ? s : esc(c.values[i]);
+    };
     for (let i = 0; i < n; i++) lines.push(ds.columns.map((c) => cell(c, i)).join(delimiter));
     return lines.join('\r\n') + '\r\n';
   }

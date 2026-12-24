@@ -535,6 +535,16 @@
     if (transform && transform !== 'none') notes.push([T('Overall mean (original scale)'), fit.ybarOrig]);
     blocks.push({ type: 'kv', rows: notes });
     blocks.push(...modelWarnings(data, fit));
+    if (fit.errorList.length === 1 && fit.residual.df > 0 && unbalancedPairs(fit).length) {
+      const t3 = type3SS(fit);
+      if (t3.aliased) blocks.push({ type: 'note', text: T('Type III sums of squares are not shown because some factor combinations have no data (aliased effects).') });
+      else {
+        const rows3 = t3.rows.map((r) => [r.label, r.df, r.ss, r.ms, r.F, r.p]);
+        rows3.push([fit.residual.label, fit.residual.df, fit.residual.ss, fit.residual.ms, '', '']);
+        rows3.push([T('Corrected total'), fit.n - 1, fit.sst, '', '', '']);
+        blocks.push({ type: 'table', title: T('Type III sums of squares (each source adjusted for all others)'), columns: [T('Source of variation'), T('DF'), T('SS'), T('MS'), T('F'), T('Pr > F')], kinds: ['text', 'int', 'num', 'num', 'num', 'p'], rows: rows3, emphasizeLast: true });
+      }
+    }
     for (const r of fit.rows) if (r.term.type === 'error' && r.df === 0) blocks.push({ type: 'warning', text: T('{0} ({1}) has zero degrees of freedom — check the model.', r.errorName, r.term.label) });
     if (settings.check) blocks.push(...(root.Assumptions || require('./assumptions.js')).blocks(fit));
 
@@ -748,7 +758,70 @@
     return blocks;
   }
 
-  const Anova = { parseModel, parseTerm, makeTerm, fitModel, cellStats, compareMeans, scottKnottGroups, wallerT, contrasts, regressionOnLevels, complexVariance, unfoldRule, mergedCodes, mergedCodesWarning, analyze, levelsOf, naturalCompare, isMissing, TRANSFORMS, REG_TERMS, TEST_NAMES };
+  // Sum-to-zero contrast columns for one model term (exact SAS/R Type III coding when all cells are populated)
+  function termContrastCols(fit, t) {
+    const n = fit.n, val = (f, i) => String(fit.F[f][fit.idx[i]]);
+    const sumCols = (fac, mask) => {
+      const seen = new Map();
+      for (let i = 0; i < n; i++) if (!mask || mask[i]) { const k = val(fac, i); if (!seen.has(k)) seen.set(k, fit.F[fac][fit.idx[i]]); }
+      const levs = [...seen.values()].sort(naturalCompare).map(String);
+      if (levs.length < 2) return [];
+      const last = levs[levs.length - 1];
+      return levs.slice(0, -1).map((lv) => {
+        const col = new Float64Array(n);
+        for (let i = 0; i < n; i++) {
+          if (mask && !mask[i]) continue;
+          const v = val(fac, i);
+          if (v === lv) col[i] = 1; else if (v === last) col[i] = -1;
+        }
+        return col;
+      });
+    };
+    const prodCols = (facs, mask) => {
+      let cols = [new Float64Array(n).fill(1)];
+      for (const f of facs) {
+        const fc = sumCols(f, mask);
+        if (!fc.length) return [];
+        cols = cols.flatMap((c) => fc.map((d) => { const o = new Float64Array(n); for (let i = 0; i < n; i++) o[i] = c[i] * d[i]; return o; }));
+      }
+      return cols;
+    };
+    if (!t.within.length) return prodCols(t.factors, null);
+    const groups = new Map();
+    for (let i = 0; i < n; i++) { const k = t.within.map((f) => val(f, i)).join('\u0001'); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(i); }
+    const out = [];
+    for (const idxs of groups.values()) {
+      const mask = new Uint8Array(n); for (const i of idxs) mask[i] = 1;
+      out.push(...prodCols(t.factors, mask));
+    }
+    return out;
+  }
+  function type3SS(fit) {
+    const n = fit.n, yc = Array.from(fit.y, (v) => v - fit.ybar);
+    const blocks = fit.rows.map((r) => termContrastCols(fit, r.term));
+    const X = Array.from({ length: n }, () => [1]);
+    const slices = [];
+    for (const cols of blocks) {
+      const s = X[0].length;
+      for (const col of cols) for (let i = 0; i < n; i++) X[i].push(col[i]);
+      slices.push([s, X[0].length]);
+    }
+    const full = L.lstsq(X, yc, null, L.SEQ_TOL);
+    const fullRank = full.rank, p = X[0].length, dfE = n - fullRank, mse = dfE > 0 ? full.sse / dfE : NaN;
+    const rows = fit.rows.map((r, k) => {
+      const [s, e] = slices[k];
+      if (s === e) return { label: r.label, df: 0, ss: 0, ms: NaN, F: NaN, p: NaN };
+      const Xr = X.map((row) => row.filter((_, j) => j < s || j >= e));
+      const red = L.lstsq(Xr, yc, null, L.SEQ_TOL);
+      const df = fullRank - red.rank, ss = Math.max(0, red.sse - full.sse), ms = df > 0 ? ss / df : NaN;
+      const F = df > 0 && dfE > 0 ? (mse > 0 ? ms / mse : (ms > 0 ? Infinity : 0)) : NaN;
+      const pv = df > 0 && dfE > 0 ? (mse > 0 ? D.pf(F, df, dfE, true) : (ms > 0 ? 0 : 1)) : NaN;
+      return { label: r.label, df, ss, ms, F, p: pv };
+    });
+    return { aliased: fullRank < p, rows };
+  }
+
+  const Anova = { parseModel, parseTerm, makeTerm, fitModel, cellStats, compareMeans, scottKnottGroups, wallerT, contrasts, regressionOnLevels, complexVariance, unfoldRule, mergedCodes, mergedCodesWarning, type3SS, analyze, levelsOf, naturalCompare, isMissing, TRANSFORMS, REG_TERMS, TEST_NAMES };
   root.Anova = Anova;
   if (typeof module !== 'undefined' && module.exports) module.exports = Anova;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

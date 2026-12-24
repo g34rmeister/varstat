@@ -810,5 +810,7 @@
 "compute variable": "calcular variável",
 "add variable": "adicionar variável",
 "add rows": "adicionar linhas",
-"delete rows": "excluir linhas"
+"delete rows": "excluir linhas",
+"Type III sums of squares are not shown because some factor combinations have no data (aliased effects).": "As somas de quadrados tipo III não são exibidas porque algumas combinações de fatores não têm dados (efeitos confundidos).",
+"Type III sums of squares (each source adjusted for all others)": "Somas de quadrados tipo III (cada FV ajustada para todas as demais)"
 }

@@ -809,5 +809,7 @@
 "compute variable": "magkalkula ng variable",
 "add variable": "magdagdag ng variable",
 "add rows": "magdagdag ng row",
-"delete rows": "magbura ng row"
+"delete rows": "magbura ng row",
+"Type III sums of squares are not shown because some factor combinations have no data (aliased effects).": "Hindi ipinapakita ang mga Type III sum of squares dahil walang datos ang ilang kombinasyon ng factor (aliased na epekto).",
+"Type III sums of squares (each source adjusted for all others)": "Mga Type III sum of squares (naka-adjust ang bawat pinagmulan para sa lahat ng iba)"
 }

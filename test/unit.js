@@ -749,6 +749,46 @@ test('adjusted contrasts and regression handle single-estimable-level slices', (
   assert.ok(Number.isNaN(c1.scheffeF) && Number.isNaN(c1.pScheffe));
 });
 
+test('type3SS matches Type I when balanced, is order-invariant when unbalanced, and flags empty cells', () => {
+  const fb = example('factorial_blocks.csv');
+  const fitBal = Anova.fitModel(fb, Anova.parseModel(['Block', 'Irrigation', 'Variety', 'Irrigation*Variety'], fb.columns.map((c) => c.name)), 'Biomass');
+  const t3Bal = Anova.type3SS(fitBal);
+  assert.strictEqual(t3Bal.aliased, false);
+  fitBal.rows.forEach((r, i) => {
+    approx(t3Bal.rows[i].ss, r.ss, 1e-9);
+    approx(t3Bal.rows[i].F, r.F, 1e-9);
+  });
+  // Unbalanced RCBD: order-invariant and matches Adjusted Wald F
+  const rcbd = table({
+    Block: ['B1', 'B1', 'B1', 'B1', 'B2', 'B2', 'B2', 'B2', 'B3', 'B3', 'B3', 'B3', 'B4', 'B4', 'B4'],
+    Trt: ['1', '2', '3', '4', '1', '2', '3', '4', '1', '2', '3', '4', '1', '2', '3'],
+    Y: [20.4, 19.4, 20.3, 19.9, 23.5, 24.2, 24.6, 23.7, 31.1, 31.5, 30.6, 30.8, 39.8, 40.3, 39.9],
+  });
+  const t3a = Anova.type3SS(Anova.fitModel(rcbd, Anova.parseModel(['Block', 'Trt'], ['Block', 'Trt', 'Y']), 'Y'));
+  const t3b = Anova.type3SS(Anova.fitModel(rcbd, Anova.parseModel(['Trt', 'Block'], ['Block', 'Trt', 'Y']), 'Y'));
+  approx(t3a.rows[1].ss, 0.22, 1e-9);
+  approx(t3a.rows[1].F, t3b.rows[0].F, 1e-9);
+  approx(t3a.rows[0].F, t3b.rows[1].F, 1e-9);
+  const rep = Anova.analyze(rcbd, Anova.parseModel(['Block', 'Trt'], ['Block', 'Trt', 'Y']), 'Y', 'none', {});
+  assert.ok(rep.blocks.some((b) => b.title && /Type III sums of squares/.test(b.title)));
+  // Unbalanced factorial with large Y offset matches Adjusted Wald F on main effects
+  const fac = table({
+    A: ['1', '1', '1', '1', '1', '1', '2', '2', '2', '2', '2', '2', '1', '1', '1', '2', '2'],
+    B: ['x', 'y', 'z', 'x', 'y', 'z', 'x', 'y', 'z', 'x', 'y', 'z', 'x', 'y', 'z', 'x', 'y'],
+    Y: [10, 14, 19, 12, 13, 21, 15, 18, 22, 16, 20, 24, 11, 15, 20, 17, 19].map((v) => v + 1e6),
+  });
+  const fitF = Anova.fitModel(fac, Anova.parseModel(['A', 'B', 'A*B'], ['A', 'B', 'Y']), 'Y');
+  const t3F = Anova.type3SS(fitF);
+  assert.strictEqual(t3F.aliased, false);
+  const adjA = Adjusted.family(Adjusted.adjustedMeans(fitF, ['A'], Anova.cellStats(fitF, ['A'])), [0, 1]);
+  approx(t3F.rows[0].F, adjA.F.F, 1e-8);
+  // Empty cell flags aliased and suppresses table in report
+  const facEmp = { columns: fac.columns.map((c) => ({ ...c, values: c.values.filter((_, i) => !(fac.columns[0].values[i] === '2' && fac.columns[1].values[i] === 'z')) })) };
+  const empRep = Anova.analyze(facEmp, Anova.parseModel(['A', 'B', 'A*B'], ['A', 'B', 'Y']), 'Y', 'none', {});
+  assert.ok(empRep.blocks.some((b) => b.type === 'note' && /Type III/.test(b.text)));
+  assert.ok(!empRep.blocks.some((b) => b.title && /Type III sums of squares/.test(b.title)));
+});
+
 // ---------------- all bundled examples ----------------
 test('all bundled CSV examples parse cleanly', () => {
   const dir = path.join(__dirname, '..', 'examples');

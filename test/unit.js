@@ -14,6 +14,7 @@ const Anova = require('../src/anova.js');
 const Adjusted = require('../src/adjusted.js');
 const Desc = require('../src/desc.js');
 const Assumptions = require('../src/assumptions.js');
+const Extra = require('../src/extra.js');
 const Inf = require('../src/inference.js');
 const Reg = require('../src/regress.js');
 const Des = require('../src/design.js');
@@ -787,6 +788,100 @@ test('type3SS matches Type I when balanced, is order-invariant when unbalanced, 
   const empRep = Anova.analyze(facEmp, Anova.parseModel(['A', 'B', 'A*B'], ['A', 'B', 'Y']), 'Y', 'none', {});
   assert.ok(empRep.blocks.some((b) => b.type === 'note' && /Type III/.test(b.text)));
   assert.ok(!empRep.blocks.some((b) => b.title && /Type III sums of squares/.test(b.title)));
+});
+
+// ---------------- extra.js ----------------
+test('dunnett matches exact 2D Gauss-Legendre, k=2 t test, and zero-MSE edge case', () => {
+  const groups = [
+    { label: 'C', values: [10, 12, 11, 13] },
+    { label: 'T1', values: [14, 15, 16, 15] },
+    { label: 'T2', values: [11, 13, 12, 12, 14] },
+    { label: 'T3', values: [18, 19, 17] },
+  ];
+  const r = Extra.dunnett(groups, 'C', 0.05);
+  // Reference values from 128x160 Gauss-Legendre integration in scipy
+  approx(r.dCrit, 2.6845665560568137, 1e-8);
+  approx(r.comparisons[0].t, 4.550189595183114, 1e-12);
+  approx(r.comparisons[0].pAdj, 0.00180439361852858, 1e-8);
+  approx(r.comparisons[1].t, 1.2333396776895575, 1e-12);
+  approx(r.comparisons[1].pAdj, 0.491786238077876, 1e-8);
+  approx(r.comparisons[2].t, 7.823505829279135, 1e-12);
+  approx(r.comparisons[2].pAdj, 1.32021591648908e-5, 1e-5);
+  approx(Extra.qDunnett(0.95, [Math.SQRT1_2, Math.SQRT1_2, Math.SQRT1_2], 12), 2.6828700628374285, 1e-8);
+  approx(Extra.pDunnett(2.5, [Math.SQRT1_2], 12, true), 2 * Dist.pt(-2.5, 12), 1e-9);
+  const z = Extra.dunnett([{ label: 'C', values: [5, 5] }, { label: 'Same', values: [5, 5] }, { label: 'Diff', values: [7, 7] }], 'C', 0.05);
+  assert.strictEqual(z.comparisons[0].pAdj, 1);
+  assert.strictEqual(z.comparisons[0].significant, false);
+  assert.strictEqual(z.comparisons[1].pAdj, 0);
+  assert.strictEqual(z.comparisons[1].significant, true);
+  assert.throws(() => Extra.dunnett([{ label: 'C', values: [1, 2] }], 'C'));
+});
+
+test('kruskalWallis matches SciPy with ties and handles identical values', () => {
+  const r = Extra.kruskalWallis([
+    { label: 'A', values: [1, 2, 2, 3] },
+    { label: 'B', values: [2, 3, 4, 5, 5] },
+    { label: 'C', values: [6, 6, 7, 8] },
+  ], 0.05);
+  approx(r.H, 9.567226890756304, 1e-12);
+  approx(r.p, 0.008365715231092275, 1e-12);
+  assert.strictEqual(r.df, 2);
+  assert.strictEqual(r.pairs.length, 3);
+  assert.ok(r.pairs.every((p) => p.pAdj >= p.p - 1e-15 && p.pAdj <= 1));
+  const flat = Extra.kruskalWallis([{ label: 'A', values: [4, 4] }, { label: 'B', values: [4, 4] }]);
+  assert.strictEqual(flat.H, 0);
+  assert.strictEqual(flat.p, 1);
+});
+
+test('friedman matches SciPy with ties and drops incomplete blocks', () => {
+  const r = Extra.friedman(['T1', 'T2', 'T3'], [
+    [1, 2, 3],
+    [2, 2, 4],
+    [3, 4, 4],
+    [4, 5, 6],
+    [5, 6, 7],
+    [8, NaN, 9],
+  ], 0.05);
+  approx(r.chi2, 9.0, 1e-12);
+  approx(r.p, 0.011108996538242256, 1e-12);
+  assert.strictEqual(r.b, 5);
+  assert.strictEqual(r.dropped, 1);
+  assert.strictEqual(r.pairs.length, 3);
+  const flat = Extra.friedman(['T1', 'T2'], [[2, 2], [5, 5]]);
+  assert.strictEqual(flat.chi2, 0);
+  assert.strictEqual(flat.p, 1);
+});
+
+test('correlation matches SciPy Pearson and Spearman with ties and missing pairs', () => {
+  const cols = [
+    { name: 'X', values: [1, 2, 2, 4, 5, 6, NaN] },
+    { name: 'Y', values: [2, 3, 5, 4, 7, 8, 9] },
+    { name: 'C', values: [3, 3, 3, 3, 3, 3, 3] },
+  ];
+  const pear = Extra.correlation(cols, 'pearson');
+  approx(pear.matrix[0][1], 0.8927254132852838, 1e-12);
+  approx(pear.pairs[0].p, 0.0166445062055658, 1e-12);
+  assert.strictEqual(pear.pairs[0].n, 6);
+  assert.ok(Number.isNaN(pear.matrix[0][2]));
+  const spear = Extra.correlation(cols, 'spearman');
+  approx(spear.matrix[0][1], 0.898645105261295, 1e-12);
+  approx(spear.pairs[0].p, 0.014888622005580348, 1e-12);
+  assert.throws(() => Extra.correlation([cols[0]]));
+});
+
+test('meansSummary computes SE, SD, and CI intervals and handles n=1', () => {
+  const gs = [{ label: 'A', values: [2, 4, 6] }, { label: 'B', values: [5] }];
+  const se = Extra.meansSummary(gs, 'se');
+  approx(se.points[0].mean, 4, 1e-12);
+  approx(se.points[0].sd, 2, 1e-12);
+  approx(se.points[0].se, 2 / Math.sqrt(3), 1e-12);
+  approx(se.points[0].hi - se.points[0].lo, 4 / Math.sqrt(3), 1e-12);
+  assert.strictEqual(se.points[1].lo, 5);
+  assert.strictEqual(se.points[1].hi, 5);
+  const sd = Extra.meansSummary(gs, 'sd');
+  approx(sd.points[0].hi - sd.points[0].lo, 4, 1e-12);
+  const ci = Extra.meansSummary(gs, 'ci', 0.05);
+  approx(ci.points[0].hi, 4 + Dist.qt(0.975, 2) * (2 / Math.sqrt(3)), 1e-12);
 });
 
 // ---------------- all bundled examples ----------------

@@ -796,5 +796,18 @@
 "The points should form an even band around zero, without a funnel or a curve. With few error degrees of freedom these tests only find large problems, so look at the chart too. The p-values of Levene’s test (centred on medians) and of the largest residual are simulated for this design ({0} samples).": "Dapat pantay ang kalat ng mga punto sa paligid ng zero, walang hugis-embudo o kurba. Kapag kaunti ang degrees of freedom ng error, malalaking problema lang ang nakikita ng mga test na ito, kaya tingnan din ang chart. Ang mga p-value ng Levene test (nakasentro sa median) at ng pinakamalaking residual ay galing sa simulation para sa disenyong ito ({0} sample).",
 "These are the residuals of {0}; the other errors are not checked.": "Ito ang mga residual ng {0}; hindi sinusuri ang ibang error.",
 "Check the assumptions (normal residuals, equal variances, outliers)": "Suriin ang mga palagay (normal na residual, magkapantay na varyans, mga outlier)",
-"{0} of the {1} values of {2} were copied from merged cells when the file was opened, and each counts as a separate observation. If a merged cell holds a single measurement, delete the copies, or the tests may find differences that are not real.": "{0} sa {1} halaga ng {2} ay kinopya mula sa mga pinagsamang cell noong binuksan ang file, at binibilang ang bawat isa bilang hiwalay na obserbasyon. Kung iisang sukat lang ang laman ng pinagsamang cell, burahin ang mga kopya, kung hindi ay maaaring makakita ang mga test ng mga pagkakaibang hindi totoo."
+"{0} of the {1} values of {2} were copied from merged cells when the file was opened, and each counts as a separate observation. If a merged cell holds a single measurement, delete the copies, or the tests may find differences that are not real.": "{0} sa {1} halaga ng {2} ay kinopya mula sa mga pinagsamang cell noong binuksan ang file, at binibilang ang bawat isa bilang hiwalay na obserbasyon. Kung iisang sukat lang ang laman ng pinagsamang cell, burahin ang mga kopya, kung hindi ay maaaring makakita ang mga test ng mga pagkakaibang hindi totoo.",
+"Undo data edit": "I-undo ang edit sa datos",
+"Redo data edit": "I-redo ang edit sa datos",
+"Undid: {0}": "Na-undo: {0}",
+"Redid: {0}": "Na-redo: {0}",
+"Nothing to undo.": "Walang mai-undo.",
+"Nothing to redo.": "Walang mai-redo.",
+"edit cell": "i-edit ang cell",
+"edit variable": "i-edit ang variable",
+"delete variable": "burahin ang variable",
+"compute variable": "magkalkula ng variable",
+"add variable": "magdagdag ng variable",
+"add rows": "magdagdag ng row",
+"delete rows": "magbura ng row"
 }

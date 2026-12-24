@@ -321,7 +321,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 ;
 /* English long-form texts (keys) */
 I18N.add('en', {
- "help.models": "<p>List the sources of variation in the order they should be fitted. Sums of squares are sequential (type I), which is exact for balanced experiments. The last error is always computed by difference, so you never type it.</p>\n      <h4>Writing sources</h4>\n      <table><tr><td><code>Trt</code></td><td>main effect of a column</td></tr>\n      <tr><td><code>A*B</code></td><td>interaction (add <code>A</code> and <code>B</code> first)</td></tr>\n      <tr><td><code>Tree(Prov)</code>, <code>Tree(Prov*Species)</code></td><td>nested (hierarchical) effect; only one level of parentheses</td></tr>\n      <tr><td><code>error=Block*A</code></td><td>an intermediate error. Every effect listed before it (and after any earlier error) is tested against it.</td></tr>\n      <tr><td><code>[Name with spaces]</code></td><td>quote column names that contain spaces or symbols</td></tr></table>\n      <h4>Common designs</h4>\n      <table>\n      <tr><td>Completely randomized</td><td><code>Trt</code></td></tr>\n      <tr><td>Randomized blocks</td><td><code>Block</code>, <code>Trt</code></td></tr>\n      <tr><td>Latin square</td><td><code>Row</code>, <code>Column</code>, <code>Trt</code></td></tr>\n      <tr><td>Factorial in blocks</td><td><code>Block</code>, <code>A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot in blocks</td><td><code>Block</code>, <code>A</code>, <code>error=Block*A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot, completely randomized</td><td><code>A</code>, <code>error=Rep(A)</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot in time (blocks)</td><td><code>Block</code>, <code>A</code>, <code>error=Block*A</code>, <code>Time</code>, <code>error=Block*Time</code>, <code>A*Time</code></td></tr>\n      <tr><td>Samples within plots</td><td><code>Block</code>, <code>Trt</code>, <code>error=Block*Trt</code></td></tr></table>\n      <h4>When the whole plot holds a factorial</h4>\n      <p>If factors A and B are both on the whole plot, compute a new column with the A×B combinations (e.g. <em>Treatment</em>) and write <code>error=Block*Treatment</code>.</p>\n      <h4>Unfolding interactions and complex variances</h4>\n      <p>For an interaction you choose the factor to compare within each level of the others. With more than one error, comparisons of a whole-plot factor within sub-plot levels need a complex variance VC = [MS(error a) + b·MS(error b)] / k, whose degrees of freedom come from Satterthwaite’s formula. In a split plot with J blocks and b sub-plot levels, comparing A within B uses b − 1 for <em>b</em>, b for <em>k</em>, error a = 1 and error b = 2. VarStat fills these values in when you add a test.</p>\n      <h4>Tests available for each source</h4>\n      <p>Tukey, Student–Newman–Keuls, Bonferroni t, t (LSD), Scott–Knott, Waller–Duncan (k-ratio), contrasts (t, F and Scheffé) and regression on quantitative levels with 24 possible terms. Up to 7 tests per source. Unbalanced designs use the harmonic mean of the number of replicates.</p>",
+ "help.models": "<p>List the sources of variation in the order they should be fitted. Sums of squares are sequential (type I), which is exact for balanced experiments. The last error is always computed by difference, so you never type it.</p>\n      <h4>Writing sources</h4>\n      <table><tr><td><code>Trt</code></td><td>main effect of a column</td></tr>\n      <tr><td><code>A*B</code></td><td>interaction (add <code>A</code> and <code>B</code> first)</td></tr>\n      <tr><td><code>Tree(Prov)</code>, <code>Tree(Prov*Species)</code></td><td>nested (hierarchical) effect; only one level of parentheses</td></tr>\n      <tr><td><code>error=Block*A</code></td><td>an intermediate error. Every effect listed before it (and after any earlier error) is tested against it.</td></tr>\n      <tr><td><code>[Name with spaces]</code></td><td>quote column names that contain spaces or symbols</td></tr></table>\n      <h4>Common designs</h4>\n      <table>\n      <tr><td>Completely randomized</td><td><code>Trt</code></td></tr>\n      <tr><td>Randomized blocks</td><td><code>Block</code>, <code>Trt</code></td></tr>\n      <tr><td>Latin square</td><td><code>Row</code>, <code>Column</code>, <code>Trt</code></td></tr>\n      <tr><td>Factorial in blocks</td><td><code>Block</code>, <code>A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot in blocks</td><td><code>Block</code>, <code>A</code>, <code>error=Block*A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot, completely randomized</td><td><code>A</code>, <code>error=Rep(A)</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot in time (blocks)</td><td><code>Block</code>, <code>A</code>, <code>error=Block*A</code>, <code>Time</code>, <code>error=Block*Time</code>, <code>A*Time</code></td></tr>\n      <tr><td>Samples within plots</td><td><code>Block</code>, <code>Trt</code>, <code>error=Block*Trt</code></td></tr></table>\n      <h4>When the whole plot holds a factorial</h4>\n      <p>If factors A and B are both on the whole plot, compute a new column with the A×B combinations (e.g. <em>Treatment</em>) and write <code>error=Block*Treatment</code>.</p>\n      <h4>Unfolding interactions and complex variances</h4>\n      <p>For an interaction you choose the factor to compare within each level of the others. With more than one error, comparisons of a whole-plot factor within sub-plot levels need a complex variance VC = [MS(error a) + b·MS(error b)] / k, whose degrees of freedom come from Satterthwaite’s formula. In a split plot with J blocks and b sub-plot levels, comparing A within B uses b − 1 for <em>b</em>, b for <em>k</em>, error a = 1 and error b = 2. VarStat fills these values in when you add a test.</p>\n      <h4>Tests available for each source</h4>\n      <p>Tukey, Student–Newman–Keuls, Bonferroni t, t (LSD), Scott–Knott, Waller–Duncan (k-ratio), contrasts (t, F and Scheffé) and regression on quantitative levels with 24 possible terms. Up to 7 tests per source. When the data are unbalanced against another source, as after a lost plot, adjusted means are compared, each pair with its own standard error. Otherwise, unequal replication uses the harmonic mean of the number of replicates.</p>",
  "help.about": "<p><b>VarStat</b> is a multilingual, cross-platform statistics workbench for designed experiments (English, Português, Español, Tagalog). It runs in any modern browser on macOS, Windows, Linux and ChromeOS, and as an installed app. Every calculation stays on your computer.</p>\n      <p>Its menus, model language and methods follow <b>Sisvar</b>, the program by Prof. Daniel Furtado Ferreira (DES/UFLA, Brazil). VarStat is an independent reimplementation, not affiliated with UFLA. If its methods support your work, the citations Sisvar's author recommends are:</p>\n      <ul><li>Ferreira, D. F. (2019). Sisvar: a computer analysis system to fixed effects split plot type designs. <i>Revista Brasileira de Biometria</i>, 37(4), 529–535.</li>\n      <li>Ferreira, D. F. (2014). Sisvar: a guide for its bootstrap procedures in multiple comparisons. <i>Ciência e Agrotecnologia</i>, 38(2), 109–112.</li>\n      <li>Ferreira, D. F. (2011). Sisvar: a computer statistical analysis system. <i>Ciência e Agrotecnologia</i>, 35(6), 1039–1042.</li></ul>\n      <p>Original Sisvar for Windows and Linux: <a href=\"https://des.ufla.br/~danielff/sisvar_windows11.html\" target=\"_blank\" rel=\"noopener\">des.ufla.br/~danielff</a></p>"
 });
 
@@ -408,6 +408,26 @@ I18N.add('pt', {
 "Error mean square ({0})": "Quadrado médio do erro ({0})",
 "Harmonic mean of the number of replicates (r)": "Média harmônica do número de repetições (r)",
 "Standard error of a mean": "Erro padrão da média",
+"Adjusted means could not be calculated: {0}.": "Não foi possível calcular as médias ajustadas: {0}.",
+"Adjusted means: the data are unbalanced, so the means of {0} are adjusted for {1}. Each one is what the model predicts when every level of the other sources has the same weight.": "Médias ajustadas: os dados não são balanceados, portanto as médias de {0} são ajustadas para {1}. Cada uma é o que o modelo prevê quando todos os níveis das outras FV têm o mesmo peso.",
+"The model has {0} errors. Their variances are estimated together by REML, and the degrees of freedom of each comparison by Satterthwaite’s method.": "O modelo tem {0} erros. As variâncias deles são estimadas em conjunto por REML, e os graus de liberdade de cada comparação pelo método de Satterthwaite.",
+"The variance of {0} came out negative and was set to zero.": "A variância de {0} resultou negativa e foi fixada em zero.",
+"Some combinations of the other sources have no data, so the adjusted means are averages over the combinations that do. This changes the level of all the means, not their differences.": "Algumas combinações das outras FV não têm dados, portanto as médias ajustadas são calculadas sobre as combinações que têm. Isso muda o nível de todas as médias, não as diferenças entre elas.",
+"No adjusted mean can be calculated for {0}: {1}, because some combinations with the other sources have no data. These levels are left out of the comparisons.": "Não é possível calcular a média ajustada de {0}: {1}, porque algumas combinações com as outras FV não têm dados. Esses níveis ficam fora das comparações.",
+"F test of the adjusted means": "Teste F das médias ajustadas",
+"Fewer than two adjusted means can be compared here.": "Há menos de duas médias ajustadas para comparar aqui.",
+"smallest": "menor",
+"largest": "maior",
+"Standard error of a difference": "Erro padrão de uma diferença",
+"Plain average": "Média simples",
+"Adjusted mean": "Média ajustada",
+"Adjusted mean (original scale)": "Média ajustada (escala original)",
+"This test needs one standard error for all the means, so it uses the average one.": "Este teste precisa de um único erro padrão para todas as médias, portanto usa o erro padrão médio.",
+"Each pair is compared with its own standard error.": "Cada par é comparado com o seu próprio erro padrão.",
+"the variances of the errors cannot be estimated from these data": "as variâncias dos erros não podem ser estimadas com estes dados",
+"there are no degrees of freedom for the error": "não há graus de liberdade para o erro",
+"the levels share too few combinations of the other sources, or some combinations have no data": "os níveis têm poucas combinações em comum com as outras FV, ou algumas combinações não têm dados",
+"Average standard error of a difference": "Erro padrão médio de uma diferença",
 "Number of groups": "Número de grupos",
 "Mean (transformed)": "Média (transformada)",
 "Original mean": "Média original",
@@ -1107,7 +1127,7 @@ I18N.add('pt', {
 "These are the residuals of {0}; the other errors are not checked.": "Estes são os resíduos do {0}; os outros erros não são verificados.",
 "Check the assumptions (normal residuals, equal variances, outliers)": "Verificar as pressuposições (resíduos normais, variâncias iguais, valores discrepantes)",
 "{0} of the {1} values of {2} were copied from merged cells when the file was opened, and each counts as a separate observation. If a merged cell holds a single measurement, delete the copies, or the tests may find differences that are not real.": "{0} dos {1} valores de {2} foram copiados de células mescladas ao abrir o arquivo, e cada um conta como uma observação separada. Se uma célula mesclada contém uma única medição, apague as cópias, ou os testes poderão encontrar diferenças que não são reais.",
-"help.models": "<p>Liste as fontes de variação (FV) na ordem em que devem ser ajustadas. As somas de quadrados são sequenciais (tipo I), exatas para experimentos balanceados. O último erro é sempre calculado por diferença (o <em>Fim</em> do Sisvar), portanto você nunca o digita.</p>\n<h4>Como escrever as FV</h4>\n<table><tr><td><code>Trat</code></td><td>efeito principal de uma coluna</td></tr>\n      <tr><td><code>A*B</code></td><td>interação (adicione <code>A</code> e <code>B</code> antes)</td></tr>\n      <tr><td><code>Arvore(Proc)</code>, <code>Arvore(Proc*Especie)</code></td><td>efeito hierárquico (aninhado); apenas um nível de parênteses</td></tr>\n      <tr><td><code>error=Bloco*A</code></td><td>um erro intermediário. Todo efeito listado antes dele (e depois de um erro anterior) é testado por ele.</td></tr>\n      <tr><td><code>[Nome com espaços]</code></td><td>use colchetes em nomes de colunas com espaços ou símbolos</td></tr></table>\n<h4>Delineamentos comuns</h4>\n<table>\n      <tr><td>Inteiramente casualizado (DIC)</td><td><code>Trat</code></td></tr>\n      <tr><td>Blocos casualizados (DBC)</td><td><code>Bloco</code>, <code>Trat</code></td></tr>\n      <tr><td>Quadrado latino</td><td><code>Linha</code>, <code>Coluna</code>, <code>Trat</code></td></tr>\n      <tr><td>Fatorial em blocos</td><td><code>Bloco</code>, <code>A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcela subdividida em blocos</td><td><code>Bloco</code>, <code>A</code>, <code>error=Bloco*A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcela subdividida no DIC</td><td><code>A</code>, <code>error=Rep(A)</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcela subdividida no tempo (blocos)</td><td><code>Bloco</code>, <code>A</code>, <code>error=Bloco*A</code>, <code>Tempo</code>, <code>error=Bloco*Tempo</code>, <code>A*Tempo</code></td></tr>\n      <tr><td>Amostras dentro de parcelas</td><td><code>Bloco</code>, <code>Trat</code>, <code>error=Bloco*Trat</code></td></tr></table>\n<h4>Quando a parcela contém um fatorial</h4>\n<p>Se os fatores A e B estão ambos na parcela, crie uma nova coluna com as combinações A×B (por exemplo, <em>Tratamento</em>) e escreva <code>error=Bloco*Tratamento</code>.</p>\n<h4>Desdobramento de interações e variâncias complexas</h4>\n<p>Numa interação você escolhe o fator a comparar dentro de cada nível dos demais. Com mais de um erro, comparar um fator da parcela dentro de níveis da subparcela exige uma variância complexa VC = [QM(erro a) + b·QM(erro b)] / k, com graus de liberdade pela fórmula de Satterthwaite. Numa parcela subdividida com J blocos e b níveis na subparcela, comparar A dentro de B usa b − 1 para <em>b</em>, b para <em>k</em>, erro a = 1 e erro b = 2. O VarStat preenche esses valores ao adicionar um teste.</p>\n<h4>Testes disponíveis para cada FV</h4>\n<p>Tukey, Student–Newman–Keuls, t de Bonferroni, t (LSD), Scott–Knott, Waller–Duncan (razão k), contrastes (t, F e Scheffé) e regressão nos níveis quantitativos com 24 termos possíveis. Até 7 testes por FV. Delineamentos desbalanceados usam a média harmônica do número de repetições.</p>",
+"help.models": "<p>Liste as fontes de variação (FV) na ordem em que devem ser ajustadas. As somas de quadrados são sequenciais (tipo I), exatas para experimentos balanceados. O último erro é sempre calculado por diferença (o <em>Fim</em> do Sisvar), portanto você nunca o digita.</p>\n<h4>Como escrever as FV</h4>\n<table><tr><td><code>Trat</code></td><td>efeito principal de uma coluna</td></tr>\n      <tr><td><code>A*B</code></td><td>interação (adicione <code>A</code> e <code>B</code> antes)</td></tr>\n      <tr><td><code>Arvore(Proc)</code>, <code>Arvore(Proc*Especie)</code></td><td>efeito hierárquico (aninhado); apenas um nível de parênteses</td></tr>\n      <tr><td><code>error=Bloco*A</code></td><td>um erro intermediário. Todo efeito listado antes dele (e depois de um erro anterior) é testado por ele.</td></tr>\n      <tr><td><code>[Nome com espaços]</code></td><td>use colchetes em nomes de colunas com espaços ou símbolos</td></tr></table>\n<h4>Delineamentos comuns</h4>\n<table>\n      <tr><td>Inteiramente casualizado (DIC)</td><td><code>Trat</code></td></tr>\n      <tr><td>Blocos casualizados (DBC)</td><td><code>Bloco</code>, <code>Trat</code></td></tr>\n      <tr><td>Quadrado latino</td><td><code>Linha</code>, <code>Coluna</code>, <code>Trat</code></td></tr>\n      <tr><td>Fatorial em blocos</td><td><code>Bloco</code>, <code>A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcela subdividida em blocos</td><td><code>Bloco</code>, <code>A</code>, <code>error=Bloco*A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcela subdividida no DIC</td><td><code>A</code>, <code>error=Rep(A)</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcela subdividida no tempo (blocos)</td><td><code>Bloco</code>, <code>A</code>, <code>error=Bloco*A</code>, <code>Tempo</code>, <code>error=Bloco*Tempo</code>, <code>A*Tempo</code></td></tr>\n      <tr><td>Amostras dentro de parcelas</td><td><code>Bloco</code>, <code>Trat</code>, <code>error=Bloco*Trat</code></td></tr></table>\n<h4>Quando a parcela contém um fatorial</h4>\n<p>Se os fatores A e B estão ambos na parcela, crie uma nova coluna com as combinações A×B (por exemplo, <em>Tratamento</em>) e escreva <code>error=Bloco*Tratamento</code>.</p>\n<h4>Desdobramento de interações e variâncias complexas</h4>\n<p>Numa interação você escolhe o fator a comparar dentro de cada nível dos demais. Com mais de um erro, comparar um fator da parcela dentro de níveis da subparcela exige uma variância complexa VC = [QM(erro a) + b·QM(erro b)] / k, com graus de liberdade pela fórmula de Satterthwaite. Numa parcela subdividida com J blocos e b níveis na subparcela, comparar A dentro de B usa b − 1 para <em>b</em>, b para <em>k</em>, erro a = 1 e erro b = 2. O VarStat preenche esses valores ao adicionar um teste.</p>\n<h4>Testes disponíveis para cada FV</h4>\n<p>Tukey, Student–Newman–Keuls, t de Bonferroni, t (LSD), Scott–Knott, Waller–Duncan (razão k), contrastes (t, F e Scheffé) e regressão nos níveis quantitativos com 24 termos possíveis. Até 7 testes por FV. Quando os dados não são balanceados em relação a outra FV, como depois de perder uma parcela, comparam-se médias ajustadas, cada par com o seu próprio erro padrão. Nos demais casos, repetições desiguais usam a média harmônica do número de repetições.</p>",
 "help.about": "<p><b>VarStat</b> é um programa de estatística para experimentos, multiplataforma, que funciona em qualquer navegador moderno no macOS, Windows, Linux e ChromeOS, e também como aplicativo instalado. Todos os cálculos ficam no seu computador.</p>\n<p>Seus menus, linguagem de modelos e métodos seguem o <b>Sisvar</b>, programa do Prof. Daniel Furtado Ferreira (DES/UFLA). O VarStat é uma reimplementação independente, sem vínculo com a UFLA. Se os métodos apoiarem o seu trabalho, as citações recomendadas pelo autor do Sisvar são:</p>\n<ul><li>Ferreira, D. F. (2019). Sisvar: a computer analysis system to fixed effects split plot type designs. <i>Revista Brasileira de Biometria</i>, 37(4), 529–535.</li>\n      <li>Ferreira, D. F. (2014). Sisvar: a guide for its bootstrap procedures in multiple comparisons. <i>Ciência e Agrotecnologia</i>, 38(2), 109–112.</li>\n      <li>Ferreira, D. F. (2011). Sisvar: a computer statistical analysis system. <i>Ciência e Agrotecnologia</i>, 35(6), 1039–1042.</li></ul>\n<p>Sisvar original para Windows e Linux: <a href=\"https://des.ufla.br/~danielff/sisvar_windows11.html\" target=\"_blank\" rel=\"noopener\">des.ufla.br/~danielff</a></p>"
 });
 
@@ -1194,6 +1214,26 @@ I18N.add('es', {
 "Error mean square ({0})": "Cuadrado medio del error ({0})",
 "Harmonic mean of the number of replicates (r)": "Media armónica del número de repeticiones (r)",
 "Standard error of a mean": "Error estándar de una media",
+"Adjusted means could not be calculated: {0}.": "No se pudieron calcular las medias ajustadas: {0}.",
+"Adjusted means: the data are unbalanced, so the means of {0} are adjusted for {1}. Each one is what the model predicts when every level of the other sources has the same weight.": "Medias ajustadas: los datos no están balanceados, así que las medias de {0} se ajustan por {1}. Cada una es lo que predice el modelo cuando todos los niveles de las demás fuentes tienen el mismo peso.",
+"The model has {0} errors. Their variances are estimated together by REML, and the degrees of freedom of each comparison by Satterthwaite’s method.": "El modelo tiene {0} errores. Sus varianzas se estiman en conjunto por REML, y los grados de libertad de cada comparación con el método de Satterthwaite.",
+"The variance of {0} came out negative and was set to zero.": "La varianza de {0} resultó negativa y se fijó en cero.",
+"Some combinations of the other sources have no data, so the adjusted means are averages over the combinations that do. This changes the level of all the means, not their differences.": "Algunas combinaciones de las demás fuentes no tienen datos, así que las medias ajustadas se calculan sobre las combinaciones que sí los tienen. Esto cambia el nivel de todas las medias, no sus diferencias.",
+"No adjusted mean can be calculated for {0}: {1}, because some combinations with the other sources have no data. These levels are left out of the comparisons.": "No se puede calcular la media ajustada de {0}: {1}, porque algunas combinaciones con las demás fuentes no tienen datos. Estos niveles quedan fuera de las comparaciones.",
+"F test of the adjusted means": "Prueba F de las medias ajustadas",
+"Fewer than two adjusted means can be compared here.": "Hay menos de dos medias ajustadas para comparar aquí.",
+"smallest": "menor",
+"largest": "mayor",
+"Standard error of a difference": "Error estándar de una diferencia",
+"Plain average": "Promedio simple",
+"Adjusted mean": "Media ajustada",
+"Adjusted mean (original scale)": "Media ajustada (escala original)",
+"This test needs one standard error for all the means, so it uses the average one.": "Esta prueba necesita un solo error estándar para todas las medias, así que usa el error estándar promedio.",
+"Each pair is compared with its own standard error.": "Cada par se compara con su propio error estándar.",
+"the variances of the errors cannot be estimated from these data": "las varianzas de los errores no se pueden estimar con estos datos",
+"there are no degrees of freedom for the error": "no hay grados de libertad para el error",
+"the levels share too few combinations of the other sources, or some combinations have no data": "los niveles comparten muy pocas combinaciones con las demás fuentes, o algunas combinaciones no tienen datos",
+"Average standard error of a difference": "Error estándar promedio de una diferencia",
 "Number of groups": "Número de grupos",
 "Mean (transformed)": "Media (transformada)",
 "Original mean": "Media original",
@@ -1892,7 +1932,7 @@ I18N.add('es', {
 "These are the residuals of {0}; the other errors are not checked.": "Estos son los residuos de {0}; los otros errores no se verifican.",
 "Check the assumptions (normal residuals, equal variances, outliers)": "Verificar los supuestos (residuos normales, varianzas iguales, valores atípicos)",
 "{0} of the {1} values of {2} were copied from merged cells when the file was opened, and each counts as a separate observation. If a merged cell holds a single measurement, delete the copies, or the tests may find differences that are not real.": "{0} de los {1} valores de {2} se copiaron de celdas combinadas al abrir el archivo, y cada uno cuenta como una observación separada. Si una celda combinada contiene una sola medición, borre las copias, o las pruebas podrían encontrar diferencias que no son reales.",
-"help.models": "<p>Liste las fuentes de variación en el orden en que deben ajustarse. Las sumas de cuadrados son secuenciales (tipo I), exactas para experimentos balanceados. El último error siempre se calcula por diferencia, así que nunca lo escribe.</p>\n<h4>Cómo escribir las fuentes</h4>\n<table><tr><td><code>Trat</code></td><td>efecto principal de una columna</td></tr>\n      <tr><td><code>A*B</code></td><td>interacción (agregue antes <code>A</code> y <code>B</code>)</td></tr>\n      <tr><td><code>Arbol(Proc)</code>, <code>Arbol(Proc*Especie)</code></td><td>efecto anidado (jerárquico); solo un nivel de paréntesis</td></tr>\n      <tr><td><code>error=Bloque*A</code></td><td>un error intermedio. Cada efecto listado antes de él (y después de un error anterior) se prueba con él.</td></tr>\n      <tr><td><code>[Nombre con espacios]</code></td><td>use corchetes en nombres de columnas con espacios o símbolos</td></tr></table>\n<h4>Diseños comunes</h4>\n<table>\n      <tr><td>Completamente al azar (DCA)</td><td><code>Trat</code></td></tr>\n      <tr><td>Bloques completos al azar (DBCA)</td><td><code>Bloque</code>, <code>Trat</code></td></tr>\n      <tr><td>Cuadrado latino</td><td><code>Fila</code>, <code>Columna</code>, <code>Trat</code></td></tr>\n      <tr><td>Factorial en bloques</td><td><code>Bloque</code>, <code>A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcelas divididas en bloques</td><td><code>Bloque</code>, <code>A</code>, <code>error=Bloque*A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcelas divididas en DCA</td><td><code>A</code>, <code>error=Rep(A)</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcelas divididas en el tiempo (bloques)</td><td><code>Bloque</code>, <code>A</code>, <code>error=Bloque*A</code>, <code>Tiempo</code>, <code>error=Bloque*Tiempo</code>, <code>A*Tiempo</code></td></tr>\n      <tr><td>Muestras dentro de parcelas</td><td><code>Bloque</code>, <code>Trat</code>, <code>error=Bloque*Trat</code></td></tr></table>\n<h4>Cuando la parcela grande contiene un factorial</h4>\n<p>Si los factores A y B están ambos en la parcela grande, cree una columna nueva con las combinaciones A×B (por ejemplo, <em>Tratamiento</em>) y escriba <code>error=Bloque*Tratamiento</code>.</p>\n<h4>Desdoblamiento de interacciones y varianzas complejas</h4>\n<p>En una interacción usted elige el factor que se compara dentro de cada nivel de los demás. Con más de un error, comparar un factor de la parcela grande dentro de niveles de la subparcela requiere una varianza compleja VC = [CM(error a) + b·CM(error b)] / k, con grados de libertad por la fórmula de Satterthwaite. En parcelas divididas con J bloques y b niveles en la subparcela, comparar A dentro de B usa b − 1 para <em>b</em>, b para <em>k</em>, error a = 1 y error b = 2. VarStat llena estos valores al agregar una prueba.</p>\n<h4>Pruebas disponibles para cada fuente</h4>\n<p>Tukey, Student–Newman–Keuls, t de Bonferroni, t (DMS), Scott–Knott, Waller–Duncan (razón k), contrastes (t, F y Scheffé) y regresión en niveles cuantitativos con 24 términos posibles. Hasta 7 pruebas por fuente. Los diseños desbalanceados usan la media armónica del número de repeticiones.</p>",
+"help.models": "<p>Liste las fuentes de variación en el orden en que deben ajustarse. Las sumas de cuadrados son secuenciales (tipo I), exactas para experimentos balanceados. El último error siempre se calcula por diferencia, así que nunca lo escribe.</p>\n<h4>Cómo escribir las fuentes</h4>\n<table><tr><td><code>Trat</code></td><td>efecto principal de una columna</td></tr>\n      <tr><td><code>A*B</code></td><td>interacción (agregue antes <code>A</code> y <code>B</code>)</td></tr>\n      <tr><td><code>Arbol(Proc)</code>, <code>Arbol(Proc*Especie)</code></td><td>efecto anidado (jerárquico); solo un nivel de paréntesis</td></tr>\n      <tr><td><code>error=Bloque*A</code></td><td>un error intermedio. Cada efecto listado antes de él (y después de un error anterior) se prueba con él.</td></tr>\n      <tr><td><code>[Nombre con espacios]</code></td><td>use corchetes en nombres de columnas con espacios o símbolos</td></tr></table>\n<h4>Diseños comunes</h4>\n<table>\n      <tr><td>Completamente al azar (DCA)</td><td><code>Trat</code></td></tr>\n      <tr><td>Bloques completos al azar (DBCA)</td><td><code>Bloque</code>, <code>Trat</code></td></tr>\n      <tr><td>Cuadrado latino</td><td><code>Fila</code>, <code>Columna</code>, <code>Trat</code></td></tr>\n      <tr><td>Factorial en bloques</td><td><code>Bloque</code>, <code>A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcelas divididas en bloques</td><td><code>Bloque</code>, <code>A</code>, <code>error=Bloque*A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcelas divididas en DCA</td><td><code>A</code>, <code>error=Rep(A)</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcelas divididas en el tiempo (bloques)</td><td><code>Bloque</code>, <code>A</code>, <code>error=Bloque*A</code>, <code>Tiempo</code>, <code>error=Bloque*Tiempo</code>, <code>A*Tiempo</code></td></tr>\n      <tr><td>Muestras dentro de parcelas</td><td><code>Bloque</code>, <code>Trat</code>, <code>error=Bloque*Trat</code></td></tr></table>\n<h4>Cuando la parcela grande contiene un factorial</h4>\n<p>Si los factores A y B están ambos en la parcela grande, cree una columna nueva con las combinaciones A×B (por ejemplo, <em>Tratamiento</em>) y escriba <code>error=Bloque*Tratamiento</code>.</p>\n<h4>Desdoblamiento de interacciones y varianzas complejas</h4>\n<p>En una interacción usted elige el factor que se compara dentro de cada nivel de los demás. Con más de un error, comparar un factor de la parcela grande dentro de niveles de la subparcela requiere una varianza compleja VC = [CM(error a) + b·CM(error b)] / k, con grados de libertad por la fórmula de Satterthwaite. En parcelas divididas con J bloques y b niveles en la subparcela, comparar A dentro de B usa b − 1 para <em>b</em>, b para <em>k</em>, error a = 1 y error b = 2. VarStat llena estos valores al agregar una prueba.</p>\n<h4>Pruebas disponibles para cada fuente</h4>\n<p>Tukey, Student–Newman–Keuls, t de Bonferroni, t (DMS), Scott–Knott, Waller–Duncan (razón k), contrastes (t, F y Scheffé) y regresión en niveles cuantitativos con 24 términos posibles. Hasta 7 pruebas por fuente. Cuando los datos no están balanceados respecto a otra fuente, como al perder una parcela, se comparan medias ajustadas, cada par con su propio error estándar. En los demás casos, las repeticiones desiguales usan la media armónica del número de repeticiones.</p>",
 "help.about": "<p><b>VarStat</b> es un programa de estadística para experimentos, multiplataforma: funciona en cualquier navegador moderno en macOS, Windows, Linux y ChromeOS, y también como aplicación instalada. Todos los cálculos se quedan en su computadora.</p>\n<p>Sus menús, lenguaje de modelos y métodos siguen a <b>Sisvar</b>, el programa del Prof. Daniel Furtado Ferreira (DES/UFLA, Brasil). VarStat es una reimplementación independiente, sin vínculo con la UFLA. Si los métodos apoyan su trabajo, las citas que recomienda el autor de Sisvar son:</p>\n<ul><li>Ferreira, D. F. (2019). Sisvar: a computer analysis system to fixed effects split plot type designs. <i>Revista Brasileira de Biometria</i>, 37(4), 529–535.</li>\n      <li>Ferreira, D. F. (2014). Sisvar: a guide for its bootstrap procedures in multiple comparisons. <i>Ciência e Agrotecnologia</i>, 38(2), 109–112.</li>\n      <li>Ferreira, D. F. (2011). Sisvar: a computer statistical analysis system. <i>Ciência e Agrotecnologia</i>, 35(6), 1039–1042.</li></ul>\n<p>Sisvar original para Windows y Linux: <a href=\"https://des.ufla.br/~danielff/sisvar_windows11.html\" target=\"_blank\" rel=\"noopener\">des.ufla.br/~danielff</a></p>"
 });
 
@@ -1979,6 +2019,26 @@ I18N.add('tl', {
 "Error mean square ({0})": "Error mean square ({0})",
 "Harmonic mean of the number of replicates (r)": "Harmonic mean ng bilang ng replicate (r)",
 "Standard error of a mean": "Standard error ng isang mean",
+"Adjusted means could not be calculated: {0}.": "Hindi makalkula ang mga adjusted mean: {0}.",
+"Adjusted means: the data are unbalanced, so the means of {0} are adjusted for {1}. Each one is what the model predicts when every level of the other sources has the same weight.": "Mga adjusted mean: hindi balanse ang datos, kaya naka-adjust ang mga mean ng {0} para sa {1}. Ang bawat isa ay ang hula ng modelo kapag pare-pareho ang bigat ng lahat ng antas ng ibang pinagmulan.",
+"The model has {0} errors. Their variances are estimated together by REML, and the degrees of freedom of each comparison by Satterthwaite’s method.": "May {0} error ang modelo. Sabay na tinatantiya ang mga varyans nila sa REML, at ang degrees of freedom ng bawat paghahambing sa pamamaraan ni Satterthwaite.",
+"The variance of {0} came out negative and was set to zero.": "Negatibo ang lumabas na varyans ng {0} kaya ginawa itong sero.",
+"Some combinations of the other sources have no data, so the adjusted means are averages over the combinations that do. This changes the level of all the means, not their differences.": "May mga kombinasyon ng ibang pinagmulan na walang datos, kaya ang mga adjusted mean ay average ng mga kombinasyong mayroon. Nababago nito ang antas ng lahat ng mean, hindi ang mga pagkakaiba nila.",
+"No adjusted mean can be calculated for {0}: {1}, because some combinations with the other sources have no data. These levels are left out of the comparisons.": "Hindi makalkula ang adjusted mean ng {0}: {1}, dahil walang datos ang ilang kombinasyon nito sa ibang pinagmulan. Hindi isinama ang mga antas na ito sa mga paghahambing.",
+"F test of the adjusted means": "F test ng mga adjusted mean",
+"Fewer than two adjusted means can be compared here.": "Kulang sa dalawa ang adjusted mean na maihahambing dito.",
+"smallest": "pinakamaliit",
+"largest": "pinakamalaki",
+"Standard error of a difference": "Standard error ng isang pagkakaiba",
+"Plain average": "Simpleng average",
+"Adjusted mean": "Adjusted mean",
+"Adjusted mean (original scale)": "Adjusted mean (orihinal na sukat)",
+"This test needs one standard error for all the means, so it uses the average one.": "Kailangan ng test na ito ng iisang standard error para sa lahat ng mean, kaya ang average na standard error ang ginamit.",
+"Each pair is compared with its own standard error.": "Inihahambing ang bawat pares gamit ang sarili nitong standard error.",
+"the variances of the errors cannot be estimated from these data": "hindi matantiya ang mga varyans ng mga error mula sa datos na ito",
+"there are no degrees of freedom for the error": "walang degrees of freedom para sa error",
+"the levels share too few combinations of the other sources, or some combinations have no data": "kakaunti ang kombinasyong pareho ng mga antas sa ibang pinagmulan, o walang datos ang ilang kombinasyon",
+"Average standard error of a difference": "Average na standard error ng isang pagkakaiba",
 "Number of groups": "Bilang ng grupo",
 "Mean (transformed)": "Mean (na-transform)",
 "Original mean": "Orihinal na mean",
@@ -2677,7 +2737,7 @@ I18N.add('tl', {
 "These are the residuals of {0}; the other errors are not checked.": "Ito ang mga residual ng {0}; hindi sinusuri ang ibang error.",
 "Check the assumptions (normal residuals, equal variances, outliers)": "Suriin ang mga palagay (normal na residual, magkapantay na varyans, mga outlier)",
 "{0} of the {1} values of {2} were copied from merged cells when the file was opened, and each counts as a separate observation. If a merged cell holds a single measurement, delete the copies, or the tests may find differences that are not real.": "{0} sa {1} halaga ng {2} ay kinopya mula sa mga pinagsamang cell noong binuksan ang file, at binibilang ang bawat isa bilang hiwalay na obserbasyon. Kung iisang sukat lang ang laman ng pinagsamang cell, burahin ang mga kopya, kung hindi ay maaaring makakita ang mga test ng mga pagkakaibang hindi totoo.",
-"help.models": "<p>Ilista ang mga pinagmulan ng baryasyon ayon sa pagkakasunod kung paano sila iaakma. Sunud-sunod (type I) ang sum of squares, na eksakto para sa balanced na eksperimento. Laging kinakalkula sa pamamagitan ng pagkakaiba ang huling error, kaya hindi mo na ito ita-type.</p>\n<h4>Pagsulat ng mga pinagmulan</h4>\n<table><tr><td><code>Trt</code></td><td>pangunahing epekto ng isang column</td></tr>\n      <tr><td><code>A*B</code></td><td>interaksyon (idagdag muna ang <code>A</code> at <code>B</code>)</td></tr>\n      <tr><td><code>Puno(Prov)</code>, <code>Puno(Prov*Species)</code></td><td>nested (hierarchical) na epekto; isang antas lang ng panaklong</td></tr>\n      <tr><td><code>error=Block*A</code></td><td>isang intermediate na error. Sinusubok gamit ito ang bawat epektong nakalista bago nito (at pagkatapos ng naunang error).</td></tr>\n      <tr><td><code>[Pangalan na may espasyo]</code></td><td>lagyan ng square bracket ang pangalan ng column na may espasyo o simbolo</td></tr></table>\n<h4>Karaniwang disenyo</h4>\n<table>\n      <tr><td>Completely randomized (CRD)</td><td><code>Trt</code></td></tr>\n      <tr><td>Randomized complete blocks (RCBD)</td><td><code>Block</code>, <code>Trt</code></td></tr>\n      <tr><td>Latin square</td><td><code>Row</code>, <code>Column</code>, <code>Trt</code></td></tr>\n      <tr><td>Factorial sa mga block</td><td><code>Block</code>, <code>A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot sa mga block</td><td><code>Block</code>, <code>A</code>, <code>error=Block*A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot, completely randomized</td><td><code>A</code>, <code>error=Rep(A)</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot sa paglipas ng panahon (mga block)</td><td><code>Block</code>, <code>A</code>, <code>error=Block*A</code>, <code>Panahon</code>, <code>error=Block*Panahon</code>, <code>A*Panahon</code></td></tr>\n      <tr><td>Mga sample sa loob ng plot</td><td><code>Block</code>, <code>Trt</code>, <code>error=Block*Trt</code></td></tr></table>\n<h4>Kapag factorial ang laman ng main plot</h4>\n<p>Kung parehong nasa main plot ang factor A at B, gumawa ng bagong column ng mga kombinasyong A×B (hal. <em>Treatment</em>) at isulat ang <code>error=Block*Treatment</code>.</p>\n<h4>Paghihimay ng interaksyon at complex variance</h4>\n<p>Sa isang interaksyon, pipiliin mo ang factor na ihahambing sa bawat antas ng iba pa. Kapag higit sa isa ang error, ang paghahambing ng main-plot factor sa mga antas ng subplot ay nangangailangan ng complex variance VC = [MS(error a) + b·MS(error b)] / k, na ang degrees of freedom ay mula sa formula ni Satterthwaite. Sa split plot na may J block at b antas sa subplot, ang paghahambing ng A sa loob ng B ay gumagamit ng b − 1 para sa <em>b</em>, b para sa <em>k</em>, error a = 1 at error b = 2. Ang VarStat ang naglalagay ng mga value na ito kapag nagdagdag ka ng test.</p>\n<h4>Mga pagsubok para sa bawat pinagmulan</h4>\n<p>Tukey, Student–Newman–Keuls, Bonferroni t, t (LSD), Scott–Knott, Waller–Duncan (k-ratio), mga contrast (t, F at Scheffé) at regression sa mga quantitative na antas na may 24 na posibleng term. Hanggang 7 pagsubok bawat pinagmulan. Ginagamit ng unbalanced na disenyo ang harmonic mean ng bilang ng replicate.</p>",
+"help.models": "<p>Ilista ang mga pinagmulan ng baryasyon ayon sa pagkakasunod kung paano sila iaakma. Sunud-sunod (type I) ang sum of squares, na eksakto para sa balanced na eksperimento. Laging kinakalkula sa pamamagitan ng pagkakaiba ang huling error, kaya hindi mo na ito ita-type.</p>\n<h4>Pagsulat ng mga pinagmulan</h4>\n<table><tr><td><code>Trt</code></td><td>pangunahing epekto ng isang column</td></tr>\n      <tr><td><code>A*B</code></td><td>interaksyon (idagdag muna ang <code>A</code> at <code>B</code>)</td></tr>\n      <tr><td><code>Puno(Prov)</code>, <code>Puno(Prov*Species)</code></td><td>nested (hierarchical) na epekto; isang antas lang ng panaklong</td></tr>\n      <tr><td><code>error=Block*A</code></td><td>isang intermediate na error. Sinusubok gamit ito ang bawat epektong nakalista bago nito (at pagkatapos ng naunang error).</td></tr>\n      <tr><td><code>[Pangalan na may espasyo]</code></td><td>lagyan ng square bracket ang pangalan ng column na may espasyo o simbolo</td></tr></table>\n<h4>Karaniwang disenyo</h4>\n<table>\n      <tr><td>Completely randomized (CRD)</td><td><code>Trt</code></td></tr>\n      <tr><td>Randomized complete blocks (RCBD)</td><td><code>Block</code>, <code>Trt</code></td></tr>\n      <tr><td>Latin square</td><td><code>Row</code>, <code>Column</code>, <code>Trt</code></td></tr>\n      <tr><td>Factorial sa mga block</td><td><code>Block</code>, <code>A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot sa mga block</td><td><code>Block</code>, <code>A</code>, <code>error=Block*A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot, completely randomized</td><td><code>A</code>, <code>error=Rep(A)</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot sa paglipas ng panahon (mga block)</td><td><code>Block</code>, <code>A</code>, <code>error=Block*A</code>, <code>Panahon</code>, <code>error=Block*Panahon</code>, <code>A*Panahon</code></td></tr>\n      <tr><td>Mga sample sa loob ng plot</td><td><code>Block</code>, <code>Trt</code>, <code>error=Block*Trt</code></td></tr></table>\n<h4>Kapag factorial ang laman ng main plot</h4>\n<p>Kung parehong nasa main plot ang factor A at B, gumawa ng bagong column ng mga kombinasyong A×B (hal. <em>Treatment</em>) at isulat ang <code>error=Block*Treatment</code>.</p>\n<h4>Paghihimay ng interaksyon at complex variance</h4>\n<p>Sa isang interaksyon, pipiliin mo ang factor na ihahambing sa bawat antas ng iba pa. Kapag higit sa isa ang error, ang paghahambing ng main-plot factor sa mga antas ng subplot ay nangangailangan ng complex variance VC = [MS(error a) + b·MS(error b)] / k, na ang degrees of freedom ay mula sa formula ni Satterthwaite. Sa split plot na may J block at b antas sa subplot, ang paghahambing ng A sa loob ng B ay gumagamit ng b − 1 para sa <em>b</em>, b para sa <em>k</em>, error a = 1 at error b = 2. Ang VarStat ang naglalagay ng mga value na ito kapag nagdagdag ka ng test.</p>\n<h4>Mga pagsubok para sa bawat pinagmulan</h4>\n<p>Tukey, Student–Newman–Keuls, Bonferroni t, t (LSD), Scott–Knott, Waller–Duncan (k-ratio), mga contrast (t, F at Scheffé) at regression sa mga quantitative na antas na may 24 na posibleng term. Hanggang 7 pagsubok bawat pinagmulan. Kapag hindi balanse ang datos kaugnay ng ibang pinagmulan, gaya ng kapag may nawalang plot, mga adjusted mean ang inihahambing, bawat pares gamit ang sarili nitong standard error. Kung hindi, harmonic mean ng bilang ng replicate ang gamit kapag hindi pantay ang mga ito.</p>",
 "help.about": "<p>Ang <b>VarStat</b> ay programa sa estadistika para sa mga eksperimento na gumagana sa anumang modernong browser sa macOS, Windows, Linux at ChromeOS, at bilang naka-install na app. Nananatili sa iyong computer ang lahat ng kalkulasyon.</p>\n<p>Sinusundan ng mga menu, wika ng modelo at pamamaraan nito ang <b>Sisvar</b>, ang programa ni Prof. Daniel Furtado Ferreira (DES/UFLA, Brazil). Ang VarStat ay hiwalay na muling pagpapatupad at hindi kaanib ng UFLA. Kung nakatulong ang mga pamamaraan sa iyong gawain, ito ang mga sangguniang inirerekomenda ng may-akda ng Sisvar:</p>\n<ul><li>Ferreira, D. F. (2019). Sisvar: a computer analysis system to fixed effects split plot type designs. <i>Revista Brasileira de Biometria</i>, 37(4), 529–535.</li>\n      <li>Ferreira, D. F. (2014). Sisvar: a guide for its bootstrap procedures in multiple comparisons. <i>Ciência e Agrotecnologia</i>, 38(2), 109–112.</li>\n      <li>Ferreira, D. F. (2011). Sisvar: a computer statistical analysis system. <i>Ciência e Agrotecnologia</i>, 35(6), 1039–1042.</li></ul>\n<p>Orihinal na Sisvar para sa Windows at Linux: <a href=\"https://des.ufla.br/~danielff/sisvar_windows11.html\" target=\"_blank\" rel=\"noopener\">des.ufla.br/~danielff</a></p>"
 });
 
@@ -3677,6 +3737,427 @@ I18N.add('tl', {
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 ;
+/* VarStat — adjusted means (estimated marginal means) for unbalanced data. The method is described in docs/adjusted-means.md.
+   A mean is the model's prediction averaged over the other sources, with the same weight for each of their levels.
+   One error: least squares, with the residual mean square and its DF.
+   Several errors: every error=TERM is a random effect. Variances by REML, means by generalized least squares, DF by Satterthwaite's
+   method for each comparison. Variances may be negative, so on balanced data all of this gives the mean squares of the ANOVA table. */
+(function (root) {
+  'use strict';
+  const D = root.Dist || require('./dist.js');
+  const L = root.LinAlg || require('./linalg.js');
+  const T = (s, ...a) => (root.I18N ? root.I18N.t(s, ...a) : s.replace(/\{(\d+)\}/g, (m, i) => a[i]));
+  const SEP = '\u0001';
+  const dot = L.dot;
+
+  // ---------------- small matrix helpers ----------------
+  // Cholesky factor of a symmetric matrix, or null when it is not positive definite
+  function cholesky(A) {
+    const n = A.length, G = L.zeros(n, n);
+    for (let j = 0; j < n; j++) for (let i = j; i < n; i++) {
+      let s = A[i][j]; const Gi = G[i], Gj = G[j];
+      for (let k = 0; k < j; k++) s -= Gi[k] * Gj[k];
+      if (i === j) { if (!(s > 1e-14 * Math.abs(A[j][j]))) return null; Gi[j] = Math.sqrt(s); } else Gi[j] = s / Gj[j];
+    }
+    return G;
+  }
+  const forward = (G, b) => { const x = Float64Array.from(b); for (let i = 0; i < x.length; i++) { let s = x[i]; const Gi = G[i]; for (let k = 0; k < i; k++) s -= Gi[k] * x[k]; x[i] = s / Gi[i]; } return x; };
+  const backward = (G, b) => { const x = Float64Array.from(b); for (let i = x.length - 1; i >= 0; i--) { let s = x[i]; for (let k = i + 1; k < x.length; k++) s -= G[k][i] * x[k]; x[i] = s / G[i][i]; } return x; };
+  const cholSolve = (G, b) => backward(G, forward(G, b));
+  const quad = (a, M, b) => { let s = 0; for (let i = 0; i < a.length; i++) if (a[i] !== 0) s += a[i] * dot(M[i], b); return s; };
+  // Eigenvalues and eigenvectors (rows of V) of a symmetric matrix, by Jacobi rotations
+  function eigenSym(A0) {
+    const n = A0.length, A = A0.map((r) => Float64Array.from(r)), V = L.zeros(n, n);
+    for (let i = 0; i < n; i++) V[i][i] = 1;
+    for (let sweep = 0; sweep < 60; sweep++) {
+      let off = 0, diag = 0;
+      for (let i = 0; i < n; i++) { diag += A[i][i] ** 2; for (let j = i + 1; j < n; j++) off += A[i][j] ** 2; }
+      if (off <= 1e-30 * diag || off === 0) break;
+      for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) {
+        if (A[p][q] === 0) continue;
+        const th = (A[q][q] - A[p][p]) / (2 * A[p][q]), t = (th >= 0 ? 1 : -1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+        for (let k = 0; k < n; k++) { const x = A[k][p], y = A[k][q]; A[k][p] = c * x - s * y; A[k][q] = s * x + c * y; }
+        for (let k = 0; k < n; k++) { const x = A[p][k], y = A[q][k]; A[p][k] = c * x - s * y; A[q][k] = s * x + c * y; }
+        for (let k = 0; k < n; k++) { const x = V[p][k], y = V[q][k]; V[p][k] = c * x - s * y; V[q][k] = s * x + c * y; }
+      }
+    }
+    return { values: A.map((r, i) => r[i]), vectors: V };
+  }
+
+  // ---------------- the fitted model ----------------
+  // Orthonormal basis that keeps the coordinates of every column added to it
+  class Basis {
+    constructor(n) { this.n = n; this.Q = []; }
+    add(col) {
+      const v = Float64Array.from(col), n0 = Math.sqrt(dot(v, v)), r = new Float64Array(this.Q.length + 1);
+      for (let pass = 0; pass < 2; pass++) this.Q.forEach((q, k) => { const d = dot(q, v); r[k] += d; if (d !== 0) for (let i = 0; i < v.length; i++) v[i] -= d * q[i]; });
+      const nv = Math.sqrt(dot(v, v)), active = nv > L.SEQ_TOL * n0; // the rank rule of the sums of squares
+      if (active) { for (let i = 0; i < v.length; i++) v[i] /= nv; r[this.Q.length] = nv; this.Q.push(v); }
+      return { r, active };
+    }
+    coords(y) { return Float64Array.from(this.Q, (q) => dot(q, y)); }
+  }
+
+  const cache = new WeakMap();
+  function modelOf(fit) { let m = cache.get(fit); if (!m) { m = buildModel(fit); cache.set(fit, m); } return m; }
+
+  function buildModel(fit) {
+    const n = fit.n, val = (f, i) => String(fit.F[f][fit.idx[i]]);
+    const effects = fit.terms.filter((t) => t.type === 'effect'), errors = fit.terms.filter((t) => t.type === 'error');
+    const columnsOf = (t) => {
+      const map = new Map();
+      for (let i = 0; i < n; i++) { const k = t.all.map((f) => val(f, i)).join(SEP); let c = map.get(k); if (!c) map.set(k, c = new Float64Array(n)); c[i] = 1; }
+      return map;
+    };
+    const B = new Basis(n), cols = [];
+    const put = (c) => { const j = cols.length; cols.push(B.add(c)); return j; };
+    put(new Float64Array(n).fill(1));
+    const terms = effects.map((t) => { const at = new Map(); for (const [k, c] of columnsOf(t)) at.set(k, put(c)); return { all: t.all, at }; });
+    const rankX = B.Q.length;
+    const m = { n, val, effects, terms, cols, rankX, parents: nesting(fit, effects, val), dfE: fit.residual.df, mse: fit.residual.ms };
+    if (errors.length) {
+      const Z = errors.map((t) => { const from = B.Q.length, r = [...columnsOf(t).values()].map((c) => B.add(c).r); return { r, from, to: B.Q.length }; });
+      const dim = B.Q.length;
+      m.G = Z.map(({ r }) => { const G = L.zeros(dim, dim); for (const c of r) for (let i = 0; i < c.length; i++) if (c[i] !== 0) for (let j = 0; j < c.length; j++) G[i][j] += c[i] * c[j]; return G; });
+      m.blocks = Z;
+    }
+    const centred = (y, mean) => B.coords(Float64Array.from(y, (v) => v - mean));
+    m.z = centred(fit.y, fit.ybar); m.zOrig = centred(fit.yOrig, fit.ybarOrig);
+    if (errors.length) {
+      if (!(m.dfE > 0) || !(fit.residual.ss > 0) || m.blocks.some((b) => b.to === b.from)) m.failed = true;
+      else if (!estimateVariances(m, fit)) {
+        // Units of unequal size can make a negative variance impossible: hold such a variance at zero, as R's lmer does
+        const negative = m.v ? Array.from(m.v.subarray(0, -1), (v) => v < 0) : [];
+        m.atZero = errors.flatMap((t, k) => (negative[k] ? [t.label] : []));
+        for (const x of ['G', 'blocks']) m[x] = m[x].filter((_, k) => !negative[k]);
+        m.failed = !m.atZero.length || !estimateVariances(m, fit);
+      }
+    }
+    return m;
+  }
+
+  /* Factors that hold each factor: those written in parentheses, as in Block(Rep), and those the data show, when every level of
+     a factor occurs in a single level of another. */
+  function nesting(fit, effects, val) {
+    const facs = [...new Set(effects.flatMap((t) => t.all))], parents = new Map(), nLev = new Map(facs.map((f) => { const s = new Set(); for (let i = 0; i < fit.n; i++) s.add(val(f, i)); return [f, s.size]; }));
+    for (const f of facs) {
+      const own = effects.filter((t) => t.factors.includes(f)).map((t) => t.within);
+      const p = new Set(own.length ? own[0].filter((g) => own.every((w) => w.includes(g))) : []);
+      for (const g of facs) {
+        if (g === f || nLev.get(g) < 2 || nLev.get(g) > nLev.get(f) || (nLev.get(g) === nLev.get(f) && facs.indexOf(g) > facs.indexOf(f))) continue;
+        const map = new Map(); let one = true;
+        for (let i = 0; one && i < fit.n; i++) { const k = val(f, i), v = val(g, i); if (!map.has(k)) map.set(k, v); else one = map.get(k) === v; }
+        if (one) p.add(g);
+      }
+      parents.set(f, p);
+    }
+    return parents;
+  }
+  function ancestors(parents, names) {
+    const out = new Set(), todo = [...names];
+    while (todo.length) for (const g of parents.get(todo.pop()) || []) if (!out.has(g) && !names.includes(g)) { out.add(g); todo.push(g); }
+    return out;
+  }
+
+  /* Weights of the model columns in the mean of one combination of levels of `names`; null when it needs a cell with no data.
+     onlyObserved averages the sources that do not involve `names` over the combinations present in the data. That moves all the
+     means by the same amount, and allows them when, say, a year is missing at one location. */
+  function weightsFor(m, names, levels, onlyObserved) {
+    const target = new Map(names.map((f, j) => [f, String(levels[j])]));
+    const rows = []; for (let i = 0; i < m.n; i++) if (names.every((f) => m.val(f, i) === target.get(f))) rows.push(i);
+    const fixed = new Map(target); // what holds a compared level is known: the rep of a block, the type of an entry
+    for (const g of ancestors(m.parents, names)) if (rows.length && rows.every((i) => m.val(g, i) === m.val(g, rows[0]))) fixed.set(g, m.val(g, rows[0]));
+    const w = new Float64Array(m.cols.length); w[0] = 1;
+    const free = (t) => [...new Set([...t.all, ...ancestors(m.parents, t.all)])].filter((f) => !fixed.has(f));
+    let common = null;
+    for (const t of m.terms) {
+      if (onlyObserved && !t.all.some((f) => fixed.has(f))) {
+        if (!common) {
+          const nuis = [...new Set(m.terms.filter((x) => !x.all.some((f) => fixed.has(f))).flatMap((x) => x.all))], seen = new Map();
+          for (let i = 0; i < m.n; i++) { const k = nuis.map((f) => m.val(f, i)).join(SEP); if (!seen.has(k)) seen.set(k, i); }
+          common = [...seen.values()];
+        }
+        for (const i of common) w[t.at.get(t.all.map((f) => m.val(f, i)).join(SEP))] += 1 / common.length;
+        continue;
+      }
+      // spread the weight over the free factors, holders first
+      const order = [], left = free(t);
+      while (left.length) { const i = left.findIndex((f) => ![...m.parents.get(f)].some((g) => left.includes(g))); order.push(...left.splice(i < 0 ? 0 : i, 1)); }
+      let combos = [{ at: fixed, w: 1 }];
+      for (const f of order) {
+        const held = [...m.parents.get(f)], next = [], memo = new Map();
+        for (const c of combos) {
+          const by = held.filter((g) => c.at.has(g)), k = by.map((g) => c.at.get(g)).join(SEP);
+          let lev = memo.get(k);
+          if (!lev) { lev = new Set(); for (let i = 0; i < m.n; i++) if (by.every((g) => m.val(g, i) === c.at.get(g))) lev.add(m.val(f, i)); memo.set(k, lev); }
+          for (const v of lev) next.push({ at: new Map(c.at).set(f, v), w: c.w / lev.size });
+        }
+        combos = next;
+      }
+      for (const c of combos) { const j = t.at.get(t.all.map((f) => c.at.get(f)).join(SEP)); if (j === undefined) return null; w[j] += c.w; }
+    }
+    return w;
+  }
+  // Coordinates c of an estimable function (c'·Q'X = weights), or null when the data cannot estimate it
+  function estimable(m, w) {
+    if (!w) return null;
+    const c = new Float64Array(m.rankX); let k = 0;
+    const at = (col) => { let s = 0; for (let i = 0; i < Math.min(col.r.length, k); i++) s += c[i] * col.r[i]; return s; };
+    for (let j = 0; j < m.cols.length; j++) {
+      const col = m.cols[j], s = at(col);
+      if (col.active) { c[k] = (w[j] - s) / col.r[k]; k++; } else if (Math.abs(w[j] - s) > 1e-7) return null;
+    }
+    return c;
+  }
+
+  // ---------------- several errors: variances by REML ----------------
+  // Sets m.v (one variance per error term, then the residual one). False when they do not give every comparison a variance.
+  function estimateVariances(m, fit) {
+    const a = m.rankX, dim = m.z.length, q = dim - a, K = m.G.length, dfE = m.dfE, ssE = fit.residual.ss;
+    const z2 = m.z.subarray(a), G2 = m.G.map((G) => G.slice(a).map((r) => r.subarray(a)));
+    // Starting values: mean squares of each error after all the effects, and their expectations
+    let v = new Float64Array(K + 1); v[K] = ssE / dfE;
+    for (let k = K - 1; k >= 0; k--) {
+      const lo = m.blocks[k].from - a, hi = m.blocks[k].to - a; let ss = 0; const tr = new Float64Array(K);
+      for (let i = lo; i < hi; i++) { ss += z2[i] ** 2; for (let l = 0; l < K; l++) tr[l] += G2[l][i][i]; }
+      let e = ss - (hi - lo) * v[K]; for (let l = k + 1; l < K; l++) e -= tr[l] * v[l];
+      v[k] = e / tr[k];
+    }
+    const evaluate = (v, full) => {
+      if (!(v[K] > 0)) return null;
+      const S = L.zeros(q, q);
+      for (let i = 0; i < q; i++) { for (let k = 0; k < K; k++) for (let j = 0; j < q; j++) S[i][j] += v[k] * G2[k][i][j]; S[i][i] += v[K]; }
+      const C = cholesky(S); if (!C) return null;
+      const u = cholSolve(C, z2); let ld = 0; for (let i = 0; i < q; i++) ld += 2 * Math.log(C[i][i]);
+      const out = { C, ll: -0.5 * (ld + dot(z2, u) + dfE * Math.log(v[K]) + ssE / v[K]) };
+      if (!full) return out;
+      // S⁻¹·dS/dv for each variance, then gradient, expected and observed information
+      const id = L.zeros(q, q); for (let i = 0; i < q; i++) id[i][i] = 1;
+      const M = [...G2, id].map((G) => L.transpose(L.transpose(G).map((c) => cholSolve(C, c)))), Gu = [...G2.map((G) => L.matVec(G, u)), u], SGu = Gu.map((x) => cholSolve(C, Float64Array.from(x)));
+      out.grad = new Float64Array(K + 1); out.exp = L.zeros(K + 1, K + 1); out.obs = L.zeros(K + 1, K + 1);
+      for (let k = 0; k <= K; k++) {
+        let tr = 0; for (let i = 0; i < q; i++) tr += M[k][i][i];
+        out.grad[k] = -0.5 * (tr - dot(u, Gu[k]));
+        for (let l = 0; l <= K; l++) { let t = 0; for (let i = 0; i < q; i++) for (let j = 0; j < q; j++) t += M[k][i][j] * M[l][j][i]; out.exp[k][l] = t / 2; out.obs[k][l] = dot(Gu[k], SGu[l]) - t / 2; }
+      }
+      out.grad[K] -= 0.5 * (dfE / v[K] - ssE / v[K] ** 2);
+      out.exp[K][K] += dfE / (2 * v[K] ** 2); out.obs[K][K] += ssE / v[K] ** 3 - dfE / (2 * v[K] ** 2);
+      return out;
+    };
+    let cur = evaluate(v, true);
+    if (!cur) { for (let k = 0; k < K; k++) v[k] = Math.max(0, v[k]); cur = evaluate(v, true); }
+    let done = false;
+    for (let it = 0; cur && it < 200 && !done; it++) {
+      const C = cholesky(cur.obs) || cholesky(cur.exp); if (!C) break;
+      const step = cholSolve(C, cur.grad), decrement = dot(step, cur.grad);
+      if (decrement < 1e-18) { done = true; break; }
+      let h = 1, nxt = null;
+      for (; h > 1e-12; h /= 2) { const w = v.map((x, i) => x + h * step[i]), e = evaluate(w); if (e && e.ll >= cur.ll - 1e-12 * Math.abs(cur.ll)) { nxt = w; break; } }
+      if (!nxt) { done = decrement < 1e-8; break; }
+      v = nxt; cur = evaluate(v, true);
+    }
+    if (!done || !cur) { m.v = null; return false; }
+    const info = cholesky(cur.obs) || cholesky(cur.exp);
+    m.v = v; m.C22 = cur.C;
+    m.vcov = L.zeros(K + 1, K + 1); for (let k = 0; k <= K; k++) { const e = new Float64Array(K + 1); e[k] = 1; cholSolve(info, e).forEach((x, l) => { m.vcov[l][k] = x; }); }
+    const all = L.zeros(dim, dim); for (let i = 0; i < dim; i++) { for (let k = 0; k < K; k++) for (let j = 0; j < dim; j++) all[i][j] += v[k] * m.G[k][i][j]; all[i][i] += v[K]; }
+    return cholesky(all) !== null;
+  }
+
+  // ---------------- adjusted means ----------------
+  /* Adjusted means of the combinations of `names` found in `cells` (from cellStats). Returns { cells, reason }: every cell gets
+     adj, se and adjOrig (NaN when not estimable); reason says why nothing could be calculated. */
+  function adjustedMeans(fit, names, cells) {
+    const m = modelOf(fit);
+    if (m.failed) return { reason: T('the variances of the errors cannot be estimated from these data') };
+    if (!(m.dfE > 0)) return { reason: T('there are no degrees of freedom for the error') };
+    const found = (x) => x.filter(Boolean).length;
+    let c = cells.map((x) => estimable(m, weightsFor(m, names, x.levels, false))), onlyObserved = false;
+    if (found(c) < cells.length) { const alt = cells.map((x) => estimable(m, weightsFor(m, names, x.levels, true))); if (found(alt) > found(c)) { c = alt; onlyObserved = true; } }
+    if (found(c) < 2) return { reason: T('the levels share too few combinations of the other sources, or some combinations have no data') };
+    const several = !!m.v, K = several ? m.G.length : 0, a = m.rankX, dim = m.z.length;
+    // a mean is ybar + A[i]·z, with variance A[i]'·S·A[i]
+    const A = c.map((ci) => {
+      if (!ci) return null;
+      const out = new Float64Array(dim); out.set(ci);
+      if (several) { const s = new Float64Array(dim - a); for (let k = 0; k < K; k++) for (let i = 0; i < a; i++) if (ci[i] !== 0) for (let j = 0; j < s.length; j++) s[j] += m.v[k] * ci[i] * m.G[k][i][a + j]; cholSolve(m.C22, s).forEach((x, j) => { out[a + j] = -x; }); }
+      return out;
+    });
+    const k = cells.length, parts = [...(m.G || []), null].map((G) => { const GA = A.map((x) => x && (G ? L.matVec(G, x) : x)); return A.map((x) => Float64Array.from(GA, (y) => (x && y ? dot(x, y) : NaN))); });
+    const v = several ? m.v : [m.mse], V = L.zeros(k, k);
+    for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) for (let l = 0; l <= K; l++) V[i][j] += v[l] * parts[l][i][j];
+    const out = cells.map((x, i) => ({ ...x, adj: A[i] ? fit.ybar + dot(A[i], m.z) : NaN, adjOrig: A[i] ? fit.ybarOrig + dot(A[i], m.zOrig) : NaN, se: Math.sqrt(V[i][i]) }));
+    // Satterthwaite DF of a variance that is linear in the estimated variances: var = Σ v[l]·g[l]
+    const dfOf = (g) => { if (!several) return m.dfE; let s = 0; for (let l = 0; l <= K; l++) s += v[l] * g[l]; return 2 * s * s / quad(g, m.vcov, g); };
+    return { cells: out, V, parts, dfOf, onlyObserved, mse: several ? null : m.mse, dfE: m.dfE, variances: m.v || null, atZero: m.atZero || [] };
+  }
+
+  /* One set of means to compare: `idx` picks the cells. Everything below takes contrasts h over those cells. */
+  function family(res, idx) {
+    const all = idx.map((i) => res.cells[i]), keep = idx.filter((i) => isFinite(res.cells[i].adj)), cells = keep.map((i) => res.cells[i]);
+    const sub = (M) => keep.map((i) => Float64Array.from(keep, (j) => M[i][j]));
+    const V = sub(res.V), parts = res.parts.map(sub), means = cells.map((c) => c.adj), k = keep.length;
+    const dfFor = (h) => res.dfOf(parts.map((P) => quad(h, P, h)));
+    // Largest rounding error of a mean, so that equal means stay equal when the error variance is zero
+    const eps = 1e-12 * Math.max(1e-300, ...means.map(Math.abs));
+    const contrast = (h) => { const est = dot(h, means), variance = Math.max(0, quad(h, V, h)); return { est: Math.abs(est) <= eps * dot(h, h) ? 0 : est, variance, df: dfFor(h) }; };
+    // Wald F test that all the contrasts in H are zero; denominator DF as in Fai and Cornelius (1996)
+    function wald(H) {
+      if (res.mse === 0) { const any = H.some((h) => contrast(h).est !== 0); return { F: any ? Infinity : 0, df1: H.length, df2: res.dfE, p: any ? 0 : 1 }; }
+      const HV = H.map((h) => L.matVec(V, h)), { values, vectors } = eigenSym(H.map((h) => Float64Array.from(HV, (x) => dot(h, x)))), top = Math.max(...values);
+      let q = 0, sum = 0, E = 0; const dfs = [];
+      values.forEach((d, i) => {
+        if (!(d > 1e-9 * top)) return;
+        const h = new Float64Array(k); vectors[i].forEach((x, r) => { for (let j = 0; j < k; j++) h[j] += x * H[r][j]; });
+        const c = dot(h, means); q++; sum += c * c / d; dfs.push(dfFor(h));
+      });
+      const F = sum / q, lo = Math.min(...dfs), hi = Math.max(...dfs);
+      for (const x of dfs) if (x > 2) E += x / (x - 2);
+      const df2 = hi - lo <= 1e-8 * hi ? hi : lo <= 2 ? 2 : 2 * E / (E - q);
+      return { F, df1: q, df2, p: D.pf(F, q, df2, true) };
+    }
+    const unit = (i, j) => { const h = new Float64Array(k); h[i] = 1; h[j] = -1; return h; };
+    const F = k > 1 ? wald(Array.from({ length: k - 1 }, (_, i) => unit(i, k - 1))) : null;
+    return { all, cells, V, k, means, eps, contrast, wald, unit, F, mse: res.mse, dfE: res.dfE, variances: res.variances, dfOf: res.dfOf, parts };
+  }
+
+  // Letters for any pattern of differences: insert and absorb (Piepho 2004). same(i, j) tells whether i and j do not differ.
+  function lettersFor(k, same, letterName) {
+    let sets = [new Set(Array.from({ length: k }, (_, i) => i))];
+    for (let j = 1; j < k; j++) for (let i = 0; i < j; i++) {
+      if (same(i, j)) continue;
+      const hit = sets.filter((s) => s.has(i) && s.has(j)); if (!hit.length) continue;
+      const kept = sets.filter((s) => !(s.has(i) && s.has(j)));
+      for (const s of hit) for (const drop of [j, i]) { const t = new Set(s); t.delete(drop); if (!kept.some((u) => t.size <= u.size && [...t].every((x) => u.has(x)))) kept.push(t); }
+      sets = kept;
+    }
+    const seq = sets.map((s) => [...s].sort((a, b) => a - b)).sort((a, b) => { for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) return a[i] - b[i]; return b.length - a.length; });
+    const out = Array.from({ length: k }, () => []);
+    seq.forEach((s, g) => s.forEach((i) => out[i].push(letterName(g))));
+    return out.map((l) => l.join(' '));
+  }
+
+  /* Multiple comparisons of a family. tools: { letterName, scottKnottGroups, wallerT } from anova.js */
+  function compare(fam, { method, alpha = 0.05, kratio, order = 'asc' }, tools) {
+    const { k, F } = fam, by = fam.means.map((_, i) => i).sort((a, b) => fam.means[a] - fam.means[b]);
+    const rows = by.map((i) => ({ ...fam.cells[i], letters: 'a' })), res = { method, alpha, k, rows, info: [] };
+    if (k < 2) return res;
+    const pairs = new Map(), key = (i, j) => i * k + j;
+    for (let j = 1; j < k; j++) for (let i = 0; i < j; i++) { const c = fam.contrast(fam.unit(by[j], by[i])); pairs.set(key(i, j), { d: c.est, sed: Math.sqrt(c.variance), df: c.df }); }
+    const list = [...pairs.values()], tight = list.reduce((a, b) => (b.sed < a.sed ? b : a)), wide = list.reduce((a, b) => (b.sed > a.sed ? b : a));
+    const dfLo = Math.min(...list.map((p) => p.df)), dfHi = Math.max(...list.map((p) => p.df)), oneDf = dfHi - dfLo <= 1e-8 * dfHi;
+    Object.assign(res, { sed: [tight.sed, wide.sed], dfRange: oneDf ? [dfHi, dfHi] : [dfLo, dfHi] });
+    const flip = () => { if (order === 'desc') res.rows = rows.slice().reverse(); return res; };
+    const exact = fam.mse === 0;
+    if (exact) res.info.push([T('Note'), T('Error mean square is zero: unequal means are treated as significantly different.')]);
+    if (method === 'scottknott' && !exact) {
+      // the test needs one variance for all the means: half the average variance of a difference
+      const g = fam.parts.map((P) => { let s = 0; for (let j = 1; j < k; j++) for (let i = 0; i < j; i++) s += P[i][i] + P[j][j] - 2 * P[i][j]; return s / (k * (k - 1)); });
+      const v = fam.variances || [fam.mse], s2 = g.reduce((s, x, l) => s + x * v[l], 0);
+      const groups = tools.scottKnottGroups(rows.map((r) => r.adj), s2, 1, fam.dfOf(g), alpha);
+      groups.forEach(([a, b], i) => { for (let x = a; x <= b; x++) rows[x].letters = tools.letterName(i); });
+      res.groups = groups.length;
+      res.info.push([T('Average standard error of a difference'), Math.sqrt(2 * s2)]);
+      return flip();
+    }
+    const m = k * (k - 1) / 2, a = method === 'bonferroni' ? alpha / m : alpha, K = kratio || (alpha <= 0.01 ? 500 : alpha >= 0.1 ? 50 : 100), range = method === 'tukey' || method === 'snk';
+    const none = method === 'wallerduncan' && !(F.F > 1);
+    let tb = NaN;
+    if (method === 'wallerduncan') { res.info.push([T('k-ratio'), K]); if (none) res.info.push([T('Note'), T('F ≤ 1: no differences are declared by the Waller–Duncan test')]); else if (isFinite(F.F)) res.info.push([T('Critical value of t (Waller–Duncan)'), tb = tools.wallerT(K, F.F, F.df1, F.df2)]); }
+    else if (!range && !['lsd', 'bonferroni', 'scottknott'].includes(method)) throw new Error('Unknown test: ' + method);
+    // critical value of |d| / SED for a range of p means
+    const memo = new Map();
+    const crit = (p, df) => { if (method === 'wallerduncan') return tb; const id = (range ? p : 0) + ':' + (oneDf ? dfHi : df); if (!memo.has(id)) memo.set(id, range ? D.qtukey(1 - alpha, p, oneDf ? dfHi : df) / Math.SQRT2 : D.qt(1 - a / 2, oneDf ? dfHi : df)); return memo.get(id); };
+    const differ = (x, p) => {
+      if (Math.abs(x.d) <= 2 * fam.eps || none) return false;
+      if (exact) return true;
+      const t = Math.abs(x.d) / x.sed;
+      if (!range || oneDf) return t > crit(p, x.df) * (1 + 1e-12);
+      // the critical value falls as the DF grow, so most pairs are settled by the two extremes
+      if (t > crit(p, dfLo)) return true; if (t <= crit(p, dfHi)) return false;
+      return D.ptukey(t * Math.SQRT2, p, x.df, true) < alpha;
+    };
+    let same;
+    if (method === 'snk') {
+      const H = Array.from({ length: k }, () => new Array(k).fill(true));
+      for (let len = k; len > 1; len--) for (let i = 0; i + len <= k; i++) { const j = i + len - 1; H[i][j] = (i > 0 && H[i - 1][j]) || (j < k - 1 && H[i][j + 1]) || !differ(pairs.get(key(i, j)), len); }
+      same = (i, j) => H[i][j];
+    } else same = (i, j) => !differ(pairs.get(key(i, j)), k);
+    const names = lettersFor(k, same, tools.letterName);
+    rows.forEach((r, i) => { r.letters = names[i]; });
+    if (method === 'scottknott') { res.groups = new Set(names).size; return flip(); }
+    if (method === 'bonferroni') res.info.push([T('Per-comparison significance level'), a]);
+    if (!exact && !none && method !== 'snk' && oneDf) { // with several errors each pair has its own critical value
+      const c = crit(k, dfHi);
+      if (method !== 'wallerduncan') res.info.push(range ? [T('Studentized range q'), c * Math.SQRT2] : [T('Critical t'), c]);
+      res.dms = [c * tight.sed, c * wide.sed];
+    }
+    return flip();
+  }
+
+  // Contrasts in the layout of anova.js; coefficients in the order of fam.all
+  function contrasts(fam, sets) {
+    return sets.map((cs) => {
+      const c = cs.coefs, sumc = c.reduce((s, x) => s + (x || 0), 0), blank = { name: cs.name, coefs: c, sumc, estimate: NaN, variance: NaN, se: NaN, df: NaN, t: NaN, pT: NaN, F: NaN, pF: NaN, scheffeF: NaN, pScheffe: NaN };
+      if (fam.all.some((x, i) => c[i] && !isFinite(x.adj))) return { ...blank, missing: true };
+      const h = Float64Array.from(fam.cells, (x) => c[fam.all.indexOf(x)] || 0);
+      if (!h.some((x) => x !== 0)) return { ...blank, estimate: 0, variance: 0, se: 0 };
+      const r = fam.contrast(h), se = Math.sqrt(r.variance), t = r.est === 0 ? 0 : r.est / se, F = t * t, p = 2 * D.pt(-Math.abs(t), r.df), sF = F / (fam.k - 1);
+      return { ...blank, estimate: r.est, variance: r.variance, se, df: r.df, t, pT: p, F, pF: p, scheffeF: sF, pScheffe: D.pf(sF, fam.k - 1, r.df, true) };
+    });
+  }
+
+  /* Regression of the adjusted means on the levels, weighted by their covariances. With one error this equals fitting the terms
+     to the plots, with the other sources in the model. terms: [{ id, label, f }] from REG_TERMS. */
+  function regression(fam, terms, levelOf) {
+    const { k, means } = fam, one = fam.mse !== null, s2 = one ? fam.mse : 1;
+    const x = fam.cells.map((c) => Number(levelOf(c)));
+    if (x.some((v) => !isFinite(v))) throw new Error(T('Regression requires a numeric (quantitative) factor.'));
+    const cols = terms.map((t) => ({ ...t, v: x.map(t.f) }));
+    for (const c of cols) if (c.v.some((v) => !isFinite(v))) throw new Error(T('Term {0} is undefined for some level of X (e.g. log or 1/X of 0).', c.label));
+    const G = cholesky(one ? fam.parts[0] : fam.V); // one error: sums of squares; several: Wald statistics
+    if (!G) throw new Error(T('the variances of the errors cannot be estimated from these data'));
+    const white = (v) => forward(G, v), y = white(means), X1 = [new Array(k).fill(1), ...cols.map((c) => c.v)].map(white);
+    const design = (m) => Array.from({ length: k }, (_, i) => X1.slice(0, m + 1).map((c) => c[i]));
+    const ratio = (est, se) => (est === 0 ? 0 : se > 0 ? est / se : Math.sign(est) * Infinity);
+    const line = (label, df, w, F, p) => ({ label, df, ss: one ? w : undefined, ms: one && df > 0 ? w / df : undefined, F, p });
+    // F test of what a model leaves out of the differences between the means
+    const lackOfFit = (X, df) => {
+      const Q = [], span = (v, tol) => { const n0 = Math.sqrt(dot(v, v)); for (let s = 0; s < 2; s++) for (const q of Q) { const d = dot(q, v); for (let i = 0; i < k; i++) v[i] -= d * q[i]; } const nv = Math.sqrt(dot(v, v)); return nv > tol * n0 ? v.map((t) => t / nv) : null; };
+      for (let j = 0; j < X[0].length; j++) { const q = span(Float64Array.from(X, (r) => r[j]), 1e-13); if (q) Q.push(q); }
+      const rows = []; for (let i = 0; i < k && rows.length < df; i++) { const e = new Float64Array(k); e[i] = 1; const q = span(e, 1e-6); if (q) { Q.push(q); rows.push(backward(G, q)); } }
+      return fam.wald(rows);
+    };
+    const total = L.lstsq(design(0), y).sse, table = [], models = [];
+    let left = total, dfReg = 0, last = null;
+    for (let m = 1; m <= cols.length; m++) {
+      const X = design(m), fit = L.lstsq(X, y);
+      if (fit.aliased[m]) { table.push(line(cols[m - 1].label, 0, 0)); continue; }
+      const w = Math.max(0, left - fit.sse), lackDf = k - 1 - ++dfReg; left = fit.sse;
+      const coefs = Array.from(fit.b).map((b, j) => {
+        const o = { name: 'b' + j, term: j ? cols[j - 1].label : T('Intercept'), estimate: b };
+        if (fit.aliased[j]) return { ...o, se: NaN, t: NaN, p: NaN, aliased: true };
+        const h = backward(G, Float64Array.from(X, (r) => dot(r, fit.ginv[j]))), se = Math.sqrt(s2 * fit.ginv[j][j]), { df } = fam.contrast(h); // b = h'·means
+        const t = ratio(Math.abs(b) * Math.sqrt(fit.XtX[j][j]) <= 1e-12 * Math.sqrt(dot(y, y)) ? 0 : b, se);
+        return { ...o, se, df, t, p: 2 * D.pt(-Math.abs(t), df), aliased: false };
+      });
+      table.push(line(cols[m - 1].label, 1, w, coefs[m].t ** 2, coefs[m].p));
+      last = lackDf > 0 ? lackOfFit(X, lackDf) : null;
+      const fitted = x.map((_, i) => fit.b[0] + cols.slice(0, m).reduce((s, c, j) => s + fit.b[j + 1] * c.v[i], 0));
+      models.push({ terms: cols.slice(0, m).map((c) => c.label), termIds: cols.slice(0, m).map((c) => c.id), coefs, r2: total > 0 ? 1 - fit.sse / total : NaN, ssr: one ? total - fit.sse : undefined, fitted, lackDf, lackF: last && last.F, lackP: last && last.p, b: Array.from(fit.b) });
+    }
+    const dev = models.length ? last : fam.F;
+    table.push(line(T('Deviation from regression'), k - 1 - dfReg, k - 1 - dfReg > 0 ? left : 0, dev ? dev.F : undefined, dev ? dev.p : undefined));
+    if (one) table.push({ label: T('Error'), df: fam.dfE, ss: fam.mse * fam.dfE, ms: fam.mse });
+    return { table, models, x, means };
+  }
+
+  const Adjusted = { adjustedMeans, family, compare, contrasts, regression, lettersFor, eigenSym };
+  root.Adjusted = Adjusted;
+  if (typeof module !== 'undefined' && module.exports) module.exports = Adjusted;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+;
 /* VarStat — analysis of variance for fixed-effects linear models.
    Model language (compatible with the Sisvar conventions):
      A            main effect
@@ -3691,6 +4172,7 @@ I18N.add('tl', {
   const D = root.Dist || require('./dist.js');
   const T = (s, ...a) => (root.I18N ? root.I18N.t(s, ...a) : s.replace(/\{(\d+)\}/g, (m, i) => a[i]));
   const L = root.LinAlg || require('./linalg.js');
+  const M = root.Adjusted || require('./adjusted.js');
 
   // ---------------- helpers ----------------
   const isMissing = (v) => v === null || v === undefined || (typeof v === 'string' ? v.trim() === '' : typeof v === 'number' && !isFinite(v));
@@ -4251,10 +4733,23 @@ I18N.add('tl', {
     if (pairs.length) warn(T('The data are unbalanced ({0}). Sums of squares are sequential (type I): each source is adjusted only for the sources listed before it, so the order matters.', listSome(pairs, 4)));
     return out;
   }
-  function meansWarning(fit, term) {
+  /* Unbalanced data: adjusted means of a term when the model allows them, otherwise the warning that plain averages are compared.
+     Balanced data return nothing and keep the plain averages. */
+  function adjustment(fit, term) {
     const mixed = notAdjustedFor(fit, term.all);
-    return mixed.length ? [{ type: 'warning', text: T('These are plain averages of {0}, not adjusted for {1}. Because the data are unbalanced, the differences below can come from {1} instead of {0}.', term.label, mixed.join(', ')) }] : [];
+    if (!mixed.length) return { blocks: [], res: null };
+    const res = M.adjustedMeans(fit, term.all, cellStats(fit, term.all));
+    if (res.reason) return { res: null, blocks: [{ type: 'warning', text: T('These are plain averages of {0}, not adjusted for {1}. Because the data are unbalanced, the differences below can come from {1} instead of {0}.', term.label, mixed.join(', ')) + ' ' + T('Adjusted means could not be calculated: {0}.', res.reason) }] };
+    const blocks = [{ type: 'note', text: T('Adjusted means: the data are unbalanced, so the means of {0} are adjusted for {1}. Each one is what the model predicts when every level of the other sources has the same weight.', term.label, mixed.join(', ')) }];
+    if (res.variances) blocks.push({ type: 'note', text: T('The model has {0} errors. Their variances are estimated together by REML, and the degrees of freedom of each comparison by Satterthwaite’s method.', fit.errorList.length) + (res.atZero.length ? ' ' + T('The variance of {0} came out negative and was set to zero.', res.atZero.join(', ')) : '') });
+    if (res.onlyObserved) blocks.push({ type: 'note', text: T('Some combinations of the other sources have no data, so the adjusted means are averages over the combinations that do. This changes the level of all the means, not their differences.') });
+    const lost = res.cells.filter((c) => !isFinite(c.adj)).map((c) => c.levels.map(fmtLevel).join(' × '));
+    if (lost.length) blocks.push({ type: 'warning', text: T('No adjusted mean can be calculated for {0}: {1}, because some combinations with the other sources have no data. These levels are left out of the comparisons.', term.label, listSome(lost, 8)) });
+    return { res, blocks };
   }
+  // F tests of adjusted means: [name, F test] per family
+  const adjustedF = (list) => ({ type: 'table', title: T('F test of the adjusted means'), columns: [T('Source of variation'), T('DF'), T('Error DF'), T('F'), T('Pr > F')], kinds: ['text', 'int', list.every(([, f]) => !f || Number.isInteger(f.df2)) ? 'int' : 'num', 'num', 'p'],
+    rows: list.map(([name, f]) => (f ? [name, f.df1, f.df2, f.F, f.p] : [name, 0, '', '', ''])) });
 
   const TEST_NAMES = { tukey: 'Tukey test', snk: 'Student–Newman–Keuls (SNK) test', bonferroni: 'Bonferroni t test', lsd: 't test (LSD)', scottknott: 'Scott–Knott test', wallerduncan: 'Waller–Duncan k-ratio t test', contrasts: 'Contrasts', regression: 'Regression analysis' };
 
@@ -4268,14 +4763,19 @@ I18N.add('tl', {
       const cs = cellStats(fit, term.all);
       const items = cs.map((c) => ({ label: fmtLevel(c.levels[0]), x: c.levels[0], mean: c.mean, n: c.n, origMean: c.origMean }));
       blocks.push({ type: 'heading', level: 3, text: T('{0} for source {1}', T(TEST_NAMES[op.test]), row.label) + (op.test === 'regression' || op.test === 'contrasts' ? '' : ' — ' + T('significance level {0}', alpha)) });
-      blocks.push(...meansWarning(fit, term));
-      blocks.push(...applyTest(items, op, { mse: E.ms, df: E.df, F: row.F, qdf: row.df, alpha, factor: term.all[0], transformed, errLabel: E.errorName || E.label }, settings));
+      const adj = adjustment(fit, term);
+      blocks.push(...adj.blocks);
+      const fam = adj.res && M.family(adj.res, cs.map((_, i) => i));
+      if (fam) blocks.push(adjustedF([[row.label, fam.F]]));
+      blocks.push(...applyTest(items, op, { fam, mse: E.ms, df: E.df, F: row.F, qdf: row.df, alpha, factor: term.all[0], transformed, errLabel: E.errorName || E.label }, settings));
       return blocks;
     }
     // interaction / nested: unfold
     const U = op.unfold && term.all.includes(op.unfold) ? op.unfold : term.factors[0];
     const others = term.all.filter((n) => n !== U);
     const rule = unfoldRule(fit.rows.map((r) => r.term), fit.rows.indexOf(row), U, (f) => cellStats(fit, [f]).length);
+    const adj = adjustment(fit, term);
+    if (adj.res) return [...blocks, ...unfoldAdjusted(fit, row, op, settings, U, others, adj)];
     // Values filled in by the dialog count the levels of the whole file; the rows used can have fewer
     const cx = op.complex && op.complex.use && op.complex.auto ? { ...op.complex, ...rule, use: !!(rule && rule.k) } : op.complex;
     let mse, df, errLabel;
@@ -4297,7 +4797,7 @@ I18N.add('tl', {
         ? T('Comparing {0} within {1} mixes two errors, but only {2} was used, so the results below can be wrong. Use the complex variance with error a = {3}, error b = {4}, b = {5} and k = {6}.', U, others.join('*'), errLabel, rule.ea, rule.eb, rule.b, rule.k)
         : T('Comparing {0} within {1} mixes several errors, but only {2} was used, so the results below can be wrong. Consider a complex variance.', U, others.join('*'), errLabel) });
     }
-    blocks.push(...meansWarning(fit, term));
+    blocks.push(...adj.blocks);
     const combos = cellStats(fit, others);
     const slices = combos.map((c) => {
       const filt = (i) => others.every((nm, j) => String(fit.F[nm][fit.idx[i]]) === String(c.levels[j]));
@@ -4322,37 +4822,60 @@ I18N.add('tl', {
     return blocks;
   }
 
+  // Unfolding with adjusted means. Every comparison has its own error, so no complex variance has to be chosen.
+  function unfoldAdjusted(fit, row, op, settings, U, others, adj) {
+    const term = row.term, transformed = fit.transform && fit.transform !== 'none', alpha = op.alpha > 0 && op.alpha < 1 ? op.alpha : 0.05;
+    const blocks = [{ type: 'heading', level: 3, text: T('Unfolding {0} within each level of {1} (source {2})', U, others.join('*'), row.label) }, ...adj.blocks];
+    const at = (c, f) => c.levels[term.all.indexOf(f)];
+    const slices = cellStats(fit, others).map((c) => {
+      const idx = adj.res.cells.flatMap((x, i) => (others.every((f, j) => String(at(x, f)) === String(c.levels[j])) ? [i] : []));
+      return { name: others.map((nm, j) => `${nm} = ${c.levels[j]}`).join(', '), n: idx.length, fam: M.family(adj.res, idx) };
+    });
+    blocks.push(adjustedF(slices.map((s) => [T('{0} within {1}', U, s.name), s.fam.F])));
+    for (const s of slices) {
+      if (s.n < 2) continue;
+      blocks.push({ type: 'heading', level: 4, text: T(TEST_NAMES[op.test]) + ' — ' + T('{0} within {1}', U, s.name) + (op.test === 'regression' || op.test === 'contrasts' ? '' : ' (' + T('significance level {0}', alpha) + ')') });
+      const items = s.fam.all.map((c) => ({ label: fmtLevel(at(c, U)), x: at(c, U), n: c.n }));
+      blocks.push(...applyTest(items, op, { fam: s.fam, alpha, factor: U, transformed, errLabel: fit.residual.errorName, slice: s.name }, settings));
+    }
+    return blocks;
+  }
   function applyTest(items, op, ctx, settings) {
     const blocks = [];
-    const { mse, df, alpha, transformed } = ctx;
+    const { mse, df, alpha, transformed, fam } = ctx;
+    if (fam) items = items.map((it, i) => ({ ...it, mean: fam.all[i].adj }));
+    const meanLabel = fam ? T('Adjusted mean') : T('Mean');
     if (op.test === 'contrasts') {
       const sets = (op.contrasts || []).map((c) => ({ name: c.name, coefs: items.map((it) => Number(c.coefs[String(it.x)] ?? c.coefs[it.label] ?? 0)) }));
-      const res = contrasts(items, sets, { mse, df });
-      blocks.push({ type: 'table', title: T('Contrast coefficients'), columns: [T('Level'), T('Mean'), 'n', ...sets.map((s) => s.name)], kinds: ['text', 'num', 'int', ...sets.map(() => 'num')], rows: items.map((it, i) => [it.label, it.mean, it.n, ...sets.map((s) => s.coefs[i])]) });
-      blocks.push({ type: 'table', title: T('Contrast estimates and tests'), columns: [T('Contrast'), T('Estimate'), T('Variance'), T('Std. error'), 't', T('Pr > |t|'), 'F', T('Pr > F'), T('Scheffé F'), T('Pr (Scheffé)')], kinds: ['text', 'num', 'num', 'num', 'num', 'p', 'num', 'p', 'num', 'p'],
-        rows: res.map((r) => [r.name, r.estimate, r.variance, r.se, r.t, r.pT, r.F, r.pF, r.scheffeF, r.pScheffe]) });
+      const res = fam ? M.contrasts(fam, sets) : contrasts(items, sets, { mse, df }), ownDf = fam && fam.mse === null;
+      blocks.push({ type: 'table', title: T('Contrast coefficients'), columns: [T('Level'), meanLabel, 'n', ...sets.map((s) => s.name)], kinds: ['text', 'num', 'int', ...sets.map(() => 'num')], rows: items.map((it, i) => [it.label, it.mean, it.n, ...sets.map((s) => s.coefs[i])]) });
+      blocks.push({ type: 'table', title: T('Contrast estimates and tests'), columns: [T('Contrast'), T('Estimate'), T('Variance'), T('Std. error'), ...(ownDf ? [T('DF')] : []), 't', T('Pr > |t|'), 'F', T('Pr > F'), T('Scheffé F'), T('Pr (Scheffé)')], kinds: ['text', 'num', 'num', 'num', ...(ownDf ? ['num'] : []), 'num', 'p', 'num', 'p', 'num', 'p'],
+        rows: res.map((r) => [r.name, r.estimate, r.variance, r.se, ...(ownDf ? [r.df] : []), r.t, r.pT, r.F, r.pF, r.scheffeF, r.pScheffe]) });
       res.forEach((r) => { if (Math.abs(r.sumc) > 1e-9) blocks.push({ type: 'warning', text: T('Coefficients of {0} do not sum to zero.', r.name) }); });
-      blocks.push({ type: 'kv', rows: [[T('Error mean square'), mse], [T('Error degrees of freedom'), df]] });
+      if (!ownDf) blocks.push({ type: 'kv', rows: [[T('Error mean square'), fam ? fam.mse : mse], [T('Error degrees of freedom'), fam ? fam.dfE : df]] });
       return blocks;
     }
     if (op.test === 'regression') {
-      const reg = regressionOnLevels(items, op.regTerms && op.regTerms.length ? op.regTerms : [1, 2], { mse, df });
+      const ids = op.regTerms && op.regTerms.length ? op.regTerms : [1, 2], level = fam && new Map(fam.all.map((c, i) => [c, items[i].x]));
+      if (fam) items = items.filter((it) => isFinite(it.mean));
+      const reg = fam ? M.regression(fam, ids.map((id) => ({ id, ...REG_TERMS[id] })), (c) => level.get(c)) : regressionOnLevels(items, ids, { mse, df });
       blocks.push({ type: 'table', title: T('Regression analysis of variance (sequential sums of squares)'), columns: [T('Source of variation'), T('DF'), T('SS'), T('MS'), T('F'), T('Pr > F')], kinds: ['text', 'num', 'num', 'num', 'num', 'p'],
-        rows: reg.table.map((r) => [r.label, r.df, r.ss, r.ms, r.F ?? '', r.p ?? '']) });
+        rows: reg.table.map((r) => [r.label, r.df, r.ss ?? '', r.ms ?? '', r.F ?? '', r.p ?? '']) });
       reg.models.forEach((m, mi) => {
         blocks.push({ type: 'heading', level: 5, text: T('Model {0}', mi + 1) + `: Y = b0 + ${m.terms.map((t, j) => 'b' + (j + 1) + '·' + t).join(' + ')}` });
         blocks.push({ type: 'table', columns: [T('Parameter'), T('Term'), T('Estimate'), T('Std. error'), 't', T('Pr > |t|')], kinds: ['text', 'text', 'num', 'num', 'num', 'p'],
           rows: m.coefs.map((c) => [c.name, c.term, c.aliased ? T('aliased') : c.estimate, c.aliased ? '' : c.se, c.aliased ? '' : c.t, c.aliased ? '' : c.p]) });
-        const kv = [[T('R² (%)'), 100 * m.r2], [T('Sum of squares of the model'), m.ssr]];
-        if (m.lackDf > 0) { const msl = m.lackSS / m.lackDf, Fl = mse > 0 ? msl / mse : (msl > 0 ? Infinity : 0); kv.push([T('Lack of fit (deviation): DF'), m.lackDf], [T('Lack of fit F'), Fl], [T('Lack of fit Pr > F'), df > 0 ? D.pf(Fl, m.lackDf, df, true) : NaN, 'p']); }
+        const kv = [[T('R² (%)'), 100 * m.r2], ...(m.ssr === undefined ? [] : [[T('Sum of squares of the model'), m.ssr]])];
+        if (m.lackDf > 0) { const msl = m.lackSS / m.lackDf, Fl = mse > 0 ? msl / mse : (msl > 0 ? Infinity : 0); kv.push([T('Lack of fit (deviation): DF'), m.lackDf], [T('Lack of fit F'), fam ? m.lackF : Fl], [T('Lack of fit Pr > F'), fam ? m.lackP : df > 0 ? D.pf(Fl, m.lackDf, df, true) : NaN, 'p']); }
         blocks.push({ type: 'kv', rows: kv });
       });
-      blocks.push({ type: 'table', title: T('Observed and fitted means'), columns: ['X', 'n', T('Observed mean'), ...reg.models.map((_, i) => T('Fitted (model {0})', i + 1))], kinds: ['text', 'int', 'num', ...reg.models.map(() => 'num')],
+      blocks.push({ type: 'table', title: T('Observed and fitted means'), columns: ['X', 'n', fam ? meanLabel : T('Observed mean'), ...reg.models.map((_, i) => T('Fitted (model {0})', i + 1))], kinds: ['text', 'int', 'num', ...reg.models.map(() => 'num')],
         rows: items.map((it, i) => [it.label, it.n, it.mean, ...reg.models.map((m) => m.fitted[i])]) });
       const last = reg.models[reg.models.length - 1];
       if (last) blocks.push({ type: 'chart', kind: 'regression', title: ctx.slice ? T('{0} within {1}', ctx.factor, ctx.slice) : ctx.factor, xLabel: ctx.factor, yLabel: T('Mean'), x: reg.x, y: reg.means, termIds: last.termIds, b: last.b });
       return blocks;
     }
+    if (fam) return comparisonOfAdjusted(items, op, ctx, settings);
     const res = compareMeans(items, { method: op.test, alpha, mse, df, F: ctx.F, qdf: ctx.qdf, kratio: op.kratio, order: settings.order });
     const head = [[T('Error mean square ({0})', ctx.errLabel), mse], [T('Error degrees of freedom'), df], [T('Harmonic mean of the number of replicates (r)'), res.r], [T('Standard error of a mean'), res.se], ...res.info];
     if (res.groups) head.push([T('Number of groups'), res.groups]);
@@ -4361,6 +4884,25 @@ I18N.add('tl', {
     const kinds = ['text', 'int', 'num', ...(transformed ? ['num'] : []), 'text'];
     blocks.push({ type: 'table', columns: cols, kinds, rows: res.rows.map((r) => [r.label, r.n, r.mean, ...(transformed ? [r.origMean] : []), r.letters]), groupsCol: cols.length - 1 });
     blocks.push({ type: 'note', text: T('Means followed by the same letter do not differ significantly.') });
+    return blocks;
+  }
+
+  // Table of a multiple comparison of adjusted means
+  function comparisonOfAdjusted(items, op, ctx, settings) {
+    const { fam, alpha, transformed } = ctx, blocks = [];
+    if (fam.k < 2) return [{ type: 'warning', text: T('Fewer than two adjusted means can be compared here.') }];
+    const res = M.compare(fam, { method: op.test, alpha, kratio: op.kratio, order: settings.order }, { letterName, scottKnottGroups, wallerT });
+    const span = (label, [a, b]) => (Math.abs(b - a) <= 1e-9 * Math.abs(b) ? [[label, b]] : [[label + ' — ' + T('smallest'), a], [label + ' — ' + T('largest'), b]]);
+    const head = fam.mse === null ? span(T('Error degrees of freedom'), res.dfRange) : [[T('Error mean square ({0})', ctx.errLabel), fam.mse], [T('Error degrees of freedom'), fam.dfE]];
+    head.push(...span(T('Standard error of a difference'), res.sed), ...res.info);
+    if (res.dms) head.push(...span(T('Minimum significant difference (MSD)'), res.dms));
+    if (res.groups) head.push([T('Number of groups'), res.groups]);
+    blocks.push({ type: 'kv', rows: head });
+    const label = new Map(fam.all.map((c, i) => [c.levels, items[i].label])), lost = fam.all.filter((c) => !isFinite(c.adj)).map((c) => ({ ...c, letters: '' }));
+    const cols = [T('Level'), 'n', T('Plain average'), T('Adjusted mean'), T('Std. error'), ...(transformed ? [T('Adjusted mean (original scale)')] : []), T('Groups')];
+    blocks.push({ type: 'table', columns: cols, kinds: ['text', 'int', 'num', 'num', 'num', ...(transformed ? ['num'] : []), 'text'], groupsCol: cols.length - 1,
+      rows: [...res.rows, ...lost].map((r) => [label.get(r.levels), r.n, r.mean, r.adj, r.se, ...(transformed ? [r.adjOrig] : []), r.letters]) });
+    blocks.push({ type: 'note', text: T('Means followed by the same letter do not differ significantly.') + ' ' + (op.test === 'scottknott' ? T('This test needs one standard error for all the means, so it uses the average one.') : T('Each pair is compared with its own standard error.')) });
     return blocks;
   }
 

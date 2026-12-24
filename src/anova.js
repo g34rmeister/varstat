@@ -12,6 +12,7 @@
   const D = root.Dist || require('./dist.js');
   const T = (s, ...a) => (root.I18N ? root.I18N.t(s, ...a) : s.replace(/\{(\d+)\}/g, (m, i) => a[i]));
   const L = root.LinAlg || require('./linalg.js');
+  const M = root.Adjusted || require('./adjusted.js');
 
   // ---------------- helpers ----------------
   const isMissing = (v) => v === null || v === undefined || (typeof v === 'string' ? v.trim() === '' : typeof v === 'number' && !isFinite(v));
@@ -572,10 +573,23 @@
     if (pairs.length) warn(T('The data are unbalanced ({0}). Sums of squares are sequential (type I): each source is adjusted only for the sources listed before it, so the order matters.', listSome(pairs, 4)));
     return out;
   }
-  function meansWarning(fit, term) {
+  /* Unbalanced data: adjusted means of a term when the model allows them, otherwise the warning that plain averages are compared.
+     Balanced data return nothing and keep the plain averages. */
+  function adjustment(fit, term) {
     const mixed = notAdjustedFor(fit, term.all);
-    return mixed.length ? [{ type: 'warning', text: T('These are plain averages of {0}, not adjusted for {1}. Because the data are unbalanced, the differences below can come from {1} instead of {0}.', term.label, mixed.join(', ')) }] : [];
+    if (!mixed.length) return { blocks: [], res: null };
+    const res = M.adjustedMeans(fit, term.all, cellStats(fit, term.all));
+    if (res.reason) return { res: null, blocks: [{ type: 'warning', text: T('These are plain averages of {0}, not adjusted for {1}. Because the data are unbalanced, the differences below can come from {1} instead of {0}.', term.label, mixed.join(', ')) + ' ' + T('Adjusted means could not be calculated: {0}.', res.reason) }] };
+    const blocks = [{ type: 'note', text: T('Adjusted means: the data are unbalanced, so the means of {0} are adjusted for {1}. Each one is what the model predicts when every level of the other sources has the same weight.', term.label, mixed.join(', ')) }];
+    if (res.variances) blocks.push({ type: 'note', text: T('The model has {0} errors. Their variances are estimated together by REML, and the degrees of freedom of each comparison by Satterthwaite’s method.', fit.errorList.length) + (res.atZero.length ? ' ' + T('The variance of {0} came out negative and was set to zero.', res.atZero.join(', ')) : '') });
+    if (res.onlyObserved) blocks.push({ type: 'note', text: T('Some combinations of the other sources have no data, so the adjusted means are averages over the combinations that do. This changes the level of all the means, not their differences.') });
+    const lost = res.cells.filter((c) => !isFinite(c.adj)).map((c) => c.levels.map(fmtLevel).join(' × '));
+    if (lost.length) blocks.push({ type: 'warning', text: T('No adjusted mean can be calculated for {0}: {1}, because some combinations with the other sources have no data. These levels are left out of the comparisons.', term.label, listSome(lost, 8)) });
+    return { res, blocks };
   }
+  // F tests of adjusted means: [name, F test] per family
+  const adjustedF = (list) => ({ type: 'table', title: T('F test of the adjusted means'), columns: [T('Source of variation'), T('DF'), T('Error DF'), T('F'), T('Pr > F')], kinds: ['text', 'int', list.every(([, f]) => !f || Number.isInteger(f.df2)) ? 'int' : 'num', 'num', 'p'],
+    rows: list.map(([name, f]) => (f ? [name, f.df1, f.df2, f.F, f.p] : [name, 0, '', '', ''])) });
 
   const TEST_NAMES = { tukey: 'Tukey test', snk: 'Student–Newman–Keuls (SNK) test', bonferroni: 'Bonferroni t test', lsd: 't test (LSD)', scottknott: 'Scott–Knott test', wallerduncan: 'Waller–Duncan k-ratio t test', contrasts: 'Contrasts', regression: 'Regression analysis' };
 
@@ -589,14 +603,19 @@
       const cs = cellStats(fit, term.all);
       const items = cs.map((c) => ({ label: fmtLevel(c.levels[0]), x: c.levels[0], mean: c.mean, n: c.n, origMean: c.origMean }));
       blocks.push({ type: 'heading', level: 3, text: T('{0} for source {1}', T(TEST_NAMES[op.test]), row.label) + (op.test === 'regression' || op.test === 'contrasts' ? '' : ' — ' + T('significance level {0}', alpha)) });
-      blocks.push(...meansWarning(fit, term));
-      blocks.push(...applyTest(items, op, { mse: E.ms, df: E.df, F: row.F, qdf: row.df, alpha, factor: term.all[0], transformed, errLabel: E.errorName || E.label }, settings));
+      const adj = adjustment(fit, term);
+      blocks.push(...adj.blocks);
+      const fam = adj.res && M.family(adj.res, cs.map((_, i) => i));
+      if (fam) blocks.push(adjustedF([[row.label, fam.F]]));
+      blocks.push(...applyTest(items, op, { fam, mse: E.ms, df: E.df, F: row.F, qdf: row.df, alpha, factor: term.all[0], transformed, errLabel: E.errorName || E.label }, settings));
       return blocks;
     }
     // interaction / nested: unfold
     const U = op.unfold && term.all.includes(op.unfold) ? op.unfold : term.factors[0];
     const others = term.all.filter((n) => n !== U);
     const rule = unfoldRule(fit.rows.map((r) => r.term), fit.rows.indexOf(row), U, (f) => cellStats(fit, [f]).length);
+    const adj = adjustment(fit, term);
+    if (adj.res) return [...blocks, ...unfoldAdjusted(fit, row, op, settings, U, others, adj)];
     // Values filled in by the dialog count the levels of the whole file; the rows used can have fewer
     const cx = op.complex && op.complex.use && op.complex.auto ? { ...op.complex, ...rule, use: !!(rule && rule.k) } : op.complex;
     let mse, df, errLabel;
@@ -618,7 +637,7 @@
         ? T('Comparing {0} within {1} mixes two errors, but only {2} was used, so the results below can be wrong. Use the complex variance with error a = {3}, error b = {4}, b = {5} and k = {6}.', U, others.join('*'), errLabel, rule.ea, rule.eb, rule.b, rule.k)
         : T('Comparing {0} within {1} mixes several errors, but only {2} was used, so the results below can be wrong. Consider a complex variance.', U, others.join('*'), errLabel) });
     }
-    blocks.push(...meansWarning(fit, term));
+    blocks.push(...adj.blocks);
     const combos = cellStats(fit, others);
     const slices = combos.map((c) => {
       const filt = (i) => others.every((nm, j) => String(fit.F[nm][fit.idx[i]]) === String(c.levels[j]));
@@ -643,37 +662,60 @@
     return blocks;
   }
 
+  // Unfolding with adjusted means. Every comparison has its own error, so no complex variance has to be chosen.
+  function unfoldAdjusted(fit, row, op, settings, U, others, adj) {
+    const term = row.term, transformed = fit.transform && fit.transform !== 'none', alpha = op.alpha > 0 && op.alpha < 1 ? op.alpha : 0.05;
+    const blocks = [{ type: 'heading', level: 3, text: T('Unfolding {0} within each level of {1} (source {2})', U, others.join('*'), row.label) }, ...adj.blocks];
+    const at = (c, f) => c.levels[term.all.indexOf(f)];
+    const slices = cellStats(fit, others).map((c) => {
+      const idx = adj.res.cells.flatMap((x, i) => (others.every((f, j) => String(at(x, f)) === String(c.levels[j])) ? [i] : []));
+      return { name: others.map((nm, j) => `${nm} = ${c.levels[j]}`).join(', '), n: idx.length, fam: M.family(adj.res, idx) };
+    });
+    blocks.push(adjustedF(slices.map((s) => [T('{0} within {1}', U, s.name), s.fam.F])));
+    for (const s of slices) {
+      if (s.n < 2) continue;
+      blocks.push({ type: 'heading', level: 4, text: T(TEST_NAMES[op.test]) + ' — ' + T('{0} within {1}', U, s.name) + (op.test === 'regression' || op.test === 'contrasts' ? '' : ' (' + T('significance level {0}', alpha) + ')') });
+      const items = s.fam.all.map((c) => ({ label: fmtLevel(at(c, U)), x: at(c, U), n: c.n }));
+      blocks.push(...applyTest(items, op, { fam: s.fam, alpha, factor: U, transformed, errLabel: fit.residual.errorName, slice: s.name }, settings));
+    }
+    return blocks;
+  }
   function applyTest(items, op, ctx, settings) {
     const blocks = [];
-    const { mse, df, alpha, transformed } = ctx;
+    const { mse, df, alpha, transformed, fam } = ctx;
+    if (fam) items = items.map((it, i) => ({ ...it, mean: fam.all[i].adj }));
+    const meanLabel = fam ? T('Adjusted mean') : T('Mean');
     if (op.test === 'contrasts') {
       const sets = (op.contrasts || []).map((c) => ({ name: c.name, coefs: items.map((it) => Number(c.coefs[String(it.x)] ?? c.coefs[it.label] ?? 0)) }));
-      const res = contrasts(items, sets, { mse, df });
-      blocks.push({ type: 'table', title: T('Contrast coefficients'), columns: [T('Level'), T('Mean'), 'n', ...sets.map((s) => s.name)], kinds: ['text', 'num', 'int', ...sets.map(() => 'num')], rows: items.map((it, i) => [it.label, it.mean, it.n, ...sets.map((s) => s.coefs[i])]) });
-      blocks.push({ type: 'table', title: T('Contrast estimates and tests'), columns: [T('Contrast'), T('Estimate'), T('Variance'), T('Std. error'), 't', T('Pr > |t|'), 'F', T('Pr > F'), T('Scheffé F'), T('Pr (Scheffé)')], kinds: ['text', 'num', 'num', 'num', 'num', 'p', 'num', 'p', 'num', 'p'],
-        rows: res.map((r) => [r.name, r.estimate, r.variance, r.se, r.t, r.pT, r.F, r.pF, r.scheffeF, r.pScheffe]) });
+      const res = fam ? M.contrasts(fam, sets) : contrasts(items, sets, { mse, df }), ownDf = fam && fam.mse === null;
+      blocks.push({ type: 'table', title: T('Contrast coefficients'), columns: [T('Level'), meanLabel, 'n', ...sets.map((s) => s.name)], kinds: ['text', 'num', 'int', ...sets.map(() => 'num')], rows: items.map((it, i) => [it.label, it.mean, it.n, ...sets.map((s) => s.coefs[i])]) });
+      blocks.push({ type: 'table', title: T('Contrast estimates and tests'), columns: [T('Contrast'), T('Estimate'), T('Variance'), T('Std. error'), ...(ownDf ? [T('DF')] : []), 't', T('Pr > |t|'), 'F', T('Pr > F'), T('Scheffé F'), T('Pr (Scheffé)')], kinds: ['text', 'num', 'num', 'num', ...(ownDf ? ['num'] : []), 'num', 'p', 'num', 'p', 'num', 'p'],
+        rows: res.map((r) => [r.name, r.estimate, r.variance, r.se, ...(ownDf ? [r.df] : []), r.t, r.pT, r.F, r.pF, r.scheffeF, r.pScheffe]) });
       res.forEach((r) => { if (Math.abs(r.sumc) > 1e-9) blocks.push({ type: 'warning', text: T('Coefficients of {0} do not sum to zero.', r.name) }); });
-      blocks.push({ type: 'kv', rows: [[T('Error mean square'), mse], [T('Error degrees of freedom'), df]] });
+      if (!ownDf) blocks.push({ type: 'kv', rows: [[T('Error mean square'), fam ? fam.mse : mse], [T('Error degrees of freedom'), fam ? fam.dfE : df]] });
       return blocks;
     }
     if (op.test === 'regression') {
-      const reg = regressionOnLevels(items, op.regTerms && op.regTerms.length ? op.regTerms : [1, 2], { mse, df });
+      const ids = op.regTerms && op.regTerms.length ? op.regTerms : [1, 2], level = fam && new Map(fam.all.map((c, i) => [c, items[i].x]));
+      if (fam) items = items.filter((it) => isFinite(it.mean));
+      const reg = fam ? M.regression(fam, ids.map((id) => ({ id, ...REG_TERMS[id] })), (c) => level.get(c)) : regressionOnLevels(items, ids, { mse, df });
       blocks.push({ type: 'table', title: T('Regression analysis of variance (sequential sums of squares)'), columns: [T('Source of variation'), T('DF'), T('SS'), T('MS'), T('F'), T('Pr > F')], kinds: ['text', 'num', 'num', 'num', 'num', 'p'],
-        rows: reg.table.map((r) => [r.label, r.df, r.ss, r.ms, r.F ?? '', r.p ?? '']) });
+        rows: reg.table.map((r) => [r.label, r.df, r.ss ?? '', r.ms ?? '', r.F ?? '', r.p ?? '']) });
       reg.models.forEach((m, mi) => {
         blocks.push({ type: 'heading', level: 5, text: T('Model {0}', mi + 1) + `: Y = b0 + ${m.terms.map((t, j) => 'b' + (j + 1) + '·' + t).join(' + ')}` });
         blocks.push({ type: 'table', columns: [T('Parameter'), T('Term'), T('Estimate'), T('Std. error'), 't', T('Pr > |t|')], kinds: ['text', 'text', 'num', 'num', 'num', 'p'],
           rows: m.coefs.map((c) => [c.name, c.term, c.aliased ? T('aliased') : c.estimate, c.aliased ? '' : c.se, c.aliased ? '' : c.t, c.aliased ? '' : c.p]) });
-        const kv = [[T('R² (%)'), 100 * m.r2], [T('Sum of squares of the model'), m.ssr]];
-        if (m.lackDf > 0) { const msl = m.lackSS / m.lackDf, Fl = mse > 0 ? msl / mse : (msl > 0 ? Infinity : 0); kv.push([T('Lack of fit (deviation): DF'), m.lackDf], [T('Lack of fit F'), Fl], [T('Lack of fit Pr > F'), df > 0 ? D.pf(Fl, m.lackDf, df, true) : NaN, 'p']); }
+        const kv = [[T('R² (%)'), 100 * m.r2], ...(m.ssr === undefined ? [] : [[T('Sum of squares of the model'), m.ssr]])];
+        if (m.lackDf > 0) { const msl = m.lackSS / m.lackDf, Fl = mse > 0 ? msl / mse : (msl > 0 ? Infinity : 0); kv.push([T('Lack of fit (deviation): DF'), m.lackDf], [T('Lack of fit F'), fam ? m.lackF : Fl], [T('Lack of fit Pr > F'), fam ? m.lackP : df > 0 ? D.pf(Fl, m.lackDf, df, true) : NaN, 'p']); }
         blocks.push({ type: 'kv', rows: kv });
       });
-      blocks.push({ type: 'table', title: T('Observed and fitted means'), columns: ['X', 'n', T('Observed mean'), ...reg.models.map((_, i) => T('Fitted (model {0})', i + 1))], kinds: ['text', 'int', 'num', ...reg.models.map(() => 'num')],
+      blocks.push({ type: 'table', title: T('Observed and fitted means'), columns: ['X', 'n', fam ? meanLabel : T('Observed mean'), ...reg.models.map((_, i) => T('Fitted (model {0})', i + 1))], kinds: ['text', 'int', 'num', ...reg.models.map(() => 'num')],
         rows: items.map((it, i) => [it.label, it.n, it.mean, ...reg.models.map((m) => m.fitted[i])]) });
       const last = reg.models[reg.models.length - 1];
       if (last) blocks.push({ type: 'chart', kind: 'regression', title: ctx.slice ? T('{0} within {1}', ctx.factor, ctx.slice) : ctx.factor, xLabel: ctx.factor, yLabel: T('Mean'), x: reg.x, y: reg.means, termIds: last.termIds, b: last.b });
       return blocks;
     }
+    if (fam) return comparisonOfAdjusted(items, op, ctx, settings);
     const res = compareMeans(items, { method: op.test, alpha, mse, df, F: ctx.F, qdf: ctx.qdf, kratio: op.kratio, order: settings.order });
     const head = [[T('Error mean square ({0})', ctx.errLabel), mse], [T('Error degrees of freedom'), df], [T('Harmonic mean of the number of replicates (r)'), res.r], [T('Standard error of a mean'), res.se], ...res.info];
     if (res.groups) head.push([T('Number of groups'), res.groups]);
@@ -682,6 +724,25 @@
     const kinds = ['text', 'int', 'num', ...(transformed ? ['num'] : []), 'text'];
     blocks.push({ type: 'table', columns: cols, kinds, rows: res.rows.map((r) => [r.label, r.n, r.mean, ...(transformed ? [r.origMean] : []), r.letters]), groupsCol: cols.length - 1 });
     blocks.push({ type: 'note', text: T('Means followed by the same letter do not differ significantly.') });
+    return blocks;
+  }
+
+  // Table of a multiple comparison of adjusted means
+  function comparisonOfAdjusted(items, op, ctx, settings) {
+    const { fam, alpha, transformed } = ctx, blocks = [];
+    if (fam.k < 2) return [{ type: 'warning', text: T('Fewer than two adjusted means can be compared here.') }];
+    const res = M.compare(fam, { method: op.test, alpha, kratio: op.kratio, order: settings.order }, { letterName, scottKnottGroups, wallerT });
+    const span = (label, [a, b]) => (Math.abs(b - a) <= 1e-9 * Math.abs(b) ? [[label, b]] : [[label + ' — ' + T('smallest'), a], [label + ' — ' + T('largest'), b]]);
+    const head = fam.mse === null ? span(T('Error degrees of freedom'), res.dfRange) : [[T('Error mean square ({0})', ctx.errLabel), fam.mse], [T('Error degrees of freedom'), fam.dfE]];
+    head.push(...span(T('Standard error of a difference'), res.sed), ...res.info);
+    if (res.dms) head.push(...span(T('Minimum significant difference (MSD)'), res.dms));
+    if (res.groups) head.push([T('Number of groups'), res.groups]);
+    blocks.push({ type: 'kv', rows: head });
+    const label = new Map(fam.all.map((c, i) => [c.levels, items[i].label])), lost = fam.all.filter((c) => !isFinite(c.adj)).map((c) => ({ ...c, letters: '' }));
+    const cols = [T('Level'), 'n', T('Plain average'), T('Adjusted mean'), T('Std. error'), ...(transformed ? [T('Adjusted mean (original scale)')] : []), T('Groups')];
+    blocks.push({ type: 'table', columns: cols, kinds: ['text', 'int', 'num', 'num', 'num', ...(transformed ? ['num'] : []), 'text'], groupsCol: cols.length - 1,
+      rows: [...res.rows, ...lost].map((r) => [label.get(r.levels), r.n, r.mean, r.adj, r.se, ...(transformed ? [r.adjOrig] : []), r.letters]) });
+    blocks.push({ type: 'note', text: T('Means followed by the same letter do not differ significantly.') + ' ' + (op.test === 'scottknott' ? T('This test needs one standard error for all the means, so it uses the average one.') : T('Each pair is compared with its own standard error.')) });
     return blocks;
   }
 

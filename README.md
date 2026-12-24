@@ -9,7 +9,7 @@ or use `VarStat.html` from a release in any browser.
 
 ## Layout
 - `src/` statistics engine (pure JS, also runs in Node): `dist.js` (distributions incl. studentized range),
-  `anova.js`, `desc.js`, `inference.js`, `regress.js`, `design.js`, `reports.js`, `data.js`
+  `anova.js`, `assumptions.js`, `desc.js`, `inference.js`, `regress.js`, `design.js`, `reports.js`, `data.js`
 - `src/ui/` interface (`app.js`, `dialogs.js`, `charts.js`, `style.css`, `classic.css`)
 - `src/i18n/` dictionaries (generated from `i18n_src/*.json` by `tools_merge.py`)
 - `desktop/` Electron shell (`main.js`, `preload.js`, `pack.js`)

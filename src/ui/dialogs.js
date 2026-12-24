@@ -40,7 +40,7 @@
   function anova() {
     if (!requireData()) return;
     const saved = S.lastAnova && S.lastAnova.dsToken === S.dsToken ? S.lastAnova : { dsToken: S.dsToken, terms: [], opts: {}, responses: {} };
-    const st = { dsToken: saved.dsToken, terms: saved.terms.slice(), opts: JSON.parse(JSON.stringify(saved.opts)), responses: JSON.parse(JSON.stringify(saved.responses)) };
+    const st = { dsToken: saved.dsToken, terms: saved.terms.slice(), opts: JSON.parse(JSON.stringify(saved.opts)), responses: JSON.parse(JSON.stringify(saved.responses)), check: !!S.settings.checkAssumptions };
     let step = 1, parsed = [];
     const stepsBar = h('div', { class: 'steps' });
     const content = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '14px' } });
@@ -176,7 +176,9 @@
         tb.append(h('tr', null, h('td', { class: 'txt' }, on.el), TRANSFORMS().map(([k, l]) => { const x = h('input', { type: 'checkbox', checked: cur.tf.includes(k), 'aria-label': `${c.name} ${l}` }); x.addEventListener('change', () => { cur.tf = x.checked ? [...new Set([...cur.tf, k])] : cur.tf.filter((y) => y !== k); }); return h('td', { style: { textAlign: 'center' } }, x); })));
       }
       tbl.append(tb);
-      content.append(h('p', { class: 'note', style: { margin: 0 } }, T('Tick the response variables to analyse. Each ticked transformation produces a separate analysis.')), h('div', { class: 'tbl-wrap' }, tbl));
+      const checks = chk(T('Check the assumptions (normal residuals, equal variances, outliers)'), st.check);
+      checks.c.addEventListener('change', () => { st.check = checks.c.checked; });
+      content.append(h('p', { class: 'note', style: { margin: 0 } }, T('Tick the response variables to analyse. Each ticked transformation produces a separate analysis.')), h('div', { class: 'tbl-wrap' }, tbl), checks.el);
     }
     async function run() {
       const used = new Set(parsed.flatMap((t) => t.all));
@@ -197,12 +199,13 @@
         });
       } catch (e) { showError(e); return; }
       S.lastAnova = { dsToken: S.dsToken, terms: st.terms.slice(), opts: JSON.parse(JSON.stringify(st.opts)), responses: JSON.parse(JSON.stringify(st.responses)) };
-      const ds = App.snapshot(), terms = parsed.slice(), rs = resp.map(([n, r]) => [n, r.tf.length ? r.tf.slice() : ['none']]), dsName = S.dsName, order = S.settings.order;
+      S.settings.checkAssumptions = st.check; // kept for the next analysis, but not when the dialog is cancelled
+      const ds = App.snapshot(), terms = parsed.slice(), rs = resp.map(([n, r]) => [n, r.tf.length ? r.tf.slice() : ['none']]), dsName = S.dsName, order = S.settings.order, check = st.check;
       await busy(T('Computing…'), () => {
         App.record('Analysis of variance', () => {
           const blocks = [{ type: 'kv', rows: [[T('Model'), terms.map((t) => t.display).join(' + ') + ' + ' + T('Error')], [T('Data'), dsName]] }];
           for (const [name, tfs] of rs) for (const tf of tfs) {
-            try { blocks.push(...A.analyze(ds, terms, name, tf, opts, { order }).blocks); }
+            try { blocks.push(...A.analyze(ds, terms, name, tf, opts, { order, check }).blocks); }
             catch (e) { blocks.push({ type: 'heading', level: 2, text: T('Response variable: {0}', name) }, { type: 'warning', text: e.message }); }
           }
           return blocks;

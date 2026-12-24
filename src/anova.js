@@ -150,7 +150,7 @@
     }
     const errorList = [...errorObjs, residual];
     const cv = errorList.map((e) => ({ name: e.errorName || e.label, cv: ybar !== 0 ? 100 * Math.sqrt(e.ms) / Math.abs(ybar) : NaN }));
-    return { yName, transform, tfLabel: tf.label, n, idx, y, yOrig, ybar, ybarOrig: L.mean(yOrig), sst, rows, residual, errorList, cv, F, terms, leftOut };
+    return { yName, transform, tfLabel: tf.label, n, idx, y, yOrig, ybar, ybarOrig: L.mean(yOrig), sst, rows, residual, errorList, cv, F, terms, leftOut, basis };
   }
 
   // Group means for a set of factor names
@@ -535,6 +535,7 @@
     blocks.push({ type: 'kv', rows: notes });
     blocks.push(...modelWarnings(data, fit));
     for (const r of fit.rows) if (r.term.type === 'error' && r.df === 0) blocks.push({ type: 'warning', text: T('{0} ({1}) has zero degrees of freedom — check the model.', r.errorName, r.term.label) });
+    if (settings.check) blocks.push(...(root.Assumptions || require('./assumptions.js')).blocks(fit));
 
     // options per source
     const opts = plan || {};

@@ -867,5 +867,8 @@
 "Pearson (r)": "Pearson (r)",
 "Spearman (ρ)": "Spearman (ρ)",
 "Numeric variables (select two or more)": "Variables numéricas (seleccione dos o más)",
-"Mean ± CI": "Media ± IC"
+"Mean ± CI": "Media ± IC",
+"F": "F",
+"R² (%)": "R² (%)",
+"e.g. X1, X1^2, X2*X3, (X2*X3)^0.5": "p. ej. X1, X1^2, X2*X3, (X2*X3)^0.5"
 }

@@ -28,7 +28,7 @@
   let persistWarned = false;
   function persist() {
     try { localStorage.setItem(STORE, JSON.stringify({ ds: S.ds, dsName: S.dsName, report: S.report.slice(-60), settings: S.settings })); persistWarned = false; }
-    catch (e) { if (!persistWarned) { persistWarned = true; toast(T('Could not save session in browser storage (storage may be full).')); } }
+    catch (e) { if (!persistWarned) { persistWarned = true; toast(T('Could not save session in browser storage (storage may be full).'), { alert: true }); } }
   }
   function restore() {
     try { const raw = localStorage.getItem(STORE); if (!raw) return false; const o = JSON.parse(raw); if (!o || !o.ds || !Array.isArray(o.ds.columns)) return false; Object.assign(S, { ds: o.ds, dsName: o.dsName || T('Untitled'), report: Array.isArray(o.report) ? o.report : [], settings: { ...S.settings, ...(o.settings || {}) } }); return true; } catch (e) { return false; }
@@ -53,14 +53,21 @@
   }
 
   // ---------- toast / busy ----------
-  let toastTimer;
-  function toast(msg) { let t = $('.toast'); if (!t) { t = h('div', { class: 'toast', role: 'status' }); document.body.append(t); } t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), Math.min(15000, Math.max(3200, 70 * msg.length))); }
+  let toastTimer, activeToastGuard = null;
+  function toast(msg, opts) {
+    let t = $('.toast');
+    if (!t) { t = h('div', { class: 'toast', role: 'status' }); document.body.append(t); }
+    activeToastGuard = null;
+    t.setAttribute('role', opts && opts.alert ? 'alert' : 'status');
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), Math.min(15000, Math.max(3200, 70 * msg.length)));
+  }
   function busy(label, fn) {
     const b = h('div', { class: 'busy' }, h('div', null, label || T('Computing…')));
     document.body.append(b);
     return new Promise((res) => setTimeout(() => { try { res(fn()); } catch (e) { console.error(e); showError(e); res(null); } finally { b.remove(); } }, 30));
   }
-  function showError(e) { toast((e && e.message) || String(e)); }
+  function showError(e) { toast((e && e.message) || String(e), { alert: true }); }
 
   // ---------- saving files ----------
   async function saveFile(filename, data, mime) {
@@ -103,18 +110,40 @@
 
   // ---------- data undo / redo ----------
   const MAX_UNDO = 50;
-  let undoStack = [], redoStack = [];
+  let undoStack = [], redoStack = [], historyVersion = 0;
+  function syncMenuStates() {
+    document.querySelectorAll('#menubar .dropdown button[role="menuitem"]').forEach((b) => {
+      if (b._isDisabled) {
+        const dis = !!b._isDisabled();
+        b.disabled = dis;
+        b.setAttribute('aria-disabled', dis ? 'true' : 'false');
+      }
+    });
+    if (activeToastGuard) activeToastGuard();
+  }
   function pushUndo(label) {
     undoStack.push({ ds: snapshot(), dsName: S.dsName, label });
     if (undoStack.length > MAX_UNDO) undoStack.shift();
     redoStack = [];
+    historyVersion++;
+    syncMenuStates();
   }
   function applyHistory(from, to, fmtMsg, emptyMsg) {
     if (!from.length) { toast(emptyMsg); return false; }
+    const wrap = $('#grid');
+    const st = wrap ? wrap.scrollTop : 0, sl = wrap ? wrap.scrollLeft : 0;
+    const ae = document.activeElement;
+    const focused = ae && ae.tagName === 'INPUT' && ae.dataset.r !== undefined && wrap && wrap.contains(ae) ? [ae.dataset.r, ae.dataset.c] : null;
     const item = from.pop();
     to.push({ ds: snapshot(), dsName: S.dsName, label: item.label });
     S.ds = item.ds; S.dsName = item.dsName;
-    renderGrid(); persist();
+    historyVersion++;
+    renderGrid(); persist(); syncMenuStates();
+    if (wrap) { wrap.scrollTop = st; wrap.scrollLeft = sl; }
+    if (focused) {
+      const nx = document.querySelector(`#grid input[data-r="${focused[0]}"][data-c="${focused[1]}"]`);
+      if (nx) nx.focus({ preventScroll: true });
+    }
     toast(fmtMsg(item.label));
     return true;
   }
@@ -124,9 +153,9 @@
   // ---------- data loading ----------
   function setDataset(ds, name, { silent } = {}) {
     S.ds = { columns: ds.columns }; S.dsName = name || T('Untitled'); S.dsToken++;
-    undoStack = []; redoStack = [];
+    undoStack = []; redoStack = []; historyVersion++;
     renderLimit = MAX_RENDER;
-    renderGrid(); persist();
+    renderGrid(); persist(); syncMenuStates();
     if (silent) return;
     const notes = [T('Opened {0}: {1} variables, {2} rows', S.dsName, S.ds.columns.length, nRows())];
     if (ds.filledCells) notes.push(T('Empty cells filled from merged cells: {0}.', ds.filledCells));
@@ -141,8 +170,9 @@
     return new Promise((resolve) => {
       let chosen = names[0], settled = false;
       const done = (val) => { if (!settled) { settled = true; resolve(val); } };
-      const lb = listbox(names.map((n) => ({ value: n, label: n })), { selected: [chosen], onActivate: (v, dbl) => { chosen = v; if (dbl) { done(chosen); dlg.close(); } } });
-      const dlg = dialog({ title: T('Choose a worksheet'), narrow: true, body: [h('p', { class: 'note', style: { margin: 0 } }, T('This workbook contains multiple sheets. Choose one to open.')), lb],
+      const noteId = nid('lbl');
+      const lb = listbox(names.map((n) => ({ value: n, label: n })), { selected: [chosen], labelledBy: noteId, onActivate: (v, dbl) => { chosen = v; if (dbl) { done(chosen); dlg.close(); } } });
+      const dlg = dialog({ title: T('Choose a worksheet'), narrow: true, body: [h('p', { id: noteId, class: 'note', style: { margin: 0 } }, T('This workbook contains multiple sheets. Choose one to open.')), lb],
         actions: [{ label: T('Cancel'), onClick: (close) => { done(null); close(); } }, { label: T('Open'), primary: true, onClick: (close) => { done(chosen); close(); } }],
         onClose: () => done(null) });
     });
@@ -197,8 +227,19 @@
     if (!S.ds.columns.length) { wrap.append(h('div', { class: 'report-empty', style: { margin: '16px' } }, T('No data yet. Use File → Open data file, open an example, or paste from a spreadsheet.'))); return; }
     const n = nRows();
     const thead = h('thead', null, h('tr', null, h('th', { class: 'corner' }, '#'), S.ds.columns.map((c, j) => h('th', null,
-      h('div', { class: 'colh', title: T('Click to rename, change type or delete'), onclick: () => columnDialog(j) }, h('span', { class: 'typetag' + (c.type === 'text' ? ' t' : '') }, c.type === 'text' ? T('T') : T('N')), c.name)))));
+      h('div', {
+        class: 'colh',
+        role: 'button',
+        tabindex: '0',
+        title: T('Click to rename, change type or delete'),
+        onclick: () => columnDialog(j),
+        onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); columnDialog(j); } },
+      }, h('span', { class: 'typetag' + (c.type === 'text' ? ' t' : '') }, c.type === 'text' ? T('T') : T('N')), c.name)))));
     const tbody = h('tbody');
+    tbody.addEventListener('focusin', (e) => {
+      const inpEl = e.target;
+      if (inpEl && inpEl.tagName === 'INPUT' && inpEl.dataset.r !== undefined) inpEl.dataset.initial = inpEl.value;
+    });
     tbody.addEventListener('change', (e) => {
       const inpEl = e.target;
       if (inpEl && inpEl.tagName === 'INPUT' && inpEl.dataset.r !== undefined) editCell(+inpEl.dataset.r, +inpEl.dataset.c, inpEl);
@@ -235,17 +276,19 @@
     if (raw === '') nextVal = null;
     else if (c.type === 'numeric') {
       const val = Data.parseCellNumber(raw, preferDC);
-      if (!isFinite(val)) { toast(T('"{0}" is not a number. Change {1} to a text variable to enter labels.', raw, c.name)); inp.value = c.values[i] ?? ''; return; }
+      if (!isFinite(val)) { toast(T('"{0}" is not a number. Change {1} to a text variable to enter labels.', raw, c.name), { alert: true }); inp.value = c.values[i] ?? ''; inp.dataset.initial = inp.value; return; }
       nextVal = val;
     } else nextVal = raw;
     const prevVal = i < c.values.length ? (c.values[i] === undefined ? null : c.values[i]) : null;
     const prevText = c.texts ? (c.texts[i] === undefined ? null : c.texts[i]) : null;
     const nextText = c.texts ? (raw === '' ? null : raw) : null;
-    if (Object.is(prevVal, nextVal) && prevText === nextText) return;
+    if (Object.is(prevVal, nextVal) && prevText === nextText) { inp.dataset.initial = inp.value; return; }
     pushUndo(T('edit cell'));
     while (c.values.length <= i) c.values.push(null);
     c.values[i] = nextVal;
     if (c.texts) c.texts[i] = nextText;
+    inp.defaultValue = inp.value;
+    inp.dataset.initial = inp.value;
     inp.parentElement.classList.toggle('missing', raw === '');
     persist();
   }
@@ -303,11 +346,29 @@
       }
       case 'table': {
         const kinds = b.kinds || [];
+        const cols = b.columns || [];
+        const alpha = typeof b.alpha === 'number' && Number.isFinite(b.alpha) ? b.alpha : 0.05;
+        const sigAllow = Array.isArray(b.sigCols) ? new Set(b.sigCols) : null;
+        const sigSkip = Array.isArray(b.noSigCols) ? new Set(b.noSigCols) : null;
+        const hasAdjP = cols.some((c, i) => kinds[i] === 'p' && c === T('Adjusted p'));
+        const sigTextCol = cols.findIndex((c) => c === T('Significant'));
+        const isSigCell = (r, v, ci, k) => {
+          if (k !== 'p' || typeof v !== 'number' || !Number.isFinite(v)) return false;
+          if (sigAllow && !sigAllow.has(ci)) return false;
+          if (sigSkip && sigSkip.has(ci)) return false;
+          if (!sigAllow && !sigSkip && hasAdjP && cols[ci] === T('p-value')) return false;
+          if (sigTextCol >= 0) {
+            const sv = r[sigTextCol];
+            if (sv === T('no') || sv === false) return false;
+            if (sv === T('yes') || sv === true) return true;
+          }
+          return v < alpha;
+        };
         const t = h('table', { class: 'res' }, b.title ? h('caption', null, b.title) : null,
-          h('thead', null, h('tr', null, b.columns.map((c) => h('th', null, c)))),
+          h('thead', null, h('tr', null, cols.map((c, ci) => h('th', { class: ci === b.groupsCol ? 'grp' : undefined }, c)))),
           h('tbody', null, b.rows.map((r, ri) => h('tr', { class: b.emphasizeLast && ri === b.rows.length - 1 ? 'em' : '' }, r.map((v, ci) => {
             const k = kinds[ci] || (typeof v === 'number' ? 'num' : 'text');
-            const cls = ci === b.groupsCol ? 'grp' : (k === 'text' || typeof v === 'string' && ci === 0) ? 'txt' : (k === 'p' && typeof v === 'number' && v < 0.05 ? 'sig' : '');
+            const cls = ci === b.groupsCol ? 'grp' : (k === 'text' || typeof v === 'string' && ci === 0) ? 'txt' : (isSigCell(r, v, ci, k) ? 'sig' : '');
             return h('td', { class: cls }, fmt(v, k));
           })))));
         return h('div', { class: 'tbl-wrap' }, t);
@@ -374,7 +435,7 @@
   }
   function reportDocument() {
     const parts = S.report.map((e) => entryHTML(e, document.getElementById('e-' + e.id)));
-    const css = `body{font-family:Helvetica,Arial,sans-serif;font-size:13px;color:#18261f;max-width:960px;margin:24px auto;padding:0 16px}h1{font-size:19px;border-bottom:1px solid #999;padding-bottom:4px}h2{font-size:16px}h3,h4,h5{font-size:14px}.entry{margin-bottom:28px}.stamp{color:#666;font-size:11px;margin-left:8px}table{border-collapse:collapse;margin:6px 0}caption{text-align:left;font-weight:bold;padding-bottom:4px}th{border-top:1.5px solid #000;border-bottom:1px solid #000;padding:4px 9px;text-align:right}th:first-child,td:first-child{text-align:left}td{padding:3px 9px;text-align:right;border-bottom:1px solid #ddd;font-family:Menlo,Consolas,monospace;font-size:12px}tr:last-child td{border-bottom:1.5px solid #000}td.txt{font-family:inherit;text-align:left}td.grp{font-weight:bold;text-align:left}.kv{display:grid;grid-template-columns:max-content max-content;gap:2px 16px}.kv.two{grid-template-columns:1fr 1fr}.kv.two>div{display:flex;justify-content:space-between;gap:10px}.v{font-family:Menlo,Consolas,monospace}.note{color:#555}.warning{background:#f8ebd2;padding:5px 9px}.example-tag{font-size:10px;color:#8a5300;margin-left:6px}svg{max-width:100%;height:auto}`;
+    const css = `body{font-family:Helvetica,Arial,sans-serif;font-size:13px;color:#18261f;max-width:960px;margin:24px auto;padding:0 16px}h1{font-size:19px;border-bottom:1px solid #999;padding-bottom:4px}h2{font-size:16px}h3,h4,h5{font-size:14px}.entry{margin-bottom:28px}.stamp{color:#666;font-size:11px;margin-left:8px}table{border-collapse:collapse;margin:6px 0}caption{text-align:left;font-weight:bold;padding-bottom:4px}th{border-top:1.5px solid #000;border-bottom:1px solid #000;padding:4px 9px;text-align:right}th:first-child,td:first-child,th.grp{text-align:left}td{padding:3px 9px;text-align:right;border-bottom:1px solid #ddd;font-family:Menlo,Consolas,monospace;font-size:12px}tr:last-child td{border-bottom:1.5px solid #000}td.txt{font-family:inherit;text-align:left}td.grp{font-weight:bold;text-align:left}.kv{display:grid;grid-template-columns:max-content max-content;gap:2px 16px}.kv.two{grid-template-columns:1fr 1fr}.kv.two>div{display:flex;justify-content:space-between;gap:10px}.v{font-family:Menlo,Consolas,monospace}.note{color:#555}.warning{background:#f8ebd2;padding:5px 9px}.example-tag{font-size:10px;color:#8a5300;margin-left:6px}svg{max-width:100%;height:auto}`;
     return `<!doctype html><html><head><meta charset="utf-8"><title>VarStat report</title><style>${css}</style></head><body><p style="color:#666">VarStat report · ${new Date().toLocaleString()}</p>${parts.join('\n')}</body></html>`;
   }
 
@@ -382,6 +443,16 @@
   function switchTab(t) { S.tab = t; $('.panes').dataset.tab = t; document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t)); }
 
   // ---------- generic dialog ----------
+  function wireListboxLabels(root) {
+    root.querySelectorAll('.listbox:not([aria-labelledby]):not([aria-label])').forEach((lb) => {
+      const fld = lb.closest('.field');
+      const lbl = fld && fld.querySelector(':scope > .lbl, :scope > label');
+      if (lbl) {
+        if (!lbl.id) lbl.id = nid('lbl');
+        lb.setAttribute('aria-labelledby', lbl.id);
+      }
+    });
+  }
   const dialogStack = [];
   function dialog({ title, body, actions = [], narrow, onClose }) {
     const prevFocus = document.activeElement;
@@ -411,6 +482,7 @@
     const dlg = h('div', { class: 'dialog' + (narrow ? ' narrow' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
       h('div', { class: 'dlg-head' }, h('h3', null, title), h('button', { class: 'btn ghost x', onclick: close, 'aria-label': T('Close') }, '✕')),
       h('div', { class: 'dlg-body' }, body), foot);
+    wireListboxLabels(dlg);
     const scrim = h('div', { class: 'scrim', onmousedown: (e) => { if (e.target === scrim) close(); } }, dlg);
     const entry = { dlg, close };
     dialogStack.push(entry);
@@ -421,11 +493,11 @@
     return { close, setActions, body: dlg.querySelector('.dlg-body'), foot };
   }
   // listbox widget: items [{value,label,meta,disabled}], multi selection
-  function listbox(items, { multi = false, selected = [], onChange, onActivate, empty = T('Nothing to show') } = {}) {
+  function listbox(items, { multi = false, selected = [], onChange, onActivate, empty = T('Nothing to show'), labelledBy, label } = {}) {
     const sel = new Set(selected);
     let activeIdx = items.findIndex((it) => !it.disabled && sel.has(it.value));
     if (activeIdx < 0) activeIdx = items.findIndex((it) => !it.disabled);
-    const box = h('div', { class: 'listbox', role: 'listbox', 'aria-multiselectable': multi ? 'true' : 'false', tabindex: '0' });
+    const box = h('div', { class: 'listbox', role: 'listbox', 'aria-multiselectable': multi ? 'true' : 'false', 'aria-labelledby': labelledBy || undefined, 'aria-label': label || undefined, tabindex: '0' });
     const toggleItem = (idx, dbl = false) => {
       const it = items[idx];
       if (!it || it.disabled) return;
@@ -576,7 +648,7 @@
     const items = (window.EXAMPLES || []).map((e) => ({ value: e.file, label: e.file, meta: T(e.design) }));
     let chosen = null;
     const desc = h('div', { class: 'callout' }, T('Pick an example to see what it contains.'));
-    const lb = listbox(items, { onActivate: (v, dbl) => { chosen = v; const e = window.EXAMPLES.find((x) => x.file === v); desc.textContent = T(e.desc); if (dbl) go(); } });
+    const lb = listbox(items, { label: T('Open an example dataset'), onActivate: (v, dbl) => { chosen = v; const e = window.EXAMPLES.find((x) => x.file === v); desc.textContent = T(e.desc); if (dbl) go(); } });
     let dlgRef;
     const go = () => { const e = window.EXAMPLES.find((x) => x.file === chosen); if (!e) return toast(T('Choose an example.')); setDataset(Data.parseDelimited(e.csv), e.file); dlgRef.close(); switchTab('data'); };
     dlgRef = dialog({ title: T('Open an example dataset'), body: [h('p', { class: 'note', style: { margin: 0 } }, T('Sample datasets made for VarStat from simulated data, plus Fisher’s iris data.')), h('div', { class: 'cols2' }, lb, desc)], actions: [{ label: T('Open'), primary: true, onClick: go }] });
@@ -606,8 +678,8 @@
       [T('Save data as CSV'), '', () => requireData() && exportCSV(), 'CmdOrCtrl+S'],
       [T('Save data as Excel (.xlsx)'), '', () => requireData() && exportXLSX()],
       '-', T('Edit data'),
-      [T('Undo data edit'), '', undoData],
-      [T('Redo data edit'), '', redoData],
+      [T('Undo data edit'), 'Ctrl+Z', undoData, null, { disabled: () => !undoStack.length }],
+      [T('Redo data edit'), 'Ctrl+Shift+Z', redoData, null, { disabled: () => !redoStack.length }],
       [T('Compute new variable…'), '', computeDialog],
       [T('Add empty variable…'), '', addVariableDialog],
       [T('Add rows…'), '', addRowsDialog],
@@ -647,7 +719,27 @@
   ];
   function toastUndo(msg, undo) {
     toast(msg);
-    const t = $('.toast'); const b = h('button', { class: 'btn sm', style: { marginLeft: '12px' }, onclick: () => { undo(); t.hidden = true; } }, T('Undo')); t.append(b);
+    const t = $('.toast');
+    const isDataUndo = undo === undoData;
+    const expectedTop = isDataUndo ? undoStack[undoStack.length - 1] : null;
+    const expectedVer = isDataUndo ? historyVersion : null;
+    const expectedReport = !isDataUndo ? S.report : null;
+    const isStale = () => (isDataUndo ? (!expectedTop || historyVersion !== expectedVer || undoStack[undoStack.length - 1] !== expectedTop) : (S.report !== expectedReport || S.report.length !== 0));
+    const b = h('button', {
+      class: 'btn sm',
+      style: { marginLeft: '12px' },
+      onclick: () => {
+        if (b.disabled || isStale()) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); return; }
+        undo();
+        t.hidden = true;
+      },
+    }, T('Undo'));
+    if (isDataUndo) {
+      activeToastGuard = () => {
+        if (isStale()) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); }
+      };
+    }
+    t.append(b);
   }
   function applyStaticText() {
     document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = T(el.dataset.i18n); });
@@ -684,18 +776,29 @@
       for (const it of items) {
         if (it === '-') dd.append(h('hr'));
         else if (typeof it === 'string') dd.append(h('div', { class: 'sub-label' }, it));
-        else dd.append(h('button', { role: 'menuitem', onclick: () => { closeMenus(); it[2](); } }, h('span', null, it[0]), it[1] ? h('small', null, it[1]) : null));
+        else {
+          const opts = it[4];
+          const btn = h('button', { role: 'menuitem', onclick: () => { if (btn.disabled) return; closeMenus(); it[2](); } }, h('span', null, it[0]), it[1] ? h('small', null, it[1]) : null);
+          if (opts && opts.disabled) {
+            btn._isDisabled = opts.disabled;
+            const dis = !!opts.disabled();
+            btn.disabled = dis;
+            btn.setAttribute('aria-disabled', dis ? 'true' : 'false');
+          }
+          dd.append(btn);
+        }
       }
-      const trigger = h('button', { 'aria-haspopup': 'true', 'aria-expanded': 'false', onclick: (e) => { e.stopPropagation(); const open = m.classList.contains('open'); closeMenus(); if (!open) { m.classList.add('open'); trigger.setAttribute('aria-expanded', 'true'); } }, onmouseenter: () => { if (document.querySelector('.menu.open') && !m.classList.contains('open')) { closeMenus(); m.classList.add('open'); trigger.setAttribute('aria-expanded', 'true'); } } }, name);
+      const openMenu = (menuEl, trigEl) => { closeMenus(); syncMenuStates(); menuEl.classList.add('open'); trigEl.setAttribute('aria-expanded', 'true'); };
+      const trigger = h('button', { 'aria-haspopup': 'true', 'aria-expanded': 'false', onclick: (e) => { e.stopPropagation(); const open = m.classList.contains('open'); closeMenus(); if (!open) openMenu(m, trigger); }, onmouseenter: () => { if (document.querySelector('.menu.open') && !m.classList.contains('open')) openMenu(m, trigger); } }, name);
       const m = h('div', { class: 'menu' }, trigger, dd);
       m.addEventListener('keydown', (e) => {
         const menus = [...bar.querySelectorAll('.menu')];
         const mi = menus.indexOf(m);
-        const menuItems = [...dd.querySelectorAll('button[role="menuitem"]')];
+        const menuItems = [...dd.querySelectorAll('button[role="menuitem"]:not([disabled])')];
         const fi = menuItems.indexOf(document.activeElement);
-        if (e.key === 'ArrowRight') { e.preventDefault(); const nx = menus[(mi + 1) % menus.length]; closeMenus(); nx.classList.add('open'); nx.querySelector('button').setAttribute('aria-expanded', 'true'); nx.querySelector('button').focus(); }
-        else if (e.key === 'ArrowLeft') { e.preventDefault(); const pv = menus[(mi - 1 + menus.length) % menus.length]; closeMenus(); pv.classList.add('open'); pv.querySelector('button').setAttribute('aria-expanded', 'true'); pv.querySelector('button').focus(); }
-        else if (e.key === 'ArrowDown') { e.preventDefault(); if (!m.classList.contains('open')) { closeMenus(); m.classList.add('open'); trigger.setAttribute('aria-expanded', 'true'); } if (menuItems.length) menuItems[(fi + 1) % menuItems.length].focus(); }
+        if (e.key === 'ArrowRight') { e.preventDefault(); const nx = menus[(mi + 1) % menus.length]; const nb = nx.querySelector('button'); openMenu(nx, nb); nb.focus(); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); const pv = menus[(mi - 1 + menus.length) % menus.length]; const pb = pv.querySelector('button'); openMenu(pv, pb); pb.focus(); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); if (!m.classList.contains('open')) openMenu(m, trigger); const enabled = [...dd.querySelectorAll('button[role="menuitem"]:not([disabled])')]; if (enabled.length) enabled[(enabled.indexOf(document.activeElement) + 1) % enabled.length].focus(); }
         else if (e.key === 'ArrowUp') { e.preventDefault(); if (m.classList.contains('open') && menuItems.length) menuItems[fi <= 0 ? menuItems.length - 1 : fi - 1].focus(); }
       });
       bar.append(m);
@@ -743,11 +846,19 @@
     document.addEventListener('dragover', (e) => e.preventDefault());
     document.addEventListener('drop', async (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) { try { await openFile(f); } catch (er) { showError(er); } } });
     document.addEventListener('keydown', (e) => {
-      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z' || dialogStack.length) return;
+      const key = e.key.toLowerCase();
+      if (e.altKey || dialogStack.length) return;
+      const isUndo = (e.metaKey || e.ctrlKey) && !e.shiftKey && key === 'z';
+      const isRedo = ((e.metaKey || e.ctrlKey) && e.shiftKey && key === 'z') || (e.ctrlKey && !e.metaKey && !e.shiftKey && key === 'y');
+      if (!isUndo && !isRedo) return;
       const el = document.activeElement;
-      if (el && (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable)) return;
+      if (el && (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable)) {
+        const isGridInp = el.tagName === 'INPUT' && el.dataset.r !== undefined && !!el.closest('#grid');
+        const initial = el.dataset.initial !== undefined ? el.dataset.initial : el.defaultValue;
+        if (!isGridInp || el.value !== initial) return;
+      }
       e.preventDefault();
-      if (e.shiftKey) redoData(); else undoData();
+      if (isRedo) redoData(); else undoData();
     });
     if (restored) { Reports.setDecimals(S.settings.decimals); renderGrid(); renderReport(); }
     else { renderGrid(); renderReport(); seedExample(); }

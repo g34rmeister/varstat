@@ -9,6 +9,8 @@
     const s = String(v).trim();
     return s === '' || s === '.' || s.toUpperCase() === 'NA';
   };
+  // Written for "no value" in numeric columns only; in a column of labels they stay as they are
+  const isDash = (v) => typeof v === 'string' && /^(-|–|—|n\/a|#n\/a|nan|null)$/i.test(v.trim());
   // Number formats. A lone separator followed by three digits ("1.234", "1,250") is ambiguous, so it is read as a
   // decimal separator unless something else in the same text or column shows that it groups thousands.
   const RX_DOT = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;          // 1.5  .5  1e-3
@@ -17,6 +19,9 @@
   const RX_COMMA_GROUPS = /^[-+]?[1-9]\d{0,2}(,\d{3})+(\.\d+([eE][-+]?\d+)?|[eE][-+]?\d+)?$/; // 1,234  1,234,567  1,234.5  1,234.5e2
   const dotsGroup = (t) => RX_DOT_GROUPS.test(t) && (t.includes(',') || t.split('.').length > 2);
   const commasGroup = (t) => RX_COMMA_GROUPS.test(t) && (t.includes('.') || t.split(',').length > 2);
+  // Texts that show which character is their decimal separator
+  const commaDecimal = (t) => dotsGroup(t) || (RX_COMMA.test(t) && !RX_COMMA_GROUPS.test(t));
+  const pointDecimal = (t) => commasGroup(t) || (t.includes('.') && RX_DOT.test(t) && !RX_DOT_GROUPS.test(t));
   // thousands: '.' or ',' when that character is known to group thousands
   function parseNumber(s, thousands) {
     if (typeof s === 'number') return s;
@@ -33,55 +38,104 @@
   function parseCellNumber(s, preferDecimalComma = false) {
     return parseNumber(s, !preferDecimalComma && typeof s === 'string' && RX_COMMA_GROUPS.test(s.trim()) ? ',' : undefined);
   }
+  // Which character groups thousands in these texts: '.', ',', undefined when nothing shows it, null when they disagree.
+  // "980,5" next to "1.250" shows it too: the comma is the decimal separator, so the point is not.
+  function groupingOf(texts) {
+    const decimalComma = texts.some((t) => RX_COMMA.test(t) && !RX_COMMA_GROUPS.test(t));
+    const decimalDot = texts.some((t) => t.includes('.') && RX_DOT.test(t) && !RX_DOT_GROUPS.test(t));
+    const only = (ch, rx) => { const w = texts.filter((t) => t.includes(ch)); return w.length > 0 && w.every((t) => rx.test(t)); };
+    const dots = texts.some(dotsGroup) || (decimalComma && only('.', RX_DOT_GROUPS));
+    const commas = texts.some(commasGroup) || (decimalDot && only(',', RX_COMMA_GROUPS));
+    return dots && commas ? null : dots ? '.' : commas ? ',' : undefined;
+  }
+  // "1.234" and "1,250" can be read in two ways; "1.234,5" and "1.234.567" cannot
+  const ambiguous = (v) => { const t = String(v).trim(); return (RX_DOT_GROUPS.test(t) && !dotsGroup(t)) || (RX_COMMA_GROUPS.test(t) && !commasGroup(t)); };
+  const noValue = (v) => isMissingToken(v) || isDash(v);
   // Parse a whole column with one format; returns null when some value is not a number
   function parseNumericColumn(raw, explicitThousands) {
-    const texts = raw.filter((v) => !isMissingToken(v) && typeof v !== 'number').map((v) => String(v).trim());
-    let thousands = explicitThousands;
-    if (thousands === undefined) {
-      const hasDots = texts.some(dotsGroup), hasCommas = texts.some(commasGroup);
-      if (hasDots && hasCommas) return null;
-      thousands = hasDots ? '.' : hasCommas ? ',' : undefined;
-    }
-    const values = raw.map((v) => (isMissingToken(v) ? null : parseNumber(v, thousands)));
+    const texts = raw.filter((v) => !noValue(v) && typeof v !== 'number').map((v) => String(v).trim());
+    const thousands = explicitThousands === undefined ? groupingOf(texts) : explicitThousands;
+    if (thousands === null) return null;
+    const values = raw.map((v) => (noValue(v) ? null : parseNumber(v, thousands)));
     return values.some((v) => v !== null) && values.every((v) => v === null || isFinite(v)) ? values : null;
   }
-
-  function splitLine(line, delim) {
-    const out = []; let cur = '', inQ = false, quoted = false;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (inQ) {
-        if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else inQ = false; }
-        else cur += ch;
-      } else if (ch === '"') { inQ = true; quoted = true; }
-      else if (delim === ' ' ? /\s/.test(ch) : ch === delim) {
-        if (delim === ' ') { if (cur !== '' || quoted) { out.push(cur); } cur = ''; quoted = false; while (i + 1 < line.length && /\s/.test(line[i + 1])) i++; }
-        else { out.push(cur); cur = ''; quoted = false; }
-      } else cur += ch;
-    }
-    if (delim !== ' ' || cur !== '' || quoted) out.push(cur);
-    return out;
+  // Turn a text column into numbers with one format for the whole column, as when a file is opened. Entries that are not
+  // numbers become missing and are counted in "lost". When nothing in the column shows whether "1,250" groups thousands,
+  // the interface language decides, as for typed values.
+  function textToNumbers(raw, preferDecimalComma = false) {
+    const texts = raw.filter((v) => !noValue(v)).map((v) => String(v).trim()).filter((t) => isFinite(parseNumber(t)));
+    const found = groupingOf(texts), clash = found === null; // two formats: only entries that show their own format are safe to read
+    let thousands = found || undefined;
+    const withComma = texts.filter((t) => t.includes(','));
+    if (!clash && !thousands && !preferDecimalComma && withComma.length && withComma.every((t) => RX_COMMA_GROUPS.test(t))) thousands = ',';
+    let lost = 0;
+    const values = raw.map((v) => { if (noValue(v)) return null; const x = clash && ambiguous(v) ? NaN : parseNumber(v, thousands); if (isFinite(x)) return x; lost++; return null; });
+    return { values, lost, texts: keptTexts(raw, values) };
+  }
+  // The original texts of a numeric column, kept only when the numbers lose something that may be a code: 1.1 and 1.10
+  // become the same number, and 01 loses its zero. Changing the variable to text brings them back.
+  function keptTexts(raw, values) {
+    const texts = raw.map((v, i) => (values[i] === null ? null : String(v).trim()));
+    const seen = new Map();
+    const loses = texts.some((t, i) => {
+      if (t === null) return false;
+      if (/^0\d/.test(t)) return true;
+      const first = seen.get(values[i]);
+      if (first === undefined) { seen.set(values[i], t); return false; }
+      return first !== t;
+    });
+    return loses ? texts : undefined;
+  }
+  // A cell of a column as text, in its original spelling when that was kept and still belongs to the value
+  function cellText(c, i) {
+    const v = c.values[i], t = c.texts && c.texts[i];
+    if (v === null || v === undefined) return null;
+    return typeof t === 'string' && [undefined, '.', ','].some((g) => parseNumber(t, g) === v) ? t : String(v);
   }
 
-  function splitRecords(text) {
-    // split on newlines not inside quotes
-    const recs = []; let cur = '', inQ = false;
-    for (let i = 0; i < text.length; i++) {
+  /* Split delimited text into records of fields. A quote opens a quoted field only at the start of the field, and only if a
+     matching quote ends it, so marks inside a cell (1/2" drip) are plain characters and cannot swallow the rows below. */
+  function readRecords(text, delim, limit = Infinity) {
+    const n = text.length, space = delim === ' ';
+    const isBlank = (ch) => ch === ' ' || ch === '\t' || ch === '\u00a0';
+    const isDelim = (ch) => (space ? isBlank(ch) : ch === delim);
+    const isBreak = (ch) => ch === '\n' || ch === '\r';
+    // position of the quote that closes the one at i, or -1
+    const closing = (i) => {
+      let crossed = false;
+      for (let j = i + 1; j < n; j++) {
+        if (isBreak(text[j])) crossed = true;
+        if (text[j] !== '"') continue;
+        if (text[j + 1] === '"') { j++; continue; }
+        let e = j + 1; while (e < n && !isDelim(text[e]) && isBlank(text[e])) e++;
+        if (e >= n || isDelim(text[e]) || isBreak(text[e])) return j;
+        if (crossed) return -1;
+      }
+      return -1;
+    };
+    const recs = [];
+    let rec = [], cur = '', quoted = false, filled = false;
+    const endField = () => { if (!space || cur !== '' || quoted) rec.push(cur); cur = ''; quoted = false; };
+    const endRecord = () => { endField(); if (filled) recs.push(rec); rec = []; filled = false; };
+    for (let i = 0; i < n && recs.length < limit; i++) {
       const ch = text[i];
-      if (ch === '"') inQ = !inQ;
-      if (!inQ && (ch === '\n' || ch === '\r')) { if (ch === '\r' && text[i + 1] === '\n') i++; recs.push(cur); cur = ''; }
-      else cur += ch;
+      if (isBreak(ch)) { if (ch === '\r' && text[i + 1] === '\n') i++; endRecord(); continue; }
+      if (ch === '"' && !quoted && cur.trim() === '') {
+        const end = closing(i);
+        if (end >= 0) { cur += text.slice(i + 1, end).replace(/""/g, '"'); quoted = filled = true; i = end; continue; }
+      }
+      if (isDelim(ch)) { if (!space) filled = filled || ch.trim() !== ''; endField(); continue; }
+      cur += ch;
+      if (!filled && ch.trim() !== '') filled = true;
     }
-    if (cur.length) recs.push(cur);
-    return recs.filter((r) => r.trim().length);
+    if (recs.length < limit && (rec.length || cur !== '' || quoted)) endRecord();
+    return recs;
   }
 
-  function sniffDelimiter(lines) {
-    const cands = ['\t', ';', ','];
-    const sample = lines.slice(0, 20);
+  function sniffDelimiter(text) {
     let best = null, bestScore = 0;
-    for (const d of cands) {
-      const counts = sample.map((l) => splitLine(l, d).length);
+    for (const d of ['\t', ';', ',']) {
+      const counts = readRecords(text, d, 20).map((r) => r.length);
       const c0 = counts[0];
       if (c0 < 2) continue;
       const consistent = counts.filter((c) => c === c0).length / counts.length;
@@ -90,10 +144,11 @@
     }
     if (best) return best;
     // whitespace-separated?
-    const counts = sample.map((l) => splitLine(l.trim(), ' ').length);
+    const counts = readRecords(text, ' ', 20).map((r) => r.length);
     if (counts[0] > 1 && counts.every((c) => c === counts[0])) return ' ';
     // single column file (possibly with decimal commas)
-    if (sample.every((l) => splitLine(l, ',').length <= 2 && !l.includes(';') && !l.includes('\t'))) return '\u0000';
+    const none = (d) => readRecords(text, d, 20).every((r) => r.length < 2);
+    if (readRecords(text, ',', 20).every((r) => r.length <= 2) && none(';') && none('\t')) return '\u0000';
     return ',';
   }
 
@@ -102,7 +157,25 @@
   }
   function makeColumn(name, raw, explicitThousands) {
     const nums = parseNumericColumn(raw, explicitThousands);
-    return { name: String(name).trim() || 'V', type: nums ? 'numeric' : 'text', values: nums || raw.map((v) => (isMissingToken(v) ? null : String(v).trim())) };
+    const col = { name: String(name).trim() || 'V', type: nums ? 'numeric' : 'text', values: nums || raw.map((v) => (isMissingToken(v) ? null : String(v).trim())) };
+    const texts = nums && keptTexts(raw, nums);
+    if (texts) col.texts = texts;
+    return col;
+  }
+  // Text columns that are numbers except for a few entries, or that mix two number formats: [{ name, entries }]
+  function nearlyNumeric(columns) {
+    const out = [];
+    for (const c of columns) {
+      if (c.type !== 'text') continue;
+      const vals = c.values.filter((v) => v !== null && !isDash(v));
+      const labels = vals.filter((v) => !isFinite(parseNumber(v)));
+      if (vals.length - labels.length < 2 || labels.length * 2 >= vals.length) continue;
+      const nums = vals.filter((v) => isFinite(parseNumber(v))).map((v) => String(v).trim()), format = groupingOf(nums);
+      const odd = format === null ? [nums.find(commaDecimal), nums.find(pointDecimal)] : nums.filter((t) => !isFinite(parseNumber(t, format)));
+      const entries = [...new Set([...labels, ...odd])];
+      if (entries.length) out.push({ name: c.name, entries });
+    }
+    return out;
   }
 
   function uniqueNames(cols) {
@@ -118,12 +191,11 @@
 
   function parseDelimited(text, opts = {}) {
     text = text.replace(/^﻿/, '');
-    const lines = splitRecords(text);
-    if (!lines.length) throw new Error(T('The file is empty.'));
-    const delim = opts.delimiter || sniffDelimiter(lines);
-    const split = (l) => splitLine(delim === ' ' ? l.trim() : l, delim);
-    const header = split(lines[0]).map((h) => h.trim());
-    const rows = lines.slice(1).map(split);
+    if (!text.trim()) throw new Error(T('The file is empty.'));
+    const delim = opts.delimiter || sniffDelimiter(text);
+    const records = readRecords(text, delim);
+    const header = records[0].map((h) => h.trim());
+    const rows = records.slice(1);
     const explicitThousands = opts.decimalComma === true ? '.' : opts.decimalComma === false ? ',' : undefined;
     let decimalComma = opts.decimalComma;
     if (decimalComma === undefined) {
@@ -143,12 +215,34 @@
     const width = Math.max(header.length, ...m.map((r) => r.length));
     while (header.length < width) header.push('V' + (header.length + 1));
     const cols = header.map((h, j) => {
-      const raw = m.slice(1).map((r) => r[j]);
-      const nums = parseNumericColumn(raw);
-      if (nums) return { name: h.trim(), type: 'numeric', values: nums };
-      return { name: h.trim(), type: 'text', values: raw.map((v) => (isMissingToken(v) ? null : String(v).trim())) };
+      return { ...makeColumn(h, m.slice(1).map((r) => r[j])), name: h.trim() };
     });
     return { columns: uniqueNames(cols) };
+  }
+  /* A worksheet with its merged cells filled. toMatrix turns the sheet into rows of arrays. Each column keeps the values
+     copied into it, so that a response with copies can be reported: they look like replicates but are not. */
+  function fromSheet(sheet, toMatrix) {
+    const before = toMatrix(sheet), filledCells = fillMergedCells(sheet), after = toMatrix(sheet);
+    const empty = (v) => v === null || v === undefined || String(v).trim() === '';
+    const ds = fromMatrix(after), rows = after.map((r, i) => i).filter((i) => after[i].some((v) => !empty(v))).slice(1);
+    ds.columns.forEach((c, j) => {
+      const copied = rows.map((i, k) => (empty(before[i] && before[i][j]) && !empty(after[i][j]) ? c.values[k] : null));
+      if (copied.some((v) => v !== null)) c.copied = copied;
+    });
+    return { ...ds, filledCells };
+  }
+  /* A merged cell holds its value only in the first cell, so the other rows of a merged treatment or block would load empty
+     and be left out. Copy the value down its rows; merges in the header row are left alone. Returns the cells filled. */
+  function fillMergedCells(sheet) {
+    const addr = (r, c) => { let s = ''; for (let k = c + 1; k > 0; k = Math.floor((k - 1) / 26)) s = String.fromCharCode(65 + (k - 1) % 26) + s; return s + (r + 1); };
+    const has = (a) => sheet[a] && sheet[a].v !== undefined && sheet[a].v !== null && String(sheet[a].v).trim() !== '';
+    let first = Infinity, filled = 0;
+    for (const a of Object.keys(sheet)) if (a[0] !== '!' && has(a)) first = Math.min(first, +a.replace(/^[A-Z]+/, '') - 1);
+    for (const m of sheet['!merges'] || []) {
+      if (m.s.r <= first || !has(addr(m.s.r, m.s.c))) continue;
+      for (let r = m.s.r + 1; r <= m.e.r; r++) if (!has(addr(r, m.s.c))) { sheet[addr(r, m.s.c)] = { ...sheet[addr(m.s.r, m.s.c)] }; filled++; }
+    }
+    return filled;
   }
 
   function toCSV(ds, { delimiter = ',', decimalComma = false } = {}) {
@@ -161,7 +255,13 @@
     };
     const n = nRows(ds);
     const lines = [ds.columns.map((c) => esc(c.name)).join(delimiter)];
-    for (let i = 0; i < n; i++) lines.push(ds.columns.map((c) => esc(c.values[i])).join(delimiter));
+    // codes such as 1.10 keep their spelling, so that they are still there when the file is opened again
+    // (with a decimal point, and only when that spelling still gives the same number: 1.250 may stand for 1250)
+    const cell = (c, i) => {
+      const t = c.texts && !decimalComma ? cellText(c, i) : null, s = t !== null && RX_COMMA.test(t) ? t.replace(',', '.') : t;
+      return s !== null && RX_DOT.test(s) && Number(s) === c.values[i] ? s : esc(c.values[i]);
+    };
+    for (let i = 0; i < n; i++) lines.push(ds.columns.map((c) => cell(c, i)).join(delimiter));
     return lines.join('\r\n') + '\r\n';
   }
   const nRows = (ds) => Math.max(0, ...ds.columns.map((c) => c.values.length));
@@ -244,7 +344,7 @@
 
   function numericValues(col) { return col.values.filter((v) => typeof v === 'number' && isFinite(v)); }
 
-  const Data = { parseDelimited, fromMatrix, toCSV, parseFDT, parseNumber, parseCellNumber, nRows, makeColumn, numericValues, uniqueNames };
+  const Data = { parseDelimited, fromMatrix, toCSV, parseFDT, parseNumber, parseCellNumber, nRows, makeColumn, numericValues, uniqueNames, textToNumbers, cellText, nearlyNumeric, fillMergedCells, fromSheet };
   root.Data = Data;
   if (typeof module !== 'undefined' && module.exports) module.exports = Data;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

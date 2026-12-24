@@ -45,7 +45,9 @@
     const stepsBar = h('div', { class: 'steps' });
     const content = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '14px' } });
     const d = dialog({ title: T('Analysis of variance'), body: [stepsBar, content] });
+    let addPending = () => true; // adds the source still in the box; false when it cannot be read
     const go = (n) => {
+      if (n > 1 && step === 1 && !addPending()) return;
       if (n > 1 && step === 1 || n > 1 && !parsed.length) { try { parsed = A.parseModel(st.terms, colNames()); if (!parsed.some((t) => t.type === 'effect')) throw new Error(T('Add at least one source of variation that is not an error.')); } catch (e) { showError(e); return; } }
       step = n; render();
     };
@@ -62,7 +64,7 @@
     }
     function renderModel() {
       const editor = inp({ placeholder: T('e.g. Block, A*B, error=Block*A, Tree(Prov)'), 'aria-label': T('Source of variation') });
-      const vars = listbox(varItems(), { onActivate: (v, dbl) => { if (dbl) { st.terms.push(quoteName(v)); editor.value = ''; parsed = []; renderList(); } else { editor.value += quoteName(v); editor.focus(); } } });
+      const vars = listbox(varItems(), { onActivate: (v, dbl, moved) => { if (moved) return; if (dbl) { st.terms.push(quoteName(v)); editor.value = ''; parsed = []; renderList(); } else { editor.value += quoteName(v); editor.focus(); } } });
       const list = h('div', { class: 'listbox', style: { minHeight: '200px' } });
       const renderList = () => {
         list.innerHTML = '';
@@ -75,7 +77,8 @@
             h('button', { class: 'btn ghost sm', 'aria-label': T('Remove'), onclick: () => { st.terms.splice(i, 1); parsed = []; renderList(); } }, '✕')));
         });
       };
-      const add = () => { const v = editor.value.trim(); if (!v) return; try { A.parseTerm(v, colNames()); st.terms.push(v); editor.value = ''; parsed = []; renderList(); editor.focus(); } catch (e) { showError(e); } };
+      const add = () => { const v = editor.value.trim(); if (!v) return true; try { A.parseTerm(v, colNames()); st.terms.push(v); editor.value = ''; parsed = []; renderList(); editor.focus(); return true; } catch (e) { showError(e); editor.focus(); return false; } };
+      addPending = () => { if (st.terms.includes(editor.value.trim())) editor.value = ''; return add(); };
       editor.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
       const ins = (t) => () => { editor.value += t; editor.focus(); };
       renderList();
@@ -87,6 +90,11 @@
           h('button', { class: 'btn', onclick: () => { const kw = I18N.lang === 'pt' ? 'erro=' : 'error='; editor.value = kw + editor.value; editor.focus(); } }, I18N.lang === 'pt' ? 'erro=' : 'error='), h('button', { class: 'btn primary', onclick: add }, T('Add')))),
         h('div', { class: 'callout' }, T('Examples — blocks: Block, Trt. Split plot: Block, A, error=Block*A, B, A*B. Nested: Tree(Prov).')));
     }
+    // Two errors are mixed when a whole-plot factor is compared within subplot levels: fill in the combined variance for it
+    const complexFor = (ti, U) => {
+      const r = A.unfoldRule(parsed, ti, U, (f) => A.levelsOf(col(f).values).length);
+      return r && r.k ? { use: true, b: r.b, k: r.k, ea: r.ea, eb: r.eb, auto: true } : { use: false, b: 1, k: 2, ea: r ? r.ea : 1, eb: r ? r.eb : 2, auto: true };
+    };
     function renderTests() {
       const nErr = parsed.filter((t) => t.type === 'error').length + 1;
       const keys = termKeys(parsed);
@@ -98,14 +106,14 @@
         const list = st.opts[tkey] || (st.opts[tkey] = []);
         const card = h('div', { class: 'src-card' });
         const body = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } });
-        const draw = () => { body.innerHTML = ''; list.forEach((op, oi) => body.append(optionRow(t, op, () => { list.splice(oi, 1); draw(); }, nErr))); };
+        const draw = () => { body.innerHTML = ''; list.forEach((op, oi) => body.append(optionRow(t, ti, op, () => { list.splice(oi, 1); draw(); }, nErr))); };
         card.append(h('div', { class: 'src-title' }, h('b', null, t.label), h('span', { class: 'pill' }, T('tested by {0}', testedBy)),
-          h('button', { class: 'btn sm', style: { marginLeft: 'auto' }, onclick: () => { if (list.length >= 7) return toast(T('At most 7 tests per source.')); list.push({ test: 'tukey', alpha: 0.05, unfold: t.factors[0], regTerms: [1, 2], contrasts: [], kratio: 100, complex: { use: false, b: 1, k: 2, ea: 1, eb: 2 } }); draw(); } }, T('+ Add test'))), body);
+          h('button', { class: 'btn sm', style: { marginLeft: 'auto' }, onclick: () => { if (list.length >= 7) return toast(T('At most 7 tests per source.')); list.push({ test: 'tukey', alpha: 0.05, unfold: t.factors[0], regTerms: [1, 2], contrasts: [], kratio: 100, complex: complexFor(ti, t.factors[0]) }); draw(); } }, T('+ Add test'))), body);
         draw();
         content.append(card);
       });
     }
-    function optionRow(t, op, remove, nErr) {
+    function optionRow(t, ti, op, remove, nErr) {
       const multi = t.all.length > 1;
       const testSel = sel(TESTS(), op.test);
       const alpha = inp({ value: String(op.alpha), inputmode: 'decimal', 'aria-label': T('Significance level') });
@@ -124,12 +132,14 @@
         if (op.test === 'contrasts') extra.append(contrastEditor(op, factor()));
         if (op.test === 'wallerduncan') { const kr = inp({ value: String(op.kratio || 100), style: { maxWidth: '120px' } }); kr.addEventListener('input', () => { op.kratio = num(kr); }); extra.append(field(T('k-ratio (100 ≈ 5%, 500 ≈ 1%, 50 ≈ 10%)'), kr)); }
         if (multi && nErr > 1) {
+          if (op.complex.auto) op.complex = complexFor(ti, op.unfold); // the model or the factor may have changed
           const cx = chk(T('Use a complex variance (Satterthwaite)'), op.complex.use);
           const fb = inp({ value: String(op.complex.b) }), fk = inp({ value: String(op.complex.k) }), fa = inp({ value: String(op.complex.ea) }), fe = inp({ value: String(op.complex.eb) });
           const upd = () => { op.complex = { use: cx.c.checked, b: num(fb), k: num(fk), ea: Math.round(num(fa)), eb: Math.round(num(fe)) }; grid.hidden = !cx.c.checked; };
           [fb, fk, fa, fe].forEach((x) => x.addEventListener('input', upd)); cx.c.addEventListener('change', upd);
           const grid = h('div', { class: 'row' }, field('b', fb), field('k', fk), field(T('Error a (number)'), fa), field(T('Error b (number)'), fe));
           grid.hidden = !op.complex.use;
+          if (op.complex.auto && op.complex.use) extra.append(h('div', { class: 'note' }, T('{0} and this interaction are tested by different errors, so this comparison uses the complex variance. The values come from the model.', op.unfold)));
           extra.append(cx.el, h('div', { class: 'note' }, 'VC = [MS(error a) + b·MS(error b)] / k'), grid);
         }
       };
@@ -414,16 +424,18 @@
   // =====================================================================
   function termBuilder(terms) {
     const editor = inp({ placeholder: T('e.g. X1, X1^2, X2*X3, (X2*X3)^0.5'), 'aria-label': T('Regressor') });
-    const vars = listbox(varItems((c) => c.type === 'numeric'), { onActivate: (v, dbl) => { if (dbl) { terms.push(quoteName(v)); draw(); } else { editor.value += quoteName(v); editor.focus(); } } });
+    const vars = listbox(varItems((c) => c.type === 'numeric'), { onActivate: (v, dbl, moved) => { if (moved) return; if (dbl) { terms.push(quoteName(v)); draw(); } else { editor.value += quoteName(v); editor.focus(); } } });
     const list = h('div', { class: 'listbox', style: { minHeight: '150px' } });
     const draw = () => { list.innerHTML = ''; if (!terms.length) list.append(h('div', { class: 'empty' }, T('No regressors yet.'))); terms.forEach((t, i) => list.append(h('div', { class: 'item' }, h('span', { class: 'pill' }, 'b' + (i + 1)), h('span', { class: 'grow mono' }, t), h('button', { class: 'btn ghost sm', 'aria-label': T('Remove'), onclick: () => { terms.splice(i, 1); draw(); } }, '✕')))); };
-    const add = () => { const t = editor.value.trim(); if (!t) return; try { window.Regress.parseExpr(t, colNames()); terms.push(t); editor.value = ''; draw(); } catch (e) { showError(e); } };
+    const add = () => { const t = editor.value.trim(); if (!t) return true; try { window.Regress.parseExpr(t, colNames()); terms.push(t); editor.value = ''; draw(); return true; } catch (e) { showError(e); return false; } };
     editor.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
     draw();
     const ops = ['+', '-', '*', '/', '^', '(', ')'].map((o) => h('button', { class: 'btn opbtn', onclick: () => { editor.value += o; editor.focus(); } }, o));
-    return h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
+    const el = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
       h('div', { class: 'cols2' }, h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Variables (click to insert, double-click to add)')), vars), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Regressors in the model')), list, h('div', null, h('button', { class: 'btn sm', onclick: () => { terms.length = 0; draw(); } }, T('Clear'))))),
       h('div', { class: 'field' }, h('label', { for: editor.id }, T('Build a regressor')), h('div', { class: 'editor-line' }, editor, ...ops, h('button', { class: 'btn primary', onclick: add }, T('Add')))));
+    el.addPending = () => { if (terms.includes(editor.value.trim())) editor.value = ''; return add(); }; // adds the term still in the box
+    return el;
   }
   function regression() {
     if (!requireData()) return;
@@ -432,10 +444,12 @@
     const ys = listbox(varItems((c) => c.type === 'numeric'), { multi: true, selected: saved.y.filter((n) => col(n)) });
     const o = { type1: chk(T('Type I sums of squares'), true), type2: chk(T('Type II sums of squares'), true), partialR2: chk(T('Partial and semipartial R²'), false), xtx: chk("X'X", false), xtxi: chk("(X'X)⁻¹", false), predicted: chk(T('Predicted values and residuals (with diagnostics)'), false), standardized: chk(T('Standardized coefficients'), false) };
     const alpha = inp({ value: '0.05' });
-    dialog({ title: T('Linear regression'), body: [termBuilder(terms), h('div', { class: 'cols2' }, h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Response variables (Y)')), ys), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Options')), h('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } }, ...Object.values(o).map((x) => x.el), field(T('α for confidence intervals'), alpha))))],
+    const builder = termBuilder(terms);
+    dialog({ title: T('Linear regression'), body: [builder, h('div', { class: 'cols2' }, h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Response variables (Y)')), ys), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Options')), h('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } }, ...Object.values(o).map((x) => x.el), field(T('α for confidence intervals'), alpha))))],
       actions: [{ label: T('Fit'), primary: true, onClick: (close) => {
         try {
           const ySel = ys.getSelected();
+          if (!builder.addPending()) return;
           if (!terms.length) return toast(T('Add at least one regressor.'));
           if (!ySel.length) return toast(T('Select a response variable.'));
           const opts = Object.fromEntries(Object.entries(o).map(([k, x]) => [k, x.c.checked])); opts.alpha = validAlpha(num(alpha));
@@ -453,9 +467,11 @@
     let method = 'stepwise';
     const mg = radioGroup(nid('m'), [['backward', T('Backward')], ['forward', T('Forward')], ['stepwise', T('Stepwise')]], method, (m) => { method = m; });
     const ain = inp({ value: '0.15' }), aout = inp({ value: '0.15' });
-    dialog({ title: T('Model selection'), body: [field(T('Response variable (Y)'), y), h('span', { class: 'lbl' }, T('Candidate regressors')), termBuilder(terms), h('div', { class: 'row' }, h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Method')), mg), field(T('Significance level to enter'), ain), field(T('Significance level to stay'), aout))],
+    const builder = termBuilder(terms);
+    dialog({ title: T('Model selection'), body: [field(T('Response variable (Y)'), y), h('span', { class: 'lbl' }, T('Candidate regressors')), builder, h('div', { class: 'row' }, h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Method')), mg), field(T('Significance level to enter'), ain), field(T('Significance level to stay'), aout))],
       actions: [{ label: T('Select model'), primary: true, onClick: (close) => {
         try {
+          if (!builder.addPending()) return;
           if (terms.length < 1) return toast(T('Add candidate regressors.'));
           const so = { method, alphaIn: validAlpha(num(ain), T('Significance level to enter')), alphaOut: validAlpha(num(aout), T('Significance level to stay')) };
           S.lastSel = { dsToken: S.dsToken, terms: terms.slice(), y: y.value };

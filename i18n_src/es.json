@@ -738,5 +738,21 @@
 "Select a classification variable with 2 levels.": "Seleccione una variable de clasificación con 2 niveles.",
 "Backward": "Backward (hacia atrás)",
 "Forward": "Forward (hacia adelante)",
-"Stepwise": "Stepwise (por pasos)"
+"Stepwise": "Stepwise (por pasos)",
+"{0}: {1} were read as the same number and count as one level. If they are different codes, change {0} to a text variable.": "{0}: {1} se leyeron como el mismo número y cuentan como un solo nivel. Si son códigos distintos, cambie {0} a variable de texto.",
+"{0} ({1}) also contains the effect of {2}, which is not listed before it. List {2} first, or the tests that use this error will be wrong.": "{0} ({1}) también contiene el efecto de {2}, que no aparece antes. Ponga {2} antes; de lo contrario, las pruebas que usan este error serán incorrectas.",
+"{0} also contains the effect of {1}, which is not listed before it, so its F test is not a test of the interaction alone.": "{0} también contiene el efecto de {1}, que no aparece antes, así que su prueba F no prueba solo la interacción.",
+"{0} has a single level in the rows used, so it cannot be tested.": "{0} tiene un solo nivel en las filas usadas, así que no se puede probar.",
+"{0} has zero degrees of freedom, because the sources listed before it already contain it. Check the order of the sources.": "{0} tiene cero grados de libertad, porque las fuentes anteriores ya lo contienen. Revise el orden de las fuentes.",
+"The data are unbalanced ({0}). Sums of squares are sequential (type I): each source is adjusted only for the sources listed before it, so the order matters.": "Los datos no están balanceados ({0}). Las sumas de cuadrados son secuenciales (tipo I): cada fuente se ajusta solo por las fuentes anteriores, así que el orden importa.",
+"These are plain averages of {0}, not adjusted for {1}. Because the data are unbalanced, the differences below can come from {1} instead of {0}.": "Estos son promedios simples de {0}, sin ajustar por {1}. Como los datos no están balanceados, las diferencias de abajo pueden deberse a {1} y no a {0}.",
+"To compare {0} within {1}, this model calls for error a = {2}, error b = {3}, b = {4} and k = {5}. Other values were used.": "Para comparar {0} dentro de {1}, este modelo requiere error a = {2}, error b = {3}, b = {4} y k = {5}. Se usaron otros valores.",
+"Comparing {0} within {1} mixes two errors, but only {2} was used, so the results below can be wrong. Use the complex variance with error a = {3}, error b = {4}, b = {5} and k = {6}.": "Comparar {0} dentro de {1} combina dos errores, pero solo se usó {2}, así que los resultados de abajo pueden ser incorrectos. Use la varianza compleja con error a = {3}, error b = {4}, b = {5} y k = {6}.",
+"Comparing {0} within {1} mixes several errors, but only {2} was used, so the results below can be wrong. Consider a complex variance.": "Comparar {0} dentro de {1} combina varios errores, pero solo se usó {2}, así que los resultados de abajo pueden ser incorrectos. Considere una varianza compleja.",
+"{0} was read as text because of: {1}.": "{0} se leyó como texto debido a: {1}.",
+"{0} and this interaction are tested by different errors, so this comparison uses the complex variance. The values come from the model.": "{0} y esta interacción se prueban con errores distintos, así que esta comparación usa la varianza compleja. Los valores vienen del modelo.",
+"Empty cells filled from merged cells: {0}.": "Celdas vacías llenadas desde celdas combinadas: {0}.",
+"{0}: entries that are not numbers and became missing values: {1}.": "{0}: entradas que no son números y quedaron como valores faltantes: {1}.",
+"Rows with {2} left out for having no value in {3}: {0} of {1}.": "Filas con {2} que quedaron fuera por no tener valor en {3}: {0} de {1}.",
+"{0} of the {1} values of {2} were copied from merged cells when the file was opened, and each counts as a separate observation. If a merged cell holds a single measurement, delete the copies, or the tests may find differences that are not real.": "{0} de los {1} valores de {2} se copiaron de celdas combinadas al abrir el archivo, y cada uno cuenta como una observación separada. Si una celda combinada contiene una sola medición, borre las copias, o las pruebas podrían encontrar diferencias que no son reales."
 }

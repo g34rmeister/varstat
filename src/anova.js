@@ -99,11 +99,12 @@
     if (facNames.includes(yName)) throw new Error(T('The response "{0}" is also used as a source of variation.', yName));
     const F = Object.fromEntries(facNames.map((n) => [n, col(n)]));
     const tf = TRANSFORMS[transform] || TRANSFORMS.none;
-    const idx = [];
+    const idx = [], leftOut = { rows: 0, factors: [] };
     for (let i = 0; i < Y.length; i++) {
       const v = typeof Y[i] === 'number' ? Y[i] : (isMissing(Y[i]) ? NaN : Number(Y[i]));
       if (!isFinite(v)) continue;
-      if (facNames.some((n) => isMissing(F[n][i]))) continue;
+      const noLevel = facNames.filter((n) => isMissing(F[n][i]));
+      if (noLevel.length) { leftOut.rows++; for (const nm of noLevel) if (!leftOut.factors.includes(nm)) leftOut.factors.push(nm); continue; }
       if (!tf.ok(v)) throw new Error(T('Transformation {0} cannot be applied: "{1}" has value {2} (row {3}).', tf.label, yName, v, i + 1));
       idx.push(i);
     }
@@ -149,7 +150,7 @@
     }
     const errorList = [...errorObjs, residual];
     const cv = errorList.map((e) => ({ name: e.errorName || e.label, cv: ybar !== 0 ? 100 * Math.sqrt(e.ms) / Math.abs(ybar) : NaN }));
-    return { yName, transform, tfLabel: tf.label, n, idx, y, yOrig, ybar, ybarOrig: L.mean(yOrig), sst, rows, residual, errorList, cv, F, terms };
+    return { yName, transform, tfLabel: tf.label, n, idx, y, yOrig, ybar, ybarOrig: L.mean(yOrig), sst, rows, residual, errorList, cv, F, terms, leftOut };
   }
 
   // Group means for a set of factor names
@@ -167,6 +168,93 @@
     out.sort((a, b) => { for (let j = 0; j < names.length; j++) { const d = naturalCompare(a.levels[j], b.levels[j]); if (d) return d; } return 0; });
     return out;
   }
+
+  // ---------------- model checks ----------------
+  const covers = (big, small) => small.every((n) => big.includes(n));
+
+  // Do the cells of a and b cross in proportion (n_ij = n_i·n_j / n)? If not, plain averages over a also carry effects of b.
+  // Factors in both sets are held fixed. When every level of one side falls in a single level of the other, the two are
+  // nested rather than crossed and there is nothing to adjust.
+  function crossBalanced(fit, a, b) {
+    const shared = a.filter((n) => b.includes(n)), ra = a.filter((n) => !shared.includes(n)), rb = b.filter((n) => !shared.includes(n));
+    const key = (names, i) => names.map((nm) => String(fit.F[nm][fit.idx[i]])).join('\u0001');
+    const inc = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+    const strata = new Map();
+    for (let i = 0; i < fit.n; i++) {
+      const ks = key(shared, i), ka = key(ra, i), kb = key(rb, i);
+      let st = strata.get(ks);
+      if (!st) { st = { n: 0, a: new Map(), b: new Map(), ab: new Map() }; strata.set(ks, st); }
+      st.n++; inc(st.a, ka); inc(st.b, kb);
+      let row = st.ab.get(ka); if (!row) { row = new Map(); st.ab.set(ka, row); }
+      inc(row, kb);
+    }
+    for (const st of strata.values()) {
+      let cells = 0; for (const row of st.ab.values()) cells += row.size;
+      if (cells === st.a.size || cells === st.b.size) continue;
+      if (cells !== st.a.size * st.b.size) return false;
+      for (const [ka, row] of st.ab) for (const [kb, nij] of row) if (nij * st.n !== st.a.get(ka) * st.b.get(kb)) return false;
+    }
+    return true;
+  }
+  // Sources whose effects are mixed into the plain averages of the given factors
+  function notAdjustedFor(fit, names) {
+    return fit.rows.filter((r) => !covers(r.term.all, names) && !covers(names, r.term.all) && !crossBalanced(fit, names, r.term.all)).map((r) => r.term.label);
+  }
+  // Pairs of effects whose sequential sums of squares depend on which one is listed first
+  function unbalancedPairs(fit) {
+    const eff = fit.rows.filter((r) => r.term.type === 'effect').map((r) => r.term), out = [];
+    for (let i = 0; i < eff.length; i++) for (let j = i + 1; j < eff.length; j++) {
+      const a = eff[i].all, b = eff[j].all;
+      if (a.some((n) => b.includes(n))) continue; // seen in the pairs of simpler effects
+      if (!crossBalanced(fit, a, b)) out.push(`${eff[i].label} × ${eff[j].label}`);
+    }
+    return out;
+  }
+  // Simpler effects of a crossed term that no earlier term removes, so they end up in the sum of squares of this one
+  function pooledEffects(terms, i) {
+    const t = terms[i], k = t.factors.length, out = [];
+    if (k < 2) return out;
+    for (let size = 1; size < k && !out.length; size++) {
+      for (let mask = 1; mask < (1 << k) - 1; mask++) {
+        const sub = t.factors.filter((_, j) => mask & (1 << j));
+        if (sub.length !== size) continue;
+        const need = [...sub, ...t.within];
+        if (!terms.slice(0, i).some((e) => covers(e.all, need))) out.push(makeTerm('effect', sub, t.within).label);
+      }
+    }
+    return out;
+  }
+  /* Comparing U within levels of the other factors of terms[ti] needs a combined variance when U and the interaction are
+     tested by different errors: [MS(error of U) + (k − 1)·MS(error of the interaction)] / k, with k levels of the other
+     factors. Returns null when one error is enough, and no k when more than two errors are involved. */
+  function unfoldRule(terms, ti, U, nLevels) {
+    const t = terms[ti];
+    if (!t || t.within.includes(U) || t.all.length < 2) return null;
+    const nErr = terms.filter((x) => x.type === 'error').length + 1;
+    const errOf = (i) => { let e = 0; for (let j = 0; j < terms.length; j++) if (terms[j].type === 'error') { e++; if (j > i) return e; } return nErr; };
+    const errOfFactor = (f) => { const i = terms.findIndex((x) => x.type === 'effect' && x.all.length === 1 && x.all[0] === f); return i < 0 ? errOf(ti) : errOf(i); };
+    const ea = errOfFactor(U), eb = errOf(ti);
+    if (ea === eb) return null;
+    const others = t.all.filter((f) => f !== U);
+    // Factors inside the error of U are the same on both sides of the comparison, so their own errors cancel
+    const own = terms.filter((x) => x.type === 'error')[ea - 1];
+    const sub = others.length === 1 ? others : others.filter((f) => errOfFactor(f) !== ea && !(own && own.all.includes(f)));
+    if (!sub.length || (others.length > 1 && sub.some((f) => errOfFactor(f) !== eb))) return { ea, eb };
+    const k = sub.reduce((p, f) => p * nLevels(f), 1);
+    return k > 1 ? { ea, eb, b: k - 1, k } : null;
+  }
+  // Different texts of one column that were read as the same number, such as 1.1 and 1.10
+  function mergedCodes(column) {
+    if (!column || column.type !== 'numeric' || !column.texts) return [];
+    const by = new Map();
+    column.values.forEach((v, i) => { const t = column.texts[i]; if (typeof v === 'number' && typeof t === 'string') { if (!by.has(v)) by.set(v, new Set()); by.get(v).add(t); } });
+    return [...by.values()].filter((x) => x.size > 1).flatMap((x) => [...x]);
+  }
+  const mergedCodesWarning = (column) => {
+    const codes = mergedCodes(column);
+    return codes.length ? { type: 'warning', text: T('{0}: {1} were read as the same number and count as one level. If they are different codes, change {0} to a text variable.', column.name, listSome(codes, 6)) } : null;
+  };
+  const listSome = (a, max) => a.slice(0, max).join(', ') + (a.length > max ? ', …' : '');
 
   // ---------------- multiple comparisons ----------------
   const harmonic = (ns) => ns.length / ns.reduce((s, v) => s + 1 / v, 0);
@@ -445,6 +533,7 @@
     notes.push([T('Overall mean'), fit.ybar], [T('Number of observations'), fit.n]);
     if (transform && transform !== 'none') notes.push([T('Overall mean (original scale)'), fit.ybarOrig]);
     blocks.push({ type: 'kv', rows: notes });
+    blocks.push(...modelWarnings(data, fit));
     for (const r of fit.rows) if (r.term.type === 'error' && r.df === 0) blocks.push({ type: 'warning', text: T('{0} ({1}) has zero degrees of freedom — check the model.', r.errorName, r.term.label) });
 
     // options per source
@@ -460,6 +549,33 @@
     return { fit, blocks };
   }
 
+  // What a reader should know before trusting the table: rows that were not used, and models that do not test what they seem to
+  function modelWarnings(data, fit) {
+    const out = [], warn = (text) => out.push({ type: 'warning', text });
+    if (fit.leftOut.rows) warn(T('Rows with {2} left out for having no value in {3}: {0} of {1}.', fit.leftOut.rows, fit.leftOut.rows + fit.n, fit.yName, fit.leftOut.factors.join(', ')));
+    const { values, copied = [] } = data.columns.find((c) => c.name === fit.yName);
+    const copies = fit.idx.filter((i) => typeof copied[i] === 'number' && copied[i] === values[i]).length; // an edited cell is no longer a copy
+    if (copies) warn(T('{0} of the {1} values of {2} were copied from merged cells when the file was opened, and each counts as a separate observation. If a merged cell holds a single measurement, delete the copies, or the tests may find differences that are not real.', copies, fit.n, fit.yName));
+    for (const nm of Object.keys(fit.F)) { const w = mergedCodesWarning(data.columns.find((c) => c.name === nm)); if (w) out.push(w); }
+    const terms = fit.rows.map((r) => r.term);
+    fit.rows.forEach((r, i) => {
+      const pooled = pooledEffects(terms, i);
+      if (pooled.length) warn(r.term.type === 'error'
+        ? T('{0} ({1}) also contains the effect of {2}, which is not listed before it. List {2} first, or the tests that use this error will be wrong.', r.errorName, r.term.label, pooled.join(', '))
+        : T('{0} also contains the effect of {1}, which is not listed before it, so its F test is not a test of the interaction alone.', r.label, pooled.join(', ')));
+      if (r.term.type === 'effect' && r.df === 0) warn(cellStats(fit, r.term.all).length < 2
+        ? T('{0} has a single level in the rows used, so it cannot be tested.', r.label)
+        : T('{0} has zero degrees of freedom, because the sources listed before it already contain it. Check the order of the sources.', r.label));
+    });
+    const pairs = unbalancedPairs(fit);
+    if (pairs.length) warn(T('The data are unbalanced ({0}). Sums of squares are sequential (type I): each source is adjusted only for the sources listed before it, so the order matters.', listSome(pairs, 4)));
+    return out;
+  }
+  function meansWarning(fit, term) {
+    const mixed = notAdjustedFor(fit, term.all);
+    return mixed.length ? [{ type: 'warning', text: T('These are plain averages of {0}, not adjusted for {1}. Because the data are unbalanced, the differences below can come from {1} instead of {0}.', term.label, mixed.join(', ')) }] : [];
+  }
+
   const TEST_NAMES = { tukey: 'Tukey test', snk: 'Student–Newman–Keuls (SNK) test', bonferroni: 'Bonferroni t test', lsd: 't test (LSD)', scottknott: 'Scott–Knott test', wallerduncan: 'Waller–Duncan k-ratio t test', contrasts: 'Contrasts', regression: 'Regression analysis' };
 
   function runOption(fit, row, op, settings) {
@@ -472,15 +588,19 @@
       const cs = cellStats(fit, term.all);
       const items = cs.map((c) => ({ label: fmtLevel(c.levels[0]), x: c.levels[0], mean: c.mean, n: c.n, origMean: c.origMean }));
       blocks.push({ type: 'heading', level: 3, text: T('{0} for source {1}', T(TEST_NAMES[op.test]), row.label) + (op.test === 'regression' || op.test === 'contrasts' ? '' : ' — ' + T('significance level {0}', alpha)) });
+      blocks.push(...meansWarning(fit, term));
       blocks.push(...applyTest(items, op, { mse: E.ms, df: E.df, F: row.F, qdf: row.df, alpha, factor: term.all[0], transformed, errLabel: E.errorName || E.label }, settings));
       return blocks;
     }
     // interaction / nested: unfold
     const U = op.unfold && term.all.includes(op.unfold) ? op.unfold : term.factors[0];
     const others = term.all.filter((n) => n !== U);
+    const rule = unfoldRule(fit.rows.map((r) => r.term), fit.rows.indexOf(row), U, (f) => cellStats(fit, [f]).length);
+    // Values filled in by the dialog count the levels of the whole file; the rows used can have fewer
+    const cx = op.complex && op.complex.use && op.complex.auto ? { ...op.complex, ...rule, use: !!(rule && rule.k) } : op.complex;
     let mse, df, errLabel;
-    if (op.complex && op.complex.use) {
-      const cv = complexVariance(fit, op.complex);
+    if (cx && cx.use) {
+      const cv = complexVariance(fit, cx);
       mse = cv.mse; df = cv.df; errLabel = T('Complex variance');
       blocks.push({ type: 'heading', level: 3, text: T('Unfolding {0} within each level of {1} (source {2})', U, others.join('*'), row.label) });
       blocks.push({ type: 'kv', rows: [
@@ -488,11 +608,16 @@
         ['b', cv.b], ['k', cv.k],
         [T('MS {0} (DF {1})', cv.A.errorName || cv.A.label, cv.A.df), cv.A.ms], [T('MS {0} (DF {1})', cv.B.errorName || cv.B.label, cv.B.df), cv.B.ms],
         [T('Satterthwaite degrees of freedom (exact)'), cv.dfExact], [T('Degrees of freedom used (rounded)'), cv.df]] });
+      if (rule && rule.k && ['ea', 'eb', 'b', 'k'].some((x) => rule[x] !== cx[x])) blocks.push({ type: 'warning', text: T('To compare {0} within {1}, this model calls for error a = {2}, error b = {3}, b = {4} and k = {5}. Other values were used.', U, others.join('*'), rule.ea, rule.eb, rule.b, rule.k) });
     } else {
       const E = errorForFactor(fit, U, row);
       mse = E.ms; df = E.df; errLabel = E.errorName || E.label;
       blocks.push({ type: 'heading', level: 3, text: T('Unfolding {0} within each level of {1} (source {2})', U, others.join('*'), row.label) });
+      if (rule) blocks.push({ type: 'warning', text: rule.k
+        ? T('Comparing {0} within {1} mixes two errors, but only {2} was used, so the results below can be wrong. Use the complex variance with error a = {3}, error b = {4}, b = {5} and k = {6}.', U, others.join('*'), errLabel, rule.ea, rule.eb, rule.b, rule.k)
+        : T('Comparing {0} within {1} mixes several errors, but only {2} was used, so the results below can be wrong. Consider a complex variance.', U, others.join('*'), errLabel) });
     }
+    blocks.push(...meansWarning(fit, term));
     const combos = cellStats(fit, others);
     const slices = combos.map((c) => {
       const filt = (i) => others.every((nm, j) => String(fit.F[nm][fit.idx[i]]) === String(c.levels[j]));
@@ -559,7 +684,7 @@
     return blocks;
   }
 
-  const Anova = { parseModel, parseTerm, makeTerm, fitModel, cellStats, compareMeans, scottKnottGroups, wallerT, contrasts, regressionOnLevels, complexVariance, analyze, levelsOf, naturalCompare, isMissing, TRANSFORMS, REG_TERMS, TEST_NAMES };
+  const Anova = { parseModel, parseTerm, makeTerm, fitModel, cellStats, compareMeans, scottKnottGroups, wallerT, contrasts, regressionOnLevels, complexVariance, unfoldRule, mergedCodes, mergedCodesWarning, analyze, levelsOf, naturalCompare, isMissing, TRANSFORMS, REG_TERMS, TEST_NAMES };
   root.Anova = Anova;
   if (typeof module !== 'undefined' && module.exports) module.exports = Anova;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

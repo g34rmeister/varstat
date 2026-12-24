@@ -738,5 +738,21 @@
 "Select a classification variable with 2 levels.": "Pumili ng classification variable na may 2 antas.",
 "Backward": "Backward (paatras)",
 "Forward": "Forward (pasulong)",
-"Stepwise": "Stepwise (hakbang-hakbang)"
+"Stepwise": "Stepwise (hakbang-hakbang)",
+"{0}: {1} were read as the same number and count as one level. If they are different codes, change {0} to a text variable.": "{0}: binasa ang {1} bilang iisang numero at iisang antas ang bilang nila. Kung magkaibang code ang mga ito, gawing text variable ang {0}.",
+"{0} ({1}) also contains the effect of {2}, which is not listed before it. List {2} first, or the tests that use this error will be wrong.": "Kasama rin sa {0} ({1}) ang epekto ng {2}, na hindi nakalista bago nito. Ilista muna ang {2}, kung hindi ay magiging mali ang mga test na gumagamit ng error na ito.",
+"{0} also contains the effect of {1}, which is not listed before it, so its F test is not a test of the interaction alone.": "Kasama rin sa {0} ang epekto ng {1}, na hindi nakalista bago nito, kaya hindi lang interaksyon ang sinusubok ng F test nito.",
+"{0} has a single level in the rows used, so it cannot be tested.": "Iisa lang ang antas ng {0} sa mga row na ginamit, kaya hindi ito masusubok.",
+"{0} has zero degrees of freedom, because the sources listed before it already contain it. Check the order of the sources.": "Walang degrees of freedom ang {0} dahil nakapaloob na ito sa mga pinagmulang nauna rito. Suriin ang pagkakasunod ng mga pinagmulan.",
+"The data are unbalanced ({0}). Sums of squares are sequential (type I): each source is adjusted only for the sources listed before it, so the order matters.": "Hindi balanse ang datos ({0}). Sequential (type I) ang mga sum of squares: ang bawat pinagmulan ay ina-adjust lang para sa mga nauna rito, kaya mahalaga ang pagkakasunod.",
+"These are plain averages of {0}, not adjusted for {1}. Because the data are unbalanced, the differences below can come from {1} instead of {0}.": "Simpleng average ng {0} ang mga ito, hindi naka-adjust para sa {1}. Dahil hindi balanse ang datos, maaaring galing sa {1} at hindi sa {0} ang mga pagkakaiba sa ibaba.",
+"To compare {0} within {1}, this model calls for error a = {2}, error b = {3}, b = {4} and k = {5}. Other values were used.": "Para ihambing ang {0} sa loob ng {1}, ang kailangan ng modelong ito ay error a = {2}, error b = {3}, b = {4} at k = {5}. Ibang value ang ginamit.",
+"Comparing {0} within {1} mixes two errors, but only {2} was used, so the results below can be wrong. Use the complex variance with error a = {3}, error b = {4}, b = {5} and k = {6}.": "Dalawang error ang sangkot sa paghahambing ng {0} sa loob ng {1}, pero {2} lang ang ginamit, kaya maaaring mali ang mga resulta sa ibaba. Gamitin ang complex variance na may error a = {3}, error b = {4}, b = {5} at k = {6}.",
+"Comparing {0} within {1} mixes several errors, but only {2} was used, so the results below can be wrong. Consider a complex variance.": "Ilang error ang sangkot sa paghahambing ng {0} sa loob ng {1}, pero {2} lang ang ginamit, kaya maaaring mali ang mga resulta sa ibaba. Pag-isipang gumamit ng complex variance.",
+"{0} was read as text because of: {1}.": "Binasa ang {0} bilang teksto dahil sa: {1}.",
+"{0} and this interaction are tested by different errors, so this comparison uses the complex variance. The values come from the model.": "Magkaibang error ang sumusubok sa {0} at sa interaksyong ito, kaya complex variance ang gamit ng paghahambing na ito. Galing sa modelo ang mga value.",
+"Empty cells filled from merged cells: {0}.": "Mga walang lamang cell na napunan mula sa mga pinagsamang cell: {0}.",
+"{0}: entries that are not numbers and became missing values: {1}.": "{0}: mga entry na hindi numero at naging missing value: {1}.",
+"Rows with {2} left out for having no value in {3}: {0} of {1}.": "Mga row na may {2} na hindi isinama dahil walang value sa {3}: {0} sa {1}.",
+"{0} of the {1} values of {2} were copied from merged cells when the file was opened, and each counts as a separate observation. If a merged cell holds a single measurement, delete the copies, or the tests may find differences that are not real.": "{0} sa {1} halaga ng {2} ay kinopya mula sa mga pinagsamang cell noong binuksan ang file, at binibilang ang bawat isa bilang hiwalay na obserbasyon. Kung iisang sukat lang ang laman ng pinagsamang cell, burahin ang mga kopya, kung hindi ay maaaring makakita ang mga test ng mga pagkakaibang hindi totoo."
 }

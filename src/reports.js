@@ -36,6 +36,8 @@
       }
     }
     blocks.push({ type: 'heading', level: 2, text: T('Descriptive statistics') });
+    const merged = !typed && by ? A.mergedCodesWarning(col(ds, by)) : null;
+    if (merged) blocks.push(merged);
     for (const s of sets) {
       const x = s.values;
       blocks.push({ type: 'heading', level: 3, text: s.name + (s.rows ? ` (${s.rows})` : '') });
@@ -239,7 +241,8 @@
   // ---------------- bootstrap MCP ----------------
   function bootstrapMCP(ds, classVar, responses, opts) {
     const blocks = [{ type: 'heading', level: 2, text: T('Multiple comparisons by bootstrap') }];
-    const cv = col(ds, classVar);
+    const cv = col(ds, classVar), merged = A.mergedCodesWarning(cv);
+    if (merged) blocks.push(merged);
     for (const y of responses) {
       const yc = col(ds, y), lv = A.levelsOf(cv.values);
       const groups = lv.map((l) => ({ label: String(l), values: yc.values.filter((v, i) => typeof v === 'number' && isFinite(v) && String(cv.values[i]) === String(l)) })).filter((g) => g.values.length);

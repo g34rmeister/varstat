@@ -429,6 +429,150 @@ test('leverages stay exact for nearly collinear columns with a large offset', ()
   approx(got.reduce((s, h) => s + h, 0), 3, 1e-9);
 });
 
+// ---------------- wrong answers that used to come without a warning ----------------
+const warns = (r) => r.blocks.filter((b) => b.type === 'warning').map((b) => b.text);
+const example = (f) => Data.parseDelimited(fs.readFileSync(path.join(__dirname, '..', 'examples', f), 'utf8'));
+const analyze = (ds, model, y, plan = {}) => Anova.analyze(ds, Anova.parseModel(model, ds.columns.map((c) => c.name)), y, 'none', plan);
+const TUKEY = { test: 'tukey', alpha: 0.05 };
+
+test('unbalanced data: the order of the sources and unadjusted means are flagged', () => {
+  const y = [[20.4, 19.4, 20.3, 19.9], [23.5, 24.2, 24.6, 23.7], [31.1, 31.5, 30.6, 30.8], [39.8, 40.3, 39.9, null]];
+  const ds = (Y) => table({ Block: Y.flatMap((r, i) => r.map(() => 'B' + (i + 1))), Trt: Y.flatMap((r) => r.map((_, j) => 'T' + (j + 1))), Y: Y.flat() });
+  const w = warns(analyze(ds(y), ['Block', 'Trt'], 'Y', { 1: [TUKEY] }));
+  assert.strictEqual(w.length, 2);
+  assert.match(w[0], /unbalanced \(Block × Trt\).*type I/); assert.match(w[1], /plain averages of Trt, not adjusted for Block/);
+  y[3][3] = 40;
+  assert.deepStrictEqual(warns(analyze(ds(y), ['Block', 'Trt'], 'Y', { 1: [TUKEY] })), []);
+});
+
+test('bundled balanced designs give no model warnings; the augmented blocks do', () => {
+  const M = {
+    'crd_diets.csv': ['WeightGain', 'Diet'], 'doses.csv': ['Yield', 'Block', 'Dose'], 'rcbd_cultivars.csv': ['Yield', 'Block', 'Cultivar'],
+    'factorial_blocks.csv': ['Biomass', 'Block', 'Irrigation', 'Variety', 'Irrigation*Variety'],
+    'factorial_npk.csv': ['Yield', 'Block', 'N', 'P', 'K', 'N*P', 'N*K', 'P*K', 'N*P*K'], 'latin_square.csv': ['Yield', 'Row', 'Column', 'Treatment'],
+    'split_plot.csv': ['Yield', 'Block', 'Tillage', 'error=Block*Tillage', 'Cultivar', 'Tillage*Cultivar'],
+    'split_plot_time.csv': ['Height', 'Fertilizer', 'error=Pot(Fertilizer)', 'Day', 'Fertilizer*Day'],
+  };
+  for (const [f, [y, ...model]] of Object.entries(M)) {
+    const plan = Object.fromEntries(model.map((t, i) => [i, t.startsWith('error') || t.includes('*') ? [] : [TUKEY]]));
+    assert.deepStrictEqual(warns(analyze(example(f), model, y, plan)), [], f);
+  }
+  const w = warns(analyze(example('augmented_blocks.csv'), ['Rep', 'Block(Rep)', 'Type', 'Entry(Type)'], 'Yield', { 3: [TUKEY] }));
+  assert.ok(w.some((t) => /plain averages of Entry\(Type\), not adjusted for Block\(Rep\)/.test(t)), w.join('\n'));
+});
+
+test('unfoldRule: combined variance for a whole-plot factor within subplot levels', () => {
+  const lv = { Block: 4, A: 3, B: 4, C: 2, Time: 5 }, n = (f) => lv[f];
+  const rule = (model, term, U) => { const t = Anova.parseModel(model); return Anova.unfoldRule(t, t.findIndex((x) => x.type === 'effect' && x.label === term), U, n); };
+  const split = ['Block', 'A', 'error=Block*A', 'B', 'A*B'];
+  assert.deepStrictEqual(rule(split, 'A*B', 'A'), { ea: 1, eb: 2, b: 3, k: 4 });
+  assert.strictEqual(rule(split, 'A*B', 'B'), null);
+  assert.strictEqual(rule(['Block', 'A', 'B', 'A*B'], 'A*B', 'A'), null);
+  const inTime = ['Block', 'A', 'error=Block*A', 'Time', 'error=Block*Time', 'A*Time'];
+  assert.deepStrictEqual([rule(inTime, 'A*Time', 'A'), rule(inTime, 'A*Time', 'Time')], [{ ea: 1, eb: 3, b: 4, k: 5 }, { ea: 2, eb: 3, b: 2, k: 3 }]);
+  assert.deepStrictEqual(rule(['Block', 'A', 'error=Block*A', 'B', 'C', 'A*B*C'], 'A*B*C', 'A'), { ea: 1, eb: 2, b: 7, k: 8 });
+  // three errors in one comparison: there is no single pair of values
+  assert.deepStrictEqual(rule([...split, 'error=Block*A*B', 'C', 'A*B*C'], 'A*B*C', 'A'), { ea: 1, eb: 3 });
+  // B at fixed A and C: the whole-plot error is the same on both sides and cancels, unless B has its own strips
+  assert.deepStrictEqual(rule([...split, 'error=Block*A*B', 'C', 'A*B*C'], 'A*B*C', 'B'), { ea: 2, eb: 3, b: 1, k: 2 });
+  assert.deepStrictEqual(rule(['Block', 'A', 'error=Block*A', 'B', 'error=Block*B', 'A*B', 'error=Block*A*B', 'C', 'A*B*C'], 'A*B*C', 'B'), { ea: 2, eb: 4 });
+});
+
+test('split plot: using one error, or the wrong constants, for a mixed comparison is flagged', () => {
+  const model = ['Block', 'Tillage', 'error=Block*Tillage', 'Cultivar', 'Tillage*Cultivar'];
+  const run = (complex, unfold = 'Tillage') => warns(analyze(example('split_plot.csv'), model, 'Yield', { 4: [{ ...TUKEY, unfold, complex }] }));
+  assert.match(run({ use: false })[0], /mixes two errors, but only Error 1 was used.*error a = 1, error b = 2, b = 1 and k = 2/);
+  assert.match(run({ use: true, ea: 1, eb: 2, b: 2, k: 3 })[0], /calls for error a = 1, error b = 2, b = 1 and k = 2/);
+  assert.deepStrictEqual(run({ use: true, ea: 1, eb: 2, b: 1, k: 2 }), []);
+  assert.deepStrictEqual(run({ use: false }, 'Cultivar'), []);
+  // values filled in by the dialog follow the rows used, here with every Yield of one cultivar missing
+  const less = example('split_plot.csv'), col = (n) => less.columns.find((c) => c.name === n).values, extra = ['Block', 'Tillage', 'Cultivar', 'Yield'];
+  const rows = col('Block').length;
+  for (let i = 0; i < rows; i += 2) extra.forEach((n) => col(n).push(n === 'Yield' ? null : n === 'Cultivar' ? 'Third' : col(n)[i]));
+  const out = analyze(less, model, 'Yield', { 4: [{ ...TUKEY, unfold: 'Tillage', complex: { use: true, ea: 1, eb: 2, b: 2, k: 3, auto: true } }] });
+  assert.deepStrictEqual(warns(out), []);
+  assert.deepStrictEqual(out.blocks.filter((b) => b.type === 'kv').flatMap((b) => b.rows).filter((x) => x[0] === 'k'), [['k', 2]]);
+});
+
+test('model order: effects pooled into an interaction or an error are flagged', () => {
+  const w = (model) => warns(analyze(example('factorial_blocks.csv'), model, 'Biomass'));
+  assert.match(w(['Block', 'Irrigation', 'Irrigation*Variety']).join(), /Irrigation\*Variety also contains the effect of Variety,/);
+  const late = w(['Block', 'Irrigation*Variety', 'Irrigation', 'Variety']);
+  assert.match(late[0], /also contains the effect of Irrigation, Variety,/); assert.strictEqual(late.filter((t) => /zero degrees of freedom/.test(t)).length, 2);
+  const sp = warns(analyze(example('split_plot.csv'), ['Block', 'error=Block*Tillage', 'Tillage', 'Cultivar', 'Tillage*Cultivar'], 'Yield'));
+  assert.match(sp[0], /Error 1 \(Block\*Tillage\) also contains the effect of Tillage/);
+});
+
+test('rows without a level are counted, and merged cells are filled down', () => {
+  const ds = table({ T: ['a', 'x', 'b', 'x', 'b'], Y: [1, 2, 3, 4, null] }); ds.columns[0].values[1] = ds.columns[0].values[3] = null;
+  assert.match(warns(analyze(ds, ['T'], 'Y'))[0], /^Rows with Y left out for having no value in T: 2 of 4\.$/);
+  const c = (v) => ({ v, t: typeof v === 'number' ? 'n' : 's' });
+  const sheet = { '!ref': 'A1:C7', A1: c('Trt'), C1: c('Y'), A3: c('A'), B3: c(1), C3: c(10), B4: c(2), C4: c(11), A5: c('B'), B5: c(1), C5: c(12), B6: c(2), C6: c(13), B7: c(3), C7: c(14),
+    '!merges': [{ s: { r: 0, c: 0 }, e: { r: 1, c: 0 } }, { s: { r: 2, c: 0 }, e: { r: 3, c: 0 } }, { s: { r: 4, c: 0 }, e: { r: 6, c: 0 } }] };
+  assert.strictEqual(Data.fillMergedCells(sheet), 3);
+  assert.deepStrictEqual(['A2', 'A3', 'A4', 'A5', 'A6', 'A7'].map((a) => sheet[a] && sheet[a].v), [undefined, 'A', 'A', 'B', 'B', 'B']);
+});
+
+test('numeric columns: dashes are missing values and one format holds for the whole column', () => {
+  const col = (...v) => Data.parseDelimited('Y;Z\n' + v.map((x) => x + ';a').join('\n')).columns[0];
+  assert.deepStrictEqual(col('1.234,5', '2.500', '3.100', '-').values, [1234.5, 2500, 3100, null]);
+  assert.deepStrictEqual(col('980,5', '1.250', '870,2').values, [980.5, 1250, 870.2]);
+  assert.deepStrictEqual(col('1.250', '2.300').values, [1.25, 2.3], 'nothing in the column shows thousands');
+  assert.deepStrictEqual(col('3', 'N/A', '#N/A', 'nan', '4').values, [3, null, null, null, 4]);
+  assert.deepStrictEqual(col('+', '-', '+').values, ['+', '-', '+'], 'a label stays a label');
+  const text = col('1.234,5', '2.500', '3.100', '12 kg');
+  assert.strictEqual(text.type, 'text');
+  assert.deepStrictEqual(Data.nearlyNumeric([text]), [{ name: 'Y', entries: ['12 kg'] }]);
+  for (const pt of [false, true]) { const r = Data.textToNumbers(text.values, pt); assert.deepStrictEqual([r.values, r.lost], [[1234.5, 2500, 3100, null], 1]); }
+  assert.deepStrictEqual(Data.textToNumbers(['1,234', '0,987', 'x']).values, [1.234, 0.987, null]);
+  assert.deepStrictEqual([Data.textToNumbers(['1,250', 'x']).values, Data.textToNumbers(['1,250', 'x'], true).values], [[1250, null], [1.25, null]]);
+});
+
+test('a column that mixes two number formats is reported, and only its clear entries are converted', () => {
+  const r = Data.textToNumbers(['1.234,5', '1,234.5', '1.250', '1,250', '7', 'x']);
+  assert.deepStrictEqual([r.values, r.lost], [[1234.5, 1234.5, null, null, 7, null], 3]);
+  const reason = (...v) => Data.nearlyNumeric([{ name: 'Y', type: 'text', values: v }]);
+  assert.deepStrictEqual(reason('1.234,5', '1,234.5', '3', '4', '5'), [{ name: 'Y', entries: ['1.234,5', '1,234.5'] }]);
+  assert.deepStrictEqual(reason('1.234,5', '2.500', '1.5', '4'), [{ name: 'Y', entries: ['1.5'] }]);
+  assert.deepStrictEqual(reason('a', 'b', '3'), []);
+});
+
+test('saving as CSV keeps codes written with a decimal comma, and never changes a number', () => {
+  const again = (...v) => { const a = Data.parseDelimited('L;Y\n' + v.map((x, i) => x + ';' + i).join('\n')); return [a.columns[0], Data.parseDelimited(Data.toCSV(a)).columns[0]]; };
+  assert.deepStrictEqual(again('1,1', '1,10', '1,2')[1].texts, ['1.1', '1.10', '1.2']);
+  for (const v of [['1.250', '1250', '980,5'], ['1,250', '1250', '980.5'], ['01', '1', '2,50']]) { const [a, b] = again(...v); assert.deepStrictEqual(b.values, a.values, v.join(' ')); }
+});
+
+test('response values copied from merged cells are reported until they are edited', () => {
+  const XLSX = require('xlsx');
+  const sheet = XLSX.utils.aoa_to_sheet([[], [null, 'T', 'Y'], [null, 'a', 5], [null, null, null], [], [null, 'a', 6], [null, 'b', 8], [null, 'b', 9]]);
+  sheet['!merges'] = [XLSX.utils.decode_range('B3:B4'), XLSX.utils.decode_range('C3:C4')];
+  const ds = Data.fromSheet(sheet, (s) => XLSX.utils.sheet_to_json(s, { header: 1, raw: true, defval: null, blankrows: true }));
+  const col = (n) => ds.columns.find((c) => c.name === n);
+  assert.strictEqual(ds.filledCells, 2);
+  assert.deepStrictEqual([col('T').values, col('Y').values, col('Y').copied], [['a', 'a', 'a', 'b', 'b'], [5, 5, 6, 8, 9], [null, 5, null, null, null]]);
+  assert.match(warns(analyze(ds, ['T'], 'Y'))[0], /^1 of the 5 values of Y were copied from merged cells/);
+  col('Y').values[1] = 5.5; assert.deepStrictEqual(warns(analyze(ds, ['T'], 'Y')).filter((t) => /merged/.test(t)), []);
+});
+
+test('quotes inside a cell do not swallow the following rows', () => {
+  const v = (t) => Data.parseDelimited(t).columns.map((c) => c.values);
+  assert.deepStrictEqual(v('Trt\tY\n1/2" drip\t20\n1/2" drip\t21\n3/4" drip\t25\nnone\t9\n'), [['1/2" drip', '1/2" drip', '3/4" drip', 'none'], [20, 21, 25, 9]]);
+  assert.deepStrictEqual(v('Trt\tY\n"big" pots\t20\n"small pots\t21\nnone\t9\n'), [['"big" pots', '"small pots', 'none'], [20, 21, 9]]);
+  assert.deepStrictEqual(v('A,B\n"x, ""y""\nz",1\n "p" ,2\n'), [['x, "y"\nz', 'p'], [1, 2]]);
+});
+
+test('codes that read as the same number are flagged and can be restored', () => {
+  const ds = Data.parseDelimited('Line,Y\n1.1,3\n1.10,4\n1.1,5\n1.10,6\n1.2,8\n1.2,9\n'), c = ds.columns[0];
+  assert.deepStrictEqual(c.values, [1.1, 1.1, 1.1, 1.1, 1.2, 1.2]);
+  assert.match(warns(analyze(ds, ['Line'], 'Y'))[0], /^Line: 1\.1, 1\.10 were read as the same number/);
+  assert.deepStrictEqual(c.values.map((_, i) => Data.cellText(c, i)), ['1.1', '1.10', '1.1', '1.10', '1.2', '1.2']);
+  assert.deepStrictEqual(Data.parseDelimited(Data.toCSV(ds)).columns[0].texts, c.texts);
+  c.values[1] = 7; assert.strictEqual(Data.cellText(c, 1), '7', 'an edited cell does not get its old text back');
+  assert.strictEqual(ds.columns[1].texts, undefined);
+  assert.strictEqual(Data.cellText(Data.parseDelimited('Plot,Y\n01,3\n02,4\n').columns[0], 0), '01');
+});
+
 // ---------------- all bundled examples ----------------
 test('all bundled CSV examples parse cleanly', () => {
   const dir = path.join(__dirname, '..', 'examples');

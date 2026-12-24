@@ -1104,6 +1104,28 @@ I18N.add('pt', {
 "Empty cells filled from merged cells: {0}.": "Células vazias preenchidas a partir de células mescladas: {0}.",
 "{0}: entries that are not numbers and became missing values: {1}.": "{0}: entradas que não são números e passaram a ser valores perdidos: {1}.",
 "Rows with {2} left out for having no value in {3}: {0} of {1}.": "Linhas com {2} que ficaram de fora por não terem valor em {3}: {0} de {1}.",
+"The assumptions cannot be checked: the error has no degrees of freedom.": "Não é possível verificar as pressuposições: o erro não tem graus de liberdade.",
+"The assumptions cannot be checked: there is no error variation.": "Não é possível verificar as pressuposições: não há variação do erro.",
+"Assumptions of the analysis of variance": "Pressuposições da análise de variância",
+"No problem found": "Nenhum problema encontrado",
+"Cannot be tested in this design": "Não pode ser testado neste delineamento",
+"Normal residuals (Shapiro–Wilk)": "Resíduos normais (Shapiro–Wilk)",
+"Not normal": "Não normais",
+"the residuals are not normal": "os resíduos não são normais",
+"Equal variances between levels of {0} (Levene)": "Variâncias iguais entre níveis de {0} (Levene)",
+"Variances differ": "As variâncias diferem",
+"the variance changes between levels of {0}": "a variância muda entre os níveis de {0}",
+"Largest standardized residual (row {0})": "Maior resíduo padronizado (linha {0})",
+"Possible outlier": "Possível valor discrepante",
+"row {0} is far from the rest, so check it for a typing error": "a linha {0} está longe das demais, portanto verifique se há erro de digitação",
+"Check": "Verificação",
+"The F tests and comparisons of this analysis may not be reliable: {0}.": "Os testes F e as comparações desta análise podem não ser confiáveis: {0}.",
+"A transformation of the response often helps with normality and variances.": "Uma transformação da resposta costuma ajudar com a normalidade e as variâncias.",
+"Residuals — {0}": "Resíduos — {0}",
+"Fitted value": "Valor ajustado",
+"The points should form an even band around zero, without a funnel or a curve. With few error degrees of freedom these tests only find large problems, so look at the chart too. The p-values of Levene’s test (centred on medians) and of the largest residual are simulated for this design ({0} samples).": "Os pontos devem formar uma faixa uniforme em torno de zero, sem funil nem curva. Com poucos graus de liberdade do erro, estes testes só detectam problemas grandes, portanto observe também o gráfico. Os valores-p do teste de Levene (centrado nas medianas) e do maior resíduo são simulados para este delineamento ({0} amostras).",
+"These are the residuals of {0}; the other errors are not checked.": "Estes são os resíduos do {0}; os outros erros não são verificados.",
+"Check the assumptions (normal residuals, equal variances, outliers)": "Verificar as pressuposições (resíduos normais, variâncias iguais, valores discrepantes)",
 "{0} of the {1} values of {2} were copied from merged cells when the file was opened, and each counts as a separate observation. If a merged cell holds a single measurement, delete the copies, or the tests may find differences that are not real.": "{0} dos {1} valores de {2} foram copiados de células mescladas ao abrir o arquivo, e cada um conta como uma observação separada. Se uma célula mesclada contém uma única medição, apague as cópias, ou os testes poderão encontrar diferenças que não são reais.",
 "help.models": "<p>Liste as fontes de variação (FV) na ordem em que devem ser ajustadas. As somas de quadrados são sequenciais (tipo I), exatas para experimentos balanceados. O último erro é sempre calculado por diferença (o <em>Fim</em> do Sisvar), portanto você nunca o digita.</p>\n<h4>Como escrever as FV</h4>\n<table><tr><td><code>Trat</code></td><td>efeito principal de uma coluna</td></tr>\n      <tr><td><code>A*B</code></td><td>interação (adicione <code>A</code> e <code>B</code> antes)</td></tr>\n      <tr><td><code>Arvore(Proc)</code>, <code>Arvore(Proc*Especie)</code></td><td>efeito hierárquico (aninhado); apenas um nível de parênteses</td></tr>\n      <tr><td><code>error=Bloco*A</code></td><td>um erro intermediário. Todo efeito listado antes dele (e depois de um erro anterior) é testado por ele.</td></tr>\n      <tr><td><code>[Nome com espaços]</code></td><td>use colchetes em nomes de colunas com espaços ou símbolos</td></tr></table>\n<h4>Delineamentos comuns</h4>\n<table>\n      <tr><td>Inteiramente casualizado (DIC)</td><td><code>Trat</code></td></tr>\n      <tr><td>Blocos casualizados (DBC)</td><td><code>Bloco</code>, <code>Trat</code></td></tr>\n      <tr><td>Quadrado latino</td><td><code>Linha</code>, <code>Coluna</code>, <code>Trat</code></td></tr>\n      <tr><td>Fatorial em blocos</td><td><code>Bloco</code>, <code>A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcela subdividida em blocos</td><td><code>Bloco</code>, <code>A</code>, <code>error=Bloco*A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcela subdividida no DIC</td><td><code>A</code>, <code>error=Rep(A)</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcela subdividida no tempo (blocos)</td><td><code>Bloco</code>, <code>A</code>, <code>error=Bloco*A</code>, <code>Tempo</code>, <code>error=Bloco*Tempo</code>, <code>A*Tempo</code></td></tr>\n      <tr><td>Amostras dentro de parcelas</td><td><code>Bloco</code>, <code>Trat</code>, <code>error=Bloco*Trat</code></td></tr></table>\n<h4>Quando a parcela contém um fatorial</h4>\n<p>Se os fatores A e B estão ambos na parcela, crie uma nova coluna com as combinações A×B (por exemplo, <em>Tratamento</em>) e escreva <code>error=Bloco*Tratamento</code>.</p>\n<h4>Desdobramento de interações e variâncias complexas</h4>\n<p>Numa interação você escolhe o fator a comparar dentro de cada nível dos demais. Com mais de um erro, comparar um fator da parcela dentro de níveis da subparcela exige uma variância complexa VC = [QM(erro a) + b·QM(erro b)] / k, com graus de liberdade pela fórmula de Satterthwaite. Numa parcela subdividida com J blocos e b níveis na subparcela, comparar A dentro de B usa b − 1 para <em>b</em>, b para <em>k</em>, erro a = 1 e erro b = 2. O VarStat preenche esses valores ao adicionar um teste.</p>\n<h4>Testes disponíveis para cada FV</h4>\n<p>Tukey, Student–Newman–Keuls, t de Bonferroni, t (LSD), Scott–Knott, Waller–Duncan (razão k), contrastes (t, F e Scheffé) e regressão nos níveis quantitativos com 24 termos possíveis. Até 7 testes por FV. Quando os dados não são balanceados em relação a outra FV, como depois de perder uma parcela, comparam-se médias ajustadas, cada par com o seu próprio erro padrão. Nos demais casos, repetições desiguais usam a média harmônica do número de repetições.</p>",
 "help.about": "<p><b>VarStat</b> é um programa de estatística para experimentos, multiplataforma, que funciona em qualquer navegador moderno no macOS, Windows, Linux e ChromeOS, e também como aplicativo instalado. Todos os cálculos ficam no seu computador.</p>\n<p>Seus menus, linguagem de modelos e métodos seguem o <b>Sisvar</b>, programa do Prof. Daniel Furtado Ferreira (DES/UFLA). O VarStat é uma reimplementação independente, sem vínculo com a UFLA. Se os métodos apoiarem o seu trabalho, as citações recomendadas pelo autor do Sisvar são:</p>\n<ul><li>Ferreira, D. F. (2019). Sisvar: a computer analysis system to fixed effects split plot type designs. <i>Revista Brasileira de Biometria</i>, 37(4), 529–535.</li>\n      <li>Ferreira, D. F. (2014). Sisvar: a guide for its bootstrap procedures in multiple comparisons. <i>Ciência e Agrotecnologia</i>, 38(2), 109–112.</li>\n      <li>Ferreira, D. F. (2011). Sisvar: a computer statistical analysis system. <i>Ciência e Agrotecnologia</i>, 35(6), 1039–1042.</li></ul>\n<p>Sisvar original para Windows e Linux: <a href=\"https://des.ufla.br/~danielff/sisvar_windows11.html\" target=\"_blank\" rel=\"noopener\">des.ufla.br/~danielff</a></p>"
@@ -1887,6 +1909,28 @@ I18N.add('es', {
 "Empty cells filled from merged cells: {0}.": "Celdas vacías llenadas desde celdas combinadas: {0}.",
 "{0}: entries that are not numbers and became missing values: {1}.": "{0}: entradas que no son números y quedaron como valores faltantes: {1}.",
 "Rows with {2} left out for having no value in {3}: {0} of {1}.": "Filas con {2} que quedaron fuera por no tener valor en {3}: {0} de {1}.",
+"The assumptions cannot be checked: the error has no degrees of freedom.": "No se pueden verificar los supuestos: el error no tiene grados de libertad.",
+"The assumptions cannot be checked: there is no error variation.": "No se pueden verificar los supuestos: no hay variación del error.",
+"Assumptions of the analysis of variance": "Supuestos del análisis de varianza",
+"No problem found": "No se encontraron problemas",
+"Cannot be tested in this design": "No se puede probar en este diseño",
+"Normal residuals (Shapiro–Wilk)": "Residuos normales (Shapiro–Wilk)",
+"Not normal": "No normales",
+"the residuals are not normal": "los residuos no son normales",
+"Equal variances between levels of {0} (Levene)": "Varianzas iguales entre niveles de {0} (Levene)",
+"Variances differ": "Las varianzas difieren",
+"the variance changes between levels of {0}": "la varianza cambia entre los niveles de {0}",
+"Largest standardized residual (row {0})": "Mayor residuo estandarizado (fila {0})",
+"Possible outlier": "Posible valor atípico",
+"row {0} is far from the rest, so check it for a typing error": "la fila {0} está lejos de las demás, así que revise si hay un error de digitación",
+"Check": "Verificación",
+"The F tests and comparisons of this analysis may not be reliable: {0}.": "Las pruebas F y las comparaciones de este análisis pueden no ser confiables: {0}.",
+"A transformation of the response often helps with normality and variances.": "Una transformación de la respuesta suele ayudar con la normalidad y las varianzas.",
+"Residuals — {0}": "Residuos — {0}",
+"Fitted value": "Valor ajustado",
+"The points should form an even band around zero, without a funnel or a curve. With few error degrees of freedom these tests only find large problems, so look at the chart too. The p-values of Levene’s test (centred on medians) and of the largest residual are simulated for this design ({0} samples).": "Los puntos deben formar una banda uniforme alrededor de cero, sin embudo ni curva. Con pocos grados de libertad del error, estas pruebas solo detectan problemas grandes, así que observe también el gráfico. Los valores p de la prueba de Levene (centrada en las medianas) y del mayor residuo se simulan para este diseño ({0} muestras).",
+"These are the residuals of {0}; the other errors are not checked.": "Estos son los residuos de {0}; los otros errores no se verifican.",
+"Check the assumptions (normal residuals, equal variances, outliers)": "Verificar los supuestos (residuos normales, varianzas iguales, valores atípicos)",
 "{0} of the {1} values of {2} were copied from merged cells when the file was opened, and each counts as a separate observation. If a merged cell holds a single measurement, delete the copies, or the tests may find differences that are not real.": "{0} de los {1} valores de {2} se copiaron de celdas combinadas al abrir el archivo, y cada uno cuenta como una observación separada. Si una celda combinada contiene una sola medición, borre las copias, o las pruebas podrían encontrar diferencias que no son reales.",
 "help.models": "<p>Liste las fuentes de variación en el orden en que deben ajustarse. Las sumas de cuadrados son secuenciales (tipo I), exactas para experimentos balanceados. El último error siempre se calcula por diferencia, así que nunca lo escribe.</p>\n<h4>Cómo escribir las fuentes</h4>\n<table><tr><td><code>Trat</code></td><td>efecto principal de una columna</td></tr>\n      <tr><td><code>A*B</code></td><td>interacción (agregue antes <code>A</code> y <code>B</code>)</td></tr>\n      <tr><td><code>Arbol(Proc)</code>, <code>Arbol(Proc*Especie)</code></td><td>efecto anidado (jerárquico); solo un nivel de paréntesis</td></tr>\n      <tr><td><code>error=Bloque*A</code></td><td>un error intermedio. Cada efecto listado antes de él (y después de un error anterior) se prueba con él.</td></tr>\n      <tr><td><code>[Nombre con espacios]</code></td><td>use corchetes en nombres de columnas con espacios o símbolos</td></tr></table>\n<h4>Diseños comunes</h4>\n<table>\n      <tr><td>Completamente al azar (DCA)</td><td><code>Trat</code></td></tr>\n      <tr><td>Bloques completos al azar (DBCA)</td><td><code>Bloque</code>, <code>Trat</code></td></tr>\n      <tr><td>Cuadrado latino</td><td><code>Fila</code>, <code>Columna</code>, <code>Trat</code></td></tr>\n      <tr><td>Factorial en bloques</td><td><code>Bloque</code>, <code>A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcelas divididas en bloques</td><td><code>Bloque</code>, <code>A</code>, <code>error=Bloque*A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcelas divididas en DCA</td><td><code>A</code>, <code>error=Rep(A)</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcelas divididas en el tiempo (bloques)</td><td><code>Bloque</code>, <code>A</code>, <code>error=Bloque*A</code>, <code>Tiempo</code>, <code>error=Bloque*Tiempo</code>, <code>A*Tiempo</code></td></tr>\n      <tr><td>Muestras dentro de parcelas</td><td><code>Bloque</code>, <code>Trat</code>, <code>error=Bloque*Trat</code></td></tr></table>\n<h4>Cuando la parcela grande contiene un factorial</h4>\n<p>Si los factores A y B están ambos en la parcela grande, cree una columna nueva con las combinaciones A×B (por ejemplo, <em>Tratamiento</em>) y escriba <code>error=Bloque*Tratamiento</code>.</p>\n<h4>Desdoblamiento de interacciones y varianzas complejas</h4>\n<p>En una interacción usted elige el factor que se compara dentro de cada nivel de los demás. Con más de un error, comparar un factor de la parcela grande dentro de niveles de la subparcela requiere una varianza compleja VC = [CM(error a) + b·CM(error b)] / k, con grados de libertad por la fórmula de Satterthwaite. En parcelas divididas con J bloques y b niveles en la subparcela, comparar A dentro de B usa b − 1 para <em>b</em>, b para <em>k</em>, error a = 1 y error b = 2. VarStat llena estos valores al agregar una prueba.</p>\n<h4>Pruebas disponibles para cada fuente</h4>\n<p>Tukey, Student–Newman–Keuls, t de Bonferroni, t (DMS), Scott–Knott, Waller–Duncan (razón k), contrastes (t, F y Scheffé) y regresión en niveles cuantitativos con 24 términos posibles. Hasta 7 pruebas por fuente. Cuando los datos no están balanceados respecto a otra fuente, como al perder una parcela, se comparan medias ajustadas, cada par con su propio error estándar. En los demás casos, las repeticiones desiguales usan la media armónica del número de repeticiones.</p>",
 "help.about": "<p><b>VarStat</b> es un programa de estadística para experimentos, multiplataforma: funciona en cualquier navegador moderno en macOS, Windows, Linux y ChromeOS, y también como aplicación instalada. Todos los cálculos se quedan en su computadora.</p>\n<p>Sus menús, lenguaje de modelos y métodos siguen a <b>Sisvar</b>, el programa del Prof. Daniel Furtado Ferreira (DES/UFLA, Brasil). VarStat es una reimplementación independiente, sin vínculo con la UFLA. Si los métodos apoyan su trabajo, las citas que recomienda el autor de Sisvar son:</p>\n<ul><li>Ferreira, D. F. (2019). Sisvar: a computer analysis system to fixed effects split plot type designs. <i>Revista Brasileira de Biometria</i>, 37(4), 529–535.</li>\n      <li>Ferreira, D. F. (2014). Sisvar: a guide for its bootstrap procedures in multiple comparisons. <i>Ciência e Agrotecnologia</i>, 38(2), 109–112.</li>\n      <li>Ferreira, D. F. (2011). Sisvar: a computer statistical analysis system. <i>Ciência e Agrotecnologia</i>, 35(6), 1039–1042.</li></ul>\n<p>Sisvar original para Windows y Linux: <a href=\"https://des.ufla.br/~danielff/sisvar_windows11.html\" target=\"_blank\" rel=\"noopener\">des.ufla.br/~danielff</a></p>"
@@ -2670,6 +2714,28 @@ I18N.add('tl', {
 "Empty cells filled from merged cells: {0}.": "Mga walang lamang cell na napunan mula sa mga pinagsamang cell: {0}.",
 "{0}: entries that are not numbers and became missing values: {1}.": "{0}: mga entry na hindi numero at naging missing value: {1}.",
 "Rows with {2} left out for having no value in {3}: {0} of {1}.": "Mga row na may {2} na hindi isinama dahil walang value sa {3}: {0} sa {1}.",
+"The assumptions cannot be checked: the error has no degrees of freedom.": "Hindi masusuri ang mga palagay: walang degrees of freedom ang error.",
+"The assumptions cannot be checked: there is no error variation.": "Hindi masusuri ang mga palagay: walang pagkakaiba-iba ang error.",
+"Assumptions of the analysis of variance": "Mga palagay ng pagsusuri ng varyans",
+"No problem found": "Walang nakitang problema",
+"Cannot be tested in this design": "Hindi masusubok sa disenyong ito",
+"Normal residuals (Shapiro–Wilk)": "Normal na mga residual (Shapiro–Wilk)",
+"Not normal": "Hindi normal",
+"the residuals are not normal": "hindi normal ang mga residual",
+"Equal variances between levels of {0} (Levene)": "Magkapantay na varyans sa mga antas ng {0} (Levene)",
+"Variances differ": "Magkaiba ang mga varyans",
+"the variance changes between levels of {0}": "nag-iiba ang varyans sa mga antas ng {0}",
+"Largest standardized residual (row {0})": "Pinakamalaking standardized residual (row {0})",
+"Possible outlier": "Posibleng outlier",
+"row {0} is far from the rest, so check it for a typing error": "malayo sa iba ang row {0}, kaya tingnan kung may mali sa pag-type",
+"Check": "Pagsubok",
+"The F tests and comparisons of this analysis may not be reliable: {0}.": "Maaaring hindi maaasahan ang mga F test at paghahambing ng pagsusuring ito: {0}.",
+"A transformation of the response often helps with normality and variances.": "Kadalasang nakatutulong sa normalidad at mga varyans ang transpormasyon ng response.",
+"Residuals — {0}": "Mga residual — {0}",
+"Fitted value": "Tinantiyang halaga",
+"The points should form an even band around zero, without a funnel or a curve. With few error degrees of freedom these tests only find large problems, so look at the chart too. The p-values of Levene’s test (centred on medians) and of the largest residual are simulated for this design ({0} samples).": "Dapat pantay ang kalat ng mga punto sa paligid ng zero, walang hugis-embudo o kurba. Kapag kaunti ang degrees of freedom ng error, malalaking problema lang ang nakikita ng mga test na ito, kaya tingnan din ang chart. Ang mga p-value ng Levene test (nakasentro sa median) at ng pinakamalaking residual ay galing sa simulation para sa disenyong ito ({0} sample).",
+"These are the residuals of {0}; the other errors are not checked.": "Ito ang mga residual ng {0}; hindi sinusuri ang ibang error.",
+"Check the assumptions (normal residuals, equal variances, outliers)": "Suriin ang mga palagay (normal na residual, magkapantay na varyans, mga outlier)",
 "{0} of the {1} values of {2} were copied from merged cells when the file was opened, and each counts as a separate observation. If a merged cell holds a single measurement, delete the copies, or the tests may find differences that are not real.": "{0} sa {1} halaga ng {2} ay kinopya mula sa mga pinagsamang cell noong binuksan ang file, at binibilang ang bawat isa bilang hiwalay na obserbasyon. Kung iisang sukat lang ang laman ng pinagsamang cell, burahin ang mga kopya, kung hindi ay maaaring makakita ang mga test ng mga pagkakaibang hindi totoo.",
 "help.models": "<p>Ilista ang mga pinagmulan ng baryasyon ayon sa pagkakasunod kung paano sila iaakma. Sunud-sunod (type I) ang sum of squares, na eksakto para sa balanced na eksperimento. Laging kinakalkula sa pamamagitan ng pagkakaiba ang huling error, kaya hindi mo na ito ita-type.</p>\n<h4>Pagsulat ng mga pinagmulan</h4>\n<table><tr><td><code>Trt</code></td><td>pangunahing epekto ng isang column</td></tr>\n      <tr><td><code>A*B</code></td><td>interaksyon (idagdag muna ang <code>A</code> at <code>B</code>)</td></tr>\n      <tr><td><code>Puno(Prov)</code>, <code>Puno(Prov*Species)</code></td><td>nested (hierarchical) na epekto; isang antas lang ng panaklong</td></tr>\n      <tr><td><code>error=Block*A</code></td><td>isang intermediate na error. Sinusubok gamit ito ang bawat epektong nakalista bago nito (at pagkatapos ng naunang error).</td></tr>\n      <tr><td><code>[Pangalan na may espasyo]</code></td><td>lagyan ng square bracket ang pangalan ng column na may espasyo o simbolo</td></tr></table>\n<h4>Karaniwang disenyo</h4>\n<table>\n      <tr><td>Completely randomized (CRD)</td><td><code>Trt</code></td></tr>\n      <tr><td>Randomized complete blocks (RCBD)</td><td><code>Block</code>, <code>Trt</code></td></tr>\n      <tr><td>Latin square</td><td><code>Row</code>, <code>Column</code>, <code>Trt</code></td></tr>\n      <tr><td>Factorial sa mga block</td><td><code>Block</code>, <code>A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot sa mga block</td><td><code>Block</code>, <code>A</code>, <code>error=Block*A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot, completely randomized</td><td><code>A</code>, <code>error=Rep(A)</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot sa paglipas ng panahon (mga block)</td><td><code>Block</code>, <code>A</code>, <code>error=Block*A</code>, <code>Panahon</code>, <code>error=Block*Panahon</code>, <code>A*Panahon</code></td></tr>\n      <tr><td>Mga sample sa loob ng plot</td><td><code>Block</code>, <code>Trt</code>, <code>error=Block*Trt</code></td></tr></table>\n<h4>Kapag factorial ang laman ng main plot</h4>\n<p>Kung parehong nasa main plot ang factor A at B, gumawa ng bagong column ng mga kombinasyong A×B (hal. <em>Treatment</em>) at isulat ang <code>error=Block*Treatment</code>.</p>\n<h4>Paghihimay ng interaksyon at complex variance</h4>\n<p>Sa isang interaksyon, pipiliin mo ang factor na ihahambing sa bawat antas ng iba pa. Kapag higit sa isa ang error, ang paghahambing ng main-plot factor sa mga antas ng subplot ay nangangailangan ng complex variance VC = [MS(error a) + b·MS(error b)] / k, na ang degrees of freedom ay mula sa formula ni Satterthwaite. Sa split plot na may J block at b antas sa subplot, ang paghahambing ng A sa loob ng B ay gumagamit ng b − 1 para sa <em>b</em>, b para sa <em>k</em>, error a = 1 at error b = 2. Ang VarStat ang naglalagay ng mga value na ito kapag nagdagdag ka ng test.</p>\n<h4>Mga pagsubok para sa bawat pinagmulan</h4>\n<p>Tukey, Student–Newman–Keuls, Bonferroni t, t (LSD), Scott–Knott, Waller–Duncan (k-ratio), mga contrast (t, F at Scheffé) at regression sa mga quantitative na antas na may 24 na posibleng term. Hanggang 7 pagsubok bawat pinagmulan. Kapag hindi balanse ang datos kaugnay ng ibang pinagmulan, gaya ng kapag may nawalang plot, mga adjusted mean ang inihahambing, bawat pares gamit ang sarili nitong standard error. Kung hindi, harmonic mean ng bilang ng replicate ang gamit kapag hindi pantay ang mga ito.</p>",
 "help.about": "<p>Ang <b>VarStat</b> ay programa sa estadistika para sa mga eksperimento na gumagana sa anumang modernong browser sa macOS, Windows, Linux at ChromeOS, at bilang naka-install na app. Nananatili sa iyong computer ang lahat ng kalkulasyon.</p>\n<p>Sinusundan ng mga menu, wika ng modelo at pamamaraan nito ang <b>Sisvar</b>, ang programa ni Prof. Daniel Furtado Ferreira (DES/UFLA, Brazil). Ang VarStat ay hiwalay na muling pagpapatupad at hindi kaanib ng UFLA. Kung nakatulong ang mga pamamaraan sa iyong gawain, ito ang mga sangguniang inirerekomenda ng may-akda ng Sisvar:</p>\n<ul><li>Ferreira, D. F. (2019). Sisvar: a computer analysis system to fixed effects split plot type designs. <i>Revista Brasileira de Biometria</i>, 37(4), 529–535.</li>\n      <li>Ferreira, D. F. (2014). Sisvar: a guide for its bootstrap procedures in multiple comparisons. <i>Ciência e Agrotecnologia</i>, 38(2), 109–112.</li>\n      <li>Ferreira, D. F. (2011). Sisvar: a computer statistical analysis system. <i>Ciência e Agrotecnologia</i>, 35(6), 1039–1042.</li></ul>\n<p>Orihinal na Sisvar para sa Windows at Linux: <a href=\"https://des.ufla.br/~danielff/sisvar_windows11.html\" target=\"_blank\" rel=\"noopener\">des.ufla.br/~danielff</a></p>"
@@ -4245,7 +4311,7 @@ I18N.add('tl', {
     }
     const errorList = [...errorObjs, residual];
     const cv = errorList.map((e) => ({ name: e.errorName || e.label, cv: ybar !== 0 ? 100 * Math.sqrt(e.ms) / Math.abs(ybar) : NaN }));
-    return { yName, transform, tfLabel: tf.label, n, idx, y, yOrig, ybar, ybarOrig: L.mean(yOrig), sst, rows, residual, errorList, cv, F, terms, leftOut };
+    return { yName, transform, tfLabel: tf.label, n, idx, y, yOrig, ybar, ybarOrig: L.mean(yOrig), sst, rows, residual, errorList, cv, F, terms, leftOut, basis };
   }
 
   // Group means for a set of factor names
@@ -4630,6 +4696,7 @@ I18N.add('tl', {
     blocks.push({ type: 'kv', rows: notes });
     blocks.push(...modelWarnings(data, fit));
     for (const r of fit.rows) if (r.term.type === 'error' && r.df === 0) blocks.push({ type: 'warning', text: T('{0} ({1}) has zero degrees of freedom — check the model.', r.errorName, r.term.label) });
+    if (settings.check) blocks.push(...(root.Assumptions || require('./assumptions.js')).blocks(fit));
 
     // options per source
     const opts = plan || {};
@@ -5071,6 +5138,129 @@ I18N.add('tl', {
   const Desc = { summary, percentile, freqDist, swCoefficients, swPValue, shapiroWilk, tTestOne, wilcoxonSignedRank, signTest, bootstrapMean, KERNELS, bandwidths, kde };
   root.Desc = Desc;
   if (typeof module !== 'undefined' && module.exports) module.exports = Desc;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+;
+/* VarStat — checks of the assumptions behind an analysis of variance: normal residuals, equal variances, outliers.
+
+   Residuals of blocked designs are correlated, so the usual tables for Levene's test do not hold for them: with three
+   blocks the test centred on medians never rejects, and centred on means it rejects far too often. The residuals depend
+   only on the design and the errors, so the reference distribution is simulated for the design at hand instead. */
+(function (root) {
+  'use strict';
+  const L = root.LinAlg || require('./linalg.js');
+  const S = root.Desc || require('./desc.js');
+  const T = (s, ...a) => (root.I18N ? root.I18N.t(s, ...a) : s.replace(/\{(\d+)\}/g, (m, i) => a[i]));
+  const LEVEL = 0.05;
+
+  function removeFit(Q, v) {
+    for (const q of Q) { const d = L.dot(q, v); if (d !== 0) for (let i = 0; i < v.length; i++) v[i] -= d * q[i]; }
+    return v;
+  }
+  function median(a, k) { // of a[0..k-1]; sorts in place
+    if (k > 40) a.subarray(0, k).sort(); // a typed array sorts by value; below this size the loop is faster
+    else for (let i = 1; i < k; i++) { const x = a[i]; let j = i - 1; while (j >= 0 && a[j] > x) { a[j + 1] = a[j]; j--; } a[j + 1] = x; }
+    return k % 2 ? a[(k - 1) / 2] : (a[k / 2 - 1] + a[k / 2]) / 2;
+  }
+  // Levene's test centred on medians. Returns the sums of squares of the absolute deviations between and within groups.
+  function leveneSS(e, groups, buf) {
+    let n = 0, total = 0, squares = 0, between = 0;
+    for (const g of groups) {
+      for (let j = 0; j < g.length; j++) buf[j] = e[g[j]];
+      const m = median(buf, g.length);
+      let s = 0; for (const i of g) { const z = Math.abs(e[i] - m); s += z; squares += z * z; }
+      between += s * s / g.length; total += s; n += g.length;
+    }
+    const c = total * total / n, real = (ss) => (ss > 1e-12 * squares ? ss : 0); // deviations that are all equal differ by rounding only
+    return { between: real(between - c), within: real(squares - between), n };
+  }
+  const share = (s) => { const t = s.between + s.within; return t > 0 ? s.between / t : 0; };
+
+  /* fit: result of Anova.fitModel. Returns { resid, fitted, normal, variances: [...], outlier } */
+  function check(fit, { seed = 20240601, draws } = {}) {
+    const n = fit.n, Q = fit.basis.Q, dfE = fit.residual.df;
+    if (!(dfE > 0)) throw new Error(T('The assumptions cannot be checked: the error has no degrees of freedom.'));
+    if (!(fit.residual.ss > 0)) throw new Error(T('The assumptions cannot be checked: there is no error variation.'));
+    const e = Float64Array.from(fit.y, (v) => v - fit.ybar);
+    removeFit(Q, removeFit(Q, e));
+    // 1 − leverage: zero for observations that the model reproduces exactly, such as unreplicated entries
+    const free = new Float64Array(n).fill(1);
+    for (const q of Q) for (let i = 0; i < n; i++) free[i] -= q[i] * q[i];
+    const used = []; for (let i = 0; i < n; i++) if (free[i] > 1e-8) used.push(i);
+    const largest = (r) => { let ss = 0, at = -1, mx = -1; for (const i of used) { ss += r[i] * r[i]; const z = r[i] * r[i] / free[i]; if (z > mx) { mx = z; at = i; } } return { z2: mx / ss, at }; };
+
+    const tests = fit.rows.filter((r) => r.term.type === 'effect' && r.df > 0).map((r) => {
+      const by = new Map();
+      for (const i of used) { const k = r.term.all.map((nm) => String(fit.F[nm][fit.idx[i]])).join('\u0001'); if (!by.has(k)) by.set(k, []); by.get(k).push(i); }
+      const groups = [...by.values()].filter((g) => g.length > 1);
+      return { label: r.term.label, groups, hits: 0, varies: false };
+    });
+    const buf = new Float64Array(n);
+    const observed = tests.map((t) => (t.groups.length > 1 ? leveneSS(e, t.groups, buf) : null));
+    const out = largest(e);
+
+    const B = draws || Math.max(499, Math.min(4999, Math.floor(3e8 / (n * Math.max(1, Q.length)))));
+    const rnd = L.rng(seed), sim = new Float64Array(n);
+    let outHits = 0;
+    for (let b = 0; b < B; b++) {
+      for (let i = 0; i < n; i += 2) {
+        const r = Math.sqrt(-2 * Math.log(1 - rnd())), a = 2 * Math.PI * rnd();
+        sim[i] = r * Math.cos(a); if (i + 1 < n) sim[i + 1] = r * Math.sin(a);
+      }
+      removeFit(Q, sim);
+      if (largest(sim).z2 >= out.z2 * (1 - 1e-10)) outHits++;
+      tests.forEach((t, j) => {
+        if (!observed[j]) return;
+        const s = share(leveneSS(sim, t.groups, buf));
+        if (s > 1e-9 && s < 1 - 1e-9) t.varies = true; // otherwise the design fixes the statistic, e.g. two treatments in blocks
+        if (s >= share(observed[j]) * (1 - 1e-10)) t.hits++;
+      });
+    }
+    const p = (hits) => (hits + 1) / (B + 1);
+    const variances = tests.map((t, j) => {
+      const o = observed[j];
+      if (!o || !t.varies) return { label: t.label, testable: false, F: NaN, p: NaN };
+      const k = t.groups.length;
+      return { label: t.label, testable: true, df1: k - 1, df2: o.n - k, F: o.between > 0 ? (o.between / (k - 1)) / (o.within / (o.n - k)) : 0, p: p(t.hits) };
+    });
+    const ue = used.map((i) => e[i]);
+    const sw = ue.length >= 3 && ue.length <= 5000 ? S.shapiroWilk(ue) : null;
+    return {
+      draws: B, resid: e, fitted: Float64Array.from(fit.y, (v, i) => v - e[i]), n: used.length,
+      normal: sw ? { W: sw.W, p: sw.p } : null, variances,
+      outlier: { row: fit.idx[out.at] + 1, z: Math.sign(e[out.at]) * Math.sqrt(out.z2 * dfE), p: dfE > 1 ? p(outHits) : NaN },
+    };
+  }
+
+  function blocks(fit) {
+    const head = { type: 'heading', level: 3, text: T('Assumptions of the analysis of variance') };
+    let r;
+    try { r = check(fit); } catch (e) { return [head, { type: 'warning', text: e.message }]; }
+    const ok = T('No problem found'), cannot = T('Cannot be tested in this design');
+    const rows = [], doubts = [];
+    const add = (what, stat, value, p, problem) => { const bad = p < LEVEL; rows.push([what, stat, value, p, Number.isNaN(p) ? cannot : bad ? problem : ok]); return bad; };
+    if (r.normal && add(T('Normal residuals (Shapiro–Wilk)'), 'W', r.normal.W, r.normal.p, T('Not normal'))) doubts.push(T('the residuals are not normal'));
+    const uneven = r.variances.filter((v) => add(T('Equal variances between levels of {0} (Levene)', v.label), 'F', v.F, v.p, T('Variances differ')));
+    if (uneven.length) doubts.push(T('the variance changes between levels of {0}', uneven.map((v) => v.label).join(', ')));
+    const outlier = add(T('Largest standardized residual (row {0})', r.outlier.row), 'z', r.outlier.z, r.outlier.p, T('Possible outlier'));
+    if (outlier) doubts.push(T('row {0} is far from the rest, so check it for a typing error', r.outlier.row));
+    const round = (a) => Array.from(a, (v) => Number(v.toPrecision(7)));
+    const x = round(r.fitted), lo = x.reduce((a, b) => Math.min(a, b)), hi = x.reduce((a, b) => Math.max(a, b));
+    const pad = (hi - lo || Math.abs(hi) || 1) * 0.04, from = lo - pad, to = hi + pad; // keeps the outermost points off the edges
+    const out = [head, { type: 'table', columns: [T('Check'), T('Statistic'), T('Value'), T('p-value'), T('Conclusion at α = {0}', LEVEL)], kinds: ['text', 'text', 'num', 'p', 'text'], rows }];
+    // A single outlier also makes the residuals look non-normal; a transformation is not the remedy for that
+    if (doubts.length) out.push({ type: 'warning', text: T('The F tests and comparisons of this analysis may not be reliable: {0}.', doubts.join('; ')) + (outlier && !uneven.length ? '' : ' ' + T('A transformation of the response often helps with normality and variances.')) });
+    out.push({ type: 'chart', spec: { title: T('Residuals — {0}', fit.yName), xLabel: T('Fitted value'), yLabel: T('Residual'), yNoZero: true, xDomain: [from, to],
+      layers: [{ type: 'line', x: [from, to], y: [0, 0], color: 'var(--muted)', width: 1.25, dash: true }, { type: 'points', x, y: round(r.resid) }] } });
+    let note = T('The points should form an even band around zero, without a funnel or a curve. With few error degrees of freedom these tests only find large problems, so look at the chart too. The p-values of Levene’s test (centred on medians) and of the largest residual are simulated for this design ({0} samples).', r.draws);
+    if (fit.errorList.length > 1) note += ' ' + T('These are the residuals of {0}; the other errors are not checked.', fit.residual.label);
+    out.push({ type: 'note', text: note });
+    return out;
+  }
+
+  const Assumptions = { check, blocks };
+  root.Assumptions = Assumptions;
+  if (typeof module !== 'undefined' && module.exports) module.exports = Assumptions;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 ;
@@ -6838,7 +7028,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
   function anova() {
     if (!requireData()) return;
     const saved = S.lastAnova && S.lastAnova.dsToken === S.dsToken ? S.lastAnova : { dsToken: S.dsToken, terms: [], opts: {}, responses: {} };
-    const st = { dsToken: saved.dsToken, terms: saved.terms.slice(), opts: JSON.parse(JSON.stringify(saved.opts)), responses: JSON.parse(JSON.stringify(saved.responses)) };
+    const st = { dsToken: saved.dsToken, terms: saved.terms.slice(), opts: JSON.parse(JSON.stringify(saved.opts)), responses: JSON.parse(JSON.stringify(saved.responses)), check: !!S.settings.checkAssumptions };
     let step = 1, parsed = [];
     const stepsBar = h('div', { class: 'steps' });
     const content = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '14px' } });
@@ -6974,7 +7164,9 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
         tb.append(h('tr', null, h('td', { class: 'txt' }, on.el), TRANSFORMS().map(([k, l]) => { const x = h('input', { type: 'checkbox', checked: cur.tf.includes(k), 'aria-label': `${c.name} ${l}` }); x.addEventListener('change', () => { cur.tf = x.checked ? [...new Set([...cur.tf, k])] : cur.tf.filter((y) => y !== k); }); return h('td', { style: { textAlign: 'center' } }, x); })));
       }
       tbl.append(tb);
-      content.append(h('p', { class: 'note', style: { margin: 0 } }, T('Tick the response variables to analyse. Each ticked transformation produces a separate analysis.')), h('div', { class: 'tbl-wrap' }, tbl));
+      const checks = chk(T('Check the assumptions (normal residuals, equal variances, outliers)'), st.check);
+      checks.c.addEventListener('change', () => { st.check = checks.c.checked; });
+      content.append(h('p', { class: 'note', style: { margin: 0 } }, T('Tick the response variables to analyse. Each ticked transformation produces a separate analysis.')), h('div', { class: 'tbl-wrap' }, tbl), checks.el);
     }
     async function run() {
       const used = new Set(parsed.flatMap((t) => t.all));
@@ -6995,12 +7187,13 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
         });
       } catch (e) { showError(e); return; }
       S.lastAnova = { dsToken: S.dsToken, terms: st.terms.slice(), opts: JSON.parse(JSON.stringify(st.opts)), responses: JSON.parse(JSON.stringify(st.responses)) };
-      const ds = App.snapshot(), terms = parsed.slice(), rs = resp.map(([n, r]) => [n, r.tf.length ? r.tf.slice() : ['none']]), dsName = S.dsName, order = S.settings.order;
+      S.settings.checkAssumptions = st.check; // kept for the next analysis, but not when the dialog is cancelled
+      const ds = App.snapshot(), terms = parsed.slice(), rs = resp.map(([n, r]) => [n, r.tf.length ? r.tf.slice() : ['none']]), dsName = S.dsName, order = S.settings.order, check = st.check;
       await busy(T('Computing…'), () => {
         App.record('Analysis of variance', () => {
           const blocks = [{ type: 'kv', rows: [[T('Model'), terms.map((t) => t.display).join(' + ') + ' + ' + T('Error')], [T('Data'), dsName]] }];
           for (const [name, tfs] of rs) for (const tf of tfs) {
-            try { blocks.push(...A.analyze(ds, terms, name, tf, opts, { order }).blocks); }
+            try { blocks.push(...A.analyze(ds, terms, name, tf, opts, { order, check }).blocks); }
             catch (e) { blocks.push({ type: 'heading', level: 2, text: T('Response variable: {0}', name) }, { type: 'warning', text: e.message }); }
           }
           return blocks;

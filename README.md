@@ -9,7 +9,7 @@ or use `VarStat.html` from a release in any browser.
 
 ## Layout
 - `src/` statistics engine (pure JS, also runs in Node): `dist.js` (distributions incl. studentized range),
-  `anova.js`, `desc.js`, `inference.js`, `regress.js`, `design.js`, `reports.js`, `data.js`
+  `anova.js`, `assumptions.js`, `desc.js`, `inference.js`, `regress.js`, `design.js`, `reports.js`, `data.js`
 - `src/ui/` interface (`app.js`, `dialogs.js`, `charts.js`, `style.css`, `classic.css`)
 - `src/i18n/` dictionaries (generated from `i18n_src/*.json` by `tools_merge.py`)
 - `desktop/` Electron shell (`main.js`, `preload.js`, `pack.js`)
@@ -55,6 +55,7 @@ against the web page, the offline HTML, the Linux app and the Windows .exe (unde
 
 ## Tests
     npm test                     # engine unit tests, no extra software needed
+    npm run test:browser         # dialogs, translations and reports in Chrome or Chromium
     node test/examples_R.js      # ANOVA on every sample design vs R (needs Rscript)
     node test/adjusted_R.js      # adjusted means on unbalanced designs vs R (needs emmeans and lmerTest)
     node test/parity.js web dist/VarStat.html out.json   # one feature battery; see the file header

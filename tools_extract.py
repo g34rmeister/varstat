@@ -6,7 +6,7 @@ def add(k):
         keys.append(k)
 
 files = [
-    'src/anova.js', 'src/reports.js', 'src/desc.js', 'src/inference.js',
+    'src/anova.js', 'src/reports.js', 'src/desc.js', 'src/assumptions.js', 'src/inference.js',
     'src/linalg.js', 'src/regress.js', 'src/data.js', 'src/design.js',
     'src/ui/charts.js', 'src/ui/app.js', 'src/ui/dialogs.js',
     'src/adjusted.js',

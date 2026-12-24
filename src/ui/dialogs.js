@@ -559,7 +559,7 @@
     if (!requireData()) return;
     const cls = sel(colNames().map((n) => [n, n]), (S.ds.columns.find((c) => c.type === 'text') || S.ds.columns[0]).name);
     const ys = listbox(varItems((c) => c.type === 'numeric'), { multi: true });
-    const ctrl = sel([], ''), alpha = inp({ value: '0.05' });
+    const ctrl = sel([], ''), alpha = inp({ value: '0.05', inputmode: 'decimal' });
     const fillCtrl = () => { ctrl.innerHTML = ''; const c = col(cls.value); if (c) A.levelsOf(c.values).forEach((l) => ctrl.append(h('option', { value: String(l) }, String(l)))); };
     cls.addEventListener('change', fillCtrl); fillCtrl();
     dialog({ title: T('Dunnett test (comparisons with a control)'), body: [h('div', { class: 'cols2' }, h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, field(T('Classification variable (treatments)'), cls), field(T('Control treatment'), ctrl), field(T('Significance level (α)'), alpha)), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Dependent variables')), ys))],
@@ -575,15 +575,17 @@
     if (!requireData()) return;
     let method = 'kruskal';
     const defCls = (S.ds.columns.find((c) => c.type === 'text') || S.ds.columns[0]).name;
+    const defBlk = (S.ds.columns.find((c) => c.name !== defCls) || S.ds.columns[0]).name;
     const trt = sel(colNames().map((n) => [n, n]), defCls);
-    const blk = sel(colNames().map((n) => [n, n]), defCls);
+    const blk = sel(colNames().map((n) => [n, n]), defBlk);
     const blkF = field(T('Block variable'), blk); blkF.hidden = true;
     const mg = radioGroup(nid('np'), [['kruskal', T('Kruskal–Wallis (independent groups)')], ['friedman', T('Friedman (randomized blocks)')]], method, (m) => { method = m; blkF.hidden = m !== 'friedman'; });
     const ys = listbox(varItems((c) => c.type === 'numeric'), { multi: true });
-    const alpha = inp({ value: '0.05' });
+    const alpha = inp({ value: '0.05', inputmode: 'decimal' });
     dialog({ title: T('Nonparametric tests'), body: [h('div', { class: 'cols2' }, h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, mg, field(T('Treatment variable'), trt), blkF, field(T('Significance level (α)'), alpha)), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Dependent variables')), ys))],
       actions: [{ label: T('Analyse'), primary: true, onClick: (close) => {
         try {
+          if (method === 'friedman' && trt.value === blk.value) return toast(T('Treatment and block variables must be different.'));
           const y = ys.getSelected().filter((n) => n !== trt.value && (method !== 'friedman' || n !== blk.value));
           if (!y.length) return toast(T('Select at least one dependent variable.'));
           const al = validAlpha(num(alpha)), ds = App.snapshot(), tv = trt.value, bv = blk.value, mm = method;
@@ -616,7 +618,7 @@
     const ys = listbox(varItems((c) => c.type === 'numeric'), { multi: true });
     let bar = 'se';
     const mg = radioGroup(nid('mc'), [['se', T('Mean ± SE')], ['sd', T('Mean ± SD')], ['ci', T('Mean ± CI')]], bar, (m) => { bar = m; alphaF.hidden = m !== 'ci'; });
-    const alpha = inp({ value: '0.05' }), alphaF = field(T('Significance level (α)'), alpha); alphaF.hidden = true;
+    const alpha = inp({ value: '0.05', inputmode: 'decimal' }), alphaF = field(T('Significance level (α)'), alpha); alphaF.hidden = true;
     dialog({ title: T('Chart of means'), body: [h('div', { class: 'cols2' }, h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, field(T('Classification variable (treatments)'), cls), mg, alphaF), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Dependent variables')), ys))],
       actions: [{ label: T('Add to report'), primary: true, onClick: (close) => {
         try {

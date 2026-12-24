@@ -1105,6 +1105,62 @@ I18N.add('pt', {
 "These are the residuals of {0}; the other errors are not checked.": "Estes são os resíduos do {0}; os outros erros não são verificados.",
 "Check the assumptions (normal residuals, equal variances, outliers)": "Verificar as pressuposições (resíduos normais, variâncias iguais, valores discrepantes)",
 "{0} of the {1} values of {2} were copied from merged cells when the file was opened, and each counts as a separate observation. If a merged cell holds a single measurement, delete the copies, or the tests may find differences that are not real.": "{0} dos {1} valores de {2} foram copiados de células mescladas ao abrir o arquivo, e cada um conta como uma observação separada. Se uma célula mesclada contém uma única medição, apague as cópias, ou os testes poderão encontrar diferenças que não são reais.",
+"Dunnett test requires at least 2 groups.": "O teste de Dunnett exige pelo menos 2 grupos.",
+"Kruskal–Wallis test requires at least 2 groups.": "O teste de Kruskal–Wallis exige pelo menos 2 grupos.",
+"Each group must contain at least one observation.": "Cada grupo deve conter pelo menos uma observação.",
+"Friedman test requires at least 2 treatments.": "O teste de Friedman exige pelo menos 2 tratamentos.",
+"Friedman test requires at least 2 complete blocks.": "O teste de Friedman exige pelo menos 2 blocos completos.",
+"Select at least two numeric variables.": "Selecione pelo menos duas variáveis numéricas.",
+"Mean ± SD": "Média ± DP",
+"Mean ± {0}% CI": "Média ± IC {0}%",
+"Mean ± SE": "Média ± EP",
+"Dunnett test (comparisons with a control)": "Teste de Dunnett (comparações com o controle)",
+"Control mean": "Média do controle",
+"Control n": "n do controle",
+"Critical |t| (Dunnett)": "|t| crítico (Dunnett)",
+"Adjusted p": "p ajustado",
+"Means — {0}": "Médias — {0}",
+"Kruskal–Wallis test": "Teste de Kruskal–Wallis",
+"H (tie-corrected)": "H (corrigido para empates)",
+"Tie correction": "Correção de empates",
+"Reject H0 (groups differ)": "Rejeitar H0 (os grupos diferem)",
+"Do not reject H0": "Não rejeitar H0",
+"Group ranks": "Postos dos grupos",
+"Mean rank": "Posto médio",
+"Dunn pairwise comparisons (Bonferroni)": "Comparações par a par de Dunn (Bonferroni)",
+"Pair": "Par",
+"Rank difference": "Diferença de postos",
+"Friedman test": "Teste de Friedman",
+"{0} by {1} (blocks: {2})": "{0} por {1} (blocos: {2})",
+"χ² (tie-corrected)": "χ² (corrigido para empates)",
+"Complete blocks": "Blocos completos",
+"Reject H0 (treatments differ)": "Rejeitar H0 (os tratamentos diferem)",
+"Incomplete blocks left out": "Blocos incompletos excluídos",
+"Treatment ranks": "Postos dos tratamentos",
+"Rank sum": "Soma de postos",
+"Pairwise rank comparisons (Bonferroni)": "Comparações par a par de postos (Bonferroni)",
+"Mean rank difference": "Diferença de postos médios",
+"Spearman rank correlation (ρ)": "Correlação de postos de Spearman (ρ)",
+"Pearson correlation (r)": "Correlação de Pearson (r)",
+"Correlation matrix": "Matriz de correlação",
+"Pairwise tests": "Testes par a par",
+"Chart of means": "Gráfico de médias",
+"Std. dev.": "Desvio padrão",
+"Lower": "Inferior",
+"Dunnett test (vs. control)…": "Teste de Dunnett (vs. controle)…",
+"Kruskal–Wallis / Friedman…": "Kruskal–Wallis / Friedman…",
+"nonparametric": "não paramétrico",
+"Correlation matrix…": "Matriz de correlação…",
+"Chart of means…": "Gráfico de médias…",
+"Block variable": "Variável de bloco",
+"Kruskal–Wallis (independent groups)": "Kruskal–Wallis (grupos independentes)",
+"Friedman (randomized blocks)": "Friedman (blocos casualizados)",
+"Nonparametric tests": "Testes não paramétricos",
+"Treatment variable": "Variável de tratamento",
+"Pearson (r)": "Pearson (r)",
+"Spearman (ρ)": "Spearman (ρ)",
+"Numeric variables (select two or more)": "Variáveis numéricas (selecione duas ou mais)",
+"Mean ± CI": "Média ± IC",
 "help.models": "<p>Liste as fontes de variação (FV) na ordem em que devem ser ajustadas. As somas de quadrados são sequenciais (tipo I), exatas para experimentos balanceados. O último erro é sempre calculado por diferença (o <em>Fim</em> do Sisvar), portanto você nunca o digita.</p>\n<h4>Como escrever as FV</h4>\n<table><tr><td><code>Trat</code></td><td>efeito principal de uma coluna</td></tr>\n      <tr><td><code>A*B</code></td><td>interação (adicione <code>A</code> e <code>B</code> antes)</td></tr>\n      <tr><td><code>Arvore(Proc)</code>, <code>Arvore(Proc*Especie)</code></td><td>efeito hierárquico (aninhado); apenas um nível de parênteses</td></tr>\n      <tr><td><code>error=Bloco*A</code></td><td>um erro intermediário. Todo efeito listado antes dele (e depois de um erro anterior) é testado por ele.</td></tr>\n      <tr><td><code>[Nome com espaços]</code></td><td>use colchetes em nomes de colunas com espaços ou símbolos</td></tr></table>\n<h4>Delineamentos comuns</h4>\n<table>\n      <tr><td>Inteiramente casualizado (DIC)</td><td><code>Trat</code></td></tr>\n      <tr><td>Blocos casualizados (DBC)</td><td><code>Bloco</code>, <code>Trat</code></td></tr>\n      <tr><td>Quadrado latino</td><td><code>Linha</code>, <code>Coluna</code>, <code>Trat</code></td></tr>\n      <tr><td>Fatorial em blocos</td><td><code>Bloco</code>, <code>A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcela subdividida em blocos</td><td><code>Bloco</code>, <code>A</code>, <code>error=Bloco*A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcela subdividida no DIC</td><td><code>A</code>, <code>error=Rep(A)</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcela subdividida no tempo (blocos)</td><td><code>Bloco</code>, <code>A</code>, <code>error=Bloco*A</code>, <code>Tempo</code>, <code>error=Bloco*Tempo</code>, <code>A*Tempo</code></td></tr>\n      <tr><td>Amostras dentro de parcelas</td><td><code>Bloco</code>, <code>Trat</code>, <code>error=Bloco*Trat</code></td></tr></table>\n<h4>Quando a parcela contém um fatorial</h4>\n<p>Se os fatores A e B estão ambos na parcela, crie uma nova coluna com as combinações A×B (por exemplo, <em>Tratamento</em>) e escreva <code>error=Bloco*Tratamento</code>.</p>\n<h4>Desdobramento de interações e variâncias complexas</h4>\n<p>Numa interação você escolhe o fator a comparar dentro de cada nível dos demais. Com mais de um erro, comparar um fator da parcela dentro de níveis da subparcela exige uma variância complexa VC = [QM(erro a) + b·QM(erro b)] / k, com graus de liberdade pela fórmula de Satterthwaite. Numa parcela subdividida com J blocos e b níveis na subparcela, comparar A dentro de B usa b − 1 para <em>b</em>, b para <em>k</em>, erro a = 1 e erro b = 2. O VarStat preenche esses valores ao adicionar um teste.</p>\n<h4>Testes disponíveis para cada FV</h4>\n<p>Tukey, Student–Newman–Keuls, t de Bonferroni, t (LSD), Scott–Knott, Waller–Duncan (razão k), contrastes (t, F e Scheffé) e regressão nos níveis quantitativos com 24 termos possíveis. Até 7 testes por FV. Quando os dados não são balanceados em relação a outra FV, como depois de perder uma parcela, comparam-se médias ajustadas, cada par com o seu próprio erro padrão. Nos demais casos, repetições desiguais usam a média harmônica do número de repetições.</p>",
 "help.about": "<p><b>VarStat</b> é um programa de estatística para experimentos, multiplataforma, que funciona em qualquer navegador moderno no macOS, Windows, Linux e ChromeOS, e também como aplicativo instalado. Todos os cálculos ficam no seu computador.</p>\n<p>Seus menus, linguagem de modelos e métodos seguem o <b>Sisvar</b>, programa do Prof. Daniel Furtado Ferreira (DES/UFLA). O VarStat é uma reimplementação independente, sem vínculo com a UFLA. Se os métodos apoiarem o seu trabalho, as citações recomendadas pelo autor do Sisvar são:</p>\n<ul><li>Ferreira, D. F. (2019). Sisvar: a computer analysis system to fixed effects split plot type designs. <i>Revista Brasileira de Biometria</i>, 37(4), 529–535.</li>\n      <li>Ferreira, D. F. (2014). Sisvar: a guide for its bootstrap procedures in multiple comparisons. <i>Ciência e Agrotecnologia</i>, 38(2), 109–112.</li>\n      <li>Ferreira, D. F. (2011). Sisvar: a computer statistical analysis system. <i>Ciência e Agrotecnologia</i>, 35(6), 1039–1042.</li></ul>\n<p>Sisvar original para Windows e Linux: <a href=\"https://des.ufla.br/~danielff/sisvar_windows11.html\" target=\"_blank\" rel=\"noopener\">des.ufla.br/~danielff</a></p>"
 });
@@ -1910,6 +1966,62 @@ I18N.add('es', {
 "These are the residuals of {0}; the other errors are not checked.": "Estos son los residuos de {0}; los otros errores no se verifican.",
 "Check the assumptions (normal residuals, equal variances, outliers)": "Verificar los supuestos (residuos normales, varianzas iguales, valores atípicos)",
 "{0} of the {1} values of {2} were copied from merged cells when the file was opened, and each counts as a separate observation. If a merged cell holds a single measurement, delete the copies, or the tests may find differences that are not real.": "{0} de los {1} valores de {2} se copiaron de celdas combinadas al abrir el archivo, y cada uno cuenta como una observación separada. Si una celda combinada contiene una sola medición, borre las copias, o las pruebas podrían encontrar diferencias que no son reales.",
+"Dunnett test requires at least 2 groups.": "La prueba de Dunnett requiere al menos 2 grupos.",
+"Kruskal–Wallis test requires at least 2 groups.": "La prueba de Kruskal–Wallis requiere al menos 2 grupos.",
+"Each group must contain at least one observation.": "Cada grupo debe contener al menos una observación.",
+"Friedman test requires at least 2 treatments.": "La prueba de Friedman requiere al menos 2 tratamientos.",
+"Friedman test requires at least 2 complete blocks.": "La prueba de Friedman requiere al menos 2 bloques completos.",
+"Select at least two numeric variables.": "Seleccione al menos dos variables numéricas.",
+"Mean ± SD": "Media ± DE",
+"Mean ± {0}% CI": "Media ± IC {0}%",
+"Mean ± SE": "Media ± EE",
+"Dunnett test (comparisons with a control)": "Prueba de Dunnett (comparaciones con el control)",
+"Control mean": "Media del control",
+"Control n": "n del control",
+"Critical |t| (Dunnett)": "|t| crítico (Dunnett)",
+"Adjusted p": "p ajustado",
+"Means — {0}": "Medias — {0}",
+"Kruskal–Wallis test": "Prueba de Kruskal–Wallis",
+"H (tie-corrected)": "H (corregido por empates)",
+"Tie correction": "Corrección por empates",
+"Reject H0 (groups differ)": "Rechazar H0 (los grupos difieren)",
+"Do not reject H0": "No rechazar H0",
+"Group ranks": "Rangos de grupos",
+"Mean rank": "Rango promedio",
+"Dunn pairwise comparisons (Bonferroni)": "Comparaciones por pares de Dunn (Bonferroni)",
+"Pair": "Par",
+"Rank difference": "Diferencia de rangos",
+"Friedman test": "Prueba de Friedman",
+"{0} by {1} (blocks: {2})": "{0} por {1} (bloques: {2})",
+"χ² (tie-corrected)": "χ² (corregido por empates)",
+"Complete blocks": "Bloques completos",
+"Reject H0 (treatments differ)": "Rechazar H0 (los tratamientos difieren)",
+"Incomplete blocks left out": "Bloques incompletos excluidos",
+"Treatment ranks": "Rangos de tratamientos",
+"Rank sum": "Suma de rangos",
+"Pairwise rank comparisons (Bonferroni)": "Comparaciones por pares de rangos (Bonferroni)",
+"Mean rank difference": "Diferencia de rangos promedio",
+"Spearman rank correlation (ρ)": "Correlación de rangos de Spearman (ρ)",
+"Pearson correlation (r)": "Correlación de Pearson (r)",
+"Correlation matrix": "Matriz de correlación",
+"Pairwise tests": "Pruebas por pares",
+"Chart of means": "Gráfico de medias",
+"Std. dev.": "Desv. est.",
+"Lower": "Inferior",
+"Dunnett test (vs. control)…": "Prueba de Dunnett (vs. control)…",
+"Kruskal–Wallis / Friedman…": "Kruskal–Wallis / Friedman…",
+"nonparametric": "no paramétrico",
+"Correlation matrix…": "Matriz de correlación…",
+"Chart of means…": "Gráfico de medias…",
+"Block variable": "Variable de bloque",
+"Kruskal–Wallis (independent groups)": "Kruskal–Wallis (grupos independientes)",
+"Friedman (randomized blocks)": "Friedman (bloques al azar)",
+"Nonparametric tests": "Pruebas no paramétricas",
+"Treatment variable": "Variable de tratamiento",
+"Pearson (r)": "Pearson (r)",
+"Spearman (ρ)": "Spearman (ρ)",
+"Numeric variables (select two or more)": "Variables numéricas (seleccione dos o más)",
+"Mean ± CI": "Media ± IC",
 "help.models": "<p>Liste las fuentes de variación en el orden en que deben ajustarse. Las sumas de cuadrados son secuenciales (tipo I), exactas para experimentos balanceados. El último error siempre se calcula por diferencia, así que nunca lo escribe.</p>\n<h4>Cómo escribir las fuentes</h4>\n<table><tr><td><code>Trat</code></td><td>efecto principal de una columna</td></tr>\n      <tr><td><code>A*B</code></td><td>interacción (agregue antes <code>A</code> y <code>B</code>)</td></tr>\n      <tr><td><code>Arbol(Proc)</code>, <code>Arbol(Proc*Especie)</code></td><td>efecto anidado (jerárquico); solo un nivel de paréntesis</td></tr>\n      <tr><td><code>error=Bloque*A</code></td><td>un error intermedio. Cada efecto listado antes de él (y después de un error anterior) se prueba con él.</td></tr>\n      <tr><td><code>[Nombre con espacios]</code></td><td>use corchetes en nombres de columnas con espacios o símbolos</td></tr></table>\n<h4>Diseños comunes</h4>\n<table>\n      <tr><td>Completamente al azar (DCA)</td><td><code>Trat</code></td></tr>\n      <tr><td>Bloques completos al azar (DBCA)</td><td><code>Bloque</code>, <code>Trat</code></td></tr>\n      <tr><td>Cuadrado latino</td><td><code>Fila</code>, <code>Columna</code>, <code>Trat</code></td></tr>\n      <tr><td>Factorial en bloques</td><td><code>Bloque</code>, <code>A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcelas divididas en bloques</td><td><code>Bloque</code>, <code>A</code>, <code>error=Bloque*A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcelas divididas en DCA</td><td><code>A</code>, <code>error=Rep(A)</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcelas divididas en el tiempo (bloques)</td><td><code>Bloque</code>, <code>A</code>, <code>error=Bloque*A</code>, <code>Tiempo</code>, <code>error=Bloque*Tiempo</code>, <code>A*Tiempo</code></td></tr>\n      <tr><td>Muestras dentro de parcelas</td><td><code>Bloque</code>, <code>Trat</code>, <code>error=Bloque*Trat</code></td></tr></table>\n<h4>Cuando la parcela grande contiene un factorial</h4>\n<p>Si los factores A y B están ambos en la parcela grande, cree una columna nueva con las combinaciones A×B (por ejemplo, <em>Tratamiento</em>) y escriba <code>error=Bloque*Tratamiento</code>.</p>\n<h4>Desdoblamiento de interacciones y varianzas complejas</h4>\n<p>En una interacción usted elige el factor que se compara dentro de cada nivel de los demás. Con más de un error, comparar un factor de la parcela grande dentro de niveles de la subparcela requiere una varianza compleja VC = [CM(error a) + b·CM(error b)] / k, con grados de libertad por la fórmula de Satterthwaite. En parcelas divididas con J bloques y b niveles en la subparcela, comparar A dentro de B usa b − 1 para <em>b</em>, b para <em>k</em>, error a = 1 y error b = 2. VarStat llena estos valores al agregar una prueba.</p>\n<h4>Pruebas disponibles para cada fuente</h4>\n<p>Tukey, Student–Newman–Keuls, t de Bonferroni, t (DMS), Scott–Knott, Waller–Duncan (razón k), contrastes (t, F y Scheffé) y regresión en niveles cuantitativos con 24 términos posibles. Hasta 7 pruebas por fuente. Cuando los datos no están balanceados respecto a otra fuente, como al perder una parcela, se comparan medias ajustadas, cada par con su propio error estándar. En los demás casos, las repeticiones desiguales usan la media armónica del número de repeticiones.</p>",
 "help.about": "<p><b>VarStat</b> es un programa de estadística para experimentos, multiplataforma: funciona en cualquier navegador moderno en macOS, Windows, Linux y ChromeOS, y también como aplicación instalada. Todos los cálculos se quedan en su computadora.</p>\n<p>Sus menús, lenguaje de modelos y métodos siguen a <b>Sisvar</b>, el programa del Prof. Daniel Furtado Ferreira (DES/UFLA, Brasil). VarStat es una reimplementación independiente, sin vínculo con la UFLA. Si los métodos apoyan su trabajo, las citas que recomienda el autor de Sisvar son:</p>\n<ul><li>Ferreira, D. F. (2019). Sisvar: a computer analysis system to fixed effects split plot type designs. <i>Revista Brasileira de Biometria</i>, 37(4), 529–535.</li>\n      <li>Ferreira, D. F. (2014). Sisvar: a guide for its bootstrap procedures in multiple comparisons. <i>Ciência e Agrotecnologia</i>, 38(2), 109–112.</li>\n      <li>Ferreira, D. F. (2011). Sisvar: a computer statistical analysis system. <i>Ciência e Agrotecnologia</i>, 35(6), 1039–1042.</li></ul>\n<p>Sisvar original para Windows y Linux: <a href=\"https://des.ufla.br/~danielff/sisvar_windows11.html\" target=\"_blank\" rel=\"noopener\">des.ufla.br/~danielff</a></p>"
 });
@@ -2715,6 +2827,62 @@ I18N.add('tl', {
 "These are the residuals of {0}; the other errors are not checked.": "Ito ang mga residual ng {0}; hindi sinusuri ang ibang error.",
 "Check the assumptions (normal residuals, equal variances, outliers)": "Suriin ang mga palagay (normal na residual, magkapantay na varyans, mga outlier)",
 "{0} of the {1} values of {2} were copied from merged cells when the file was opened, and each counts as a separate observation. If a merged cell holds a single measurement, delete the copies, or the tests may find differences that are not real.": "{0} sa {1} halaga ng {2} ay kinopya mula sa mga pinagsamang cell noong binuksan ang file, at binibilang ang bawat isa bilang hiwalay na obserbasyon. Kung iisang sukat lang ang laman ng pinagsamang cell, burahin ang mga kopya, kung hindi ay maaaring makakita ang mga test ng mga pagkakaibang hindi totoo.",
+"Dunnett test requires at least 2 groups.": "Kailangan ng Dunnett test ng hindi bababa sa 2 grupo.",
+"Kruskal–Wallis test requires at least 2 groups.": "Kailangan ng Kruskal–Wallis test ng hindi bababa sa 2 grupo.",
+"Each group must contain at least one observation.": "Ang bawat grupo ay dapat may hindi bababa sa isang observation.",
+"Friedman test requires at least 2 treatments.": "Kailangan ng Friedman test ng hindi bababa sa 2 treatment.",
+"Friedman test requires at least 2 complete blocks.": "Kailangan ng Friedman test ng hindi bababa sa 2 kumpletong block.",
+"Select at least two numeric variables.": "Pumili ng hindi bababa sa dalawang numeric na variable.",
+"Mean ± SD": "Mean ± SD",
+"Mean ± {0}% CI": "Mean ± {0}% CI",
+"Mean ± SE": "Mean ± SE",
+"Dunnett test (comparisons with a control)": "Dunnett test (paghahambing sa control)",
+"Control mean": "Mean ng control",
+"Control n": "n ng control",
+"Critical |t| (Dunnett)": "Critical |t| (Dunnett)",
+"Adjusted p": "Inayos na p",
+"Means — {0}": "Mga mean — {0}",
+"Kruskal–Wallis test": "Kruskal–Wallis test",
+"H (tie-corrected)": "H (may pagwawasto sa tie)",
+"Tie correction": "Pagwawasto sa tie",
+"Reject H0 (groups differ)": "Tanggihan ang H0 (magkaiba ang mga grupo)",
+"Do not reject H0": "Huwag tanggihan ang H0",
+"Group ranks": "Mga rank ng grupo",
+"Mean rank": "Mean rank",
+"Dunn pairwise comparisons (Bonferroni)": "Dunn pairwise comparisons (Bonferroni)",
+"Pair": "Pares",
+"Rank difference": "Pagkakaiba ng rank",
+"Friedman test": "Friedman test",
+"{0} by {1} (blocks: {2})": "{0} ayon sa {1} (mga block: {2})",
+"χ² (tie-corrected)": "χ² (may pagwawasto sa tie)",
+"Complete blocks": "Mga kumpletong block",
+"Reject H0 (treatments differ)": "Tanggihan ang H0 (magkaiba ang mga treatment)",
+"Incomplete blocks left out": "Mga hindi kumpletong block na inalis",
+"Treatment ranks": "Mga rank ng treatment",
+"Rank sum": "Kabuuan ng rank",
+"Pairwise rank comparisons (Bonferroni)": "Pairwise na paghahambing ng rank (Bonferroni)",
+"Mean rank difference": "Pagkakaiba ng mean rank",
+"Spearman rank correlation (ρ)": "Spearman rank correlation (ρ)",
+"Pearson correlation (r)": "Pearson correlation (r)",
+"Correlation matrix": "Correlation matrix",
+"Pairwise tests": "Mga pairwise test",
+"Chart of means": "Chart ng mga mean",
+"Std. dev.": "Std. dev.",
+"Lower": "Mababa",
+"Dunnett test (vs. control)…": "Dunnett test (vs. control)…",
+"Kruskal–Wallis / Friedman…": "Kruskal–Wallis / Friedman…",
+"nonparametric": "nonparametric",
+"Correlation matrix…": "Correlation matrix…",
+"Chart of means…": "Chart ng mga mean…",
+"Block variable": "Block variable",
+"Kruskal–Wallis (independent groups)": "Kruskal–Wallis (independent na grupo)",
+"Friedman (randomized blocks)": "Friedman (randomized blocks)",
+"Nonparametric tests": "Mga nonparametric test",
+"Treatment variable": "Treatment variable",
+"Pearson (r)": "Pearson (r)",
+"Spearman (ρ)": "Spearman (ρ)",
+"Numeric variables (select two or more)": "Mga numeric na variable (pumili ng dalawa o higit pa)",
+"Mean ± CI": "Mean ± CI",
 "help.models": "<p>Ilista ang mga pinagmulan ng baryasyon ayon sa pagkakasunod kung paano sila iaakma. Sunud-sunod (type I) ang sum of squares, na eksakto para sa balanced na eksperimento. Laging kinakalkula sa pamamagitan ng pagkakaiba ang huling error, kaya hindi mo na ito ita-type.</p>\n<h4>Pagsulat ng mga pinagmulan</h4>\n<table><tr><td><code>Trt</code></td><td>pangunahing epekto ng isang column</td></tr>\n      <tr><td><code>A*B</code></td><td>interaksyon (idagdag muna ang <code>A</code> at <code>B</code>)</td></tr>\n      <tr><td><code>Puno(Prov)</code>, <code>Puno(Prov*Species)</code></td><td>nested (hierarchical) na epekto; isang antas lang ng panaklong</td></tr>\n      <tr><td><code>error=Block*A</code></td><td>isang intermediate na error. Sinusubok gamit ito ang bawat epektong nakalista bago nito (at pagkatapos ng naunang error).</td></tr>\n      <tr><td><code>[Pangalan na may espasyo]</code></td><td>lagyan ng square bracket ang pangalan ng column na may espasyo o simbolo</td></tr></table>\n<h4>Karaniwang disenyo</h4>\n<table>\n      <tr><td>Completely randomized (CRD)</td><td><code>Trt</code></td></tr>\n      <tr><td>Randomized complete blocks (RCBD)</td><td><code>Block</code>, <code>Trt</code></td></tr>\n      <tr><td>Latin square</td><td><code>Row</code>, <code>Column</code>, <code>Trt</code></td></tr>\n      <tr><td>Factorial sa mga block</td><td><code>Block</code>, <code>A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot sa mga block</td><td><code>Block</code>, <code>A</code>, <code>error=Block*A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot, completely randomized</td><td><code>A</code>, <code>error=Rep(A)</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot sa paglipas ng panahon (mga block)</td><td><code>Block</code>, <code>A</code>, <code>error=Block*A</code>, <code>Panahon</code>, <code>error=Block*Panahon</code>, <code>A*Panahon</code></td></tr>\n      <tr><td>Mga sample sa loob ng plot</td><td><code>Block</code>, <code>Trt</code>, <code>error=Block*Trt</code></td></tr></table>\n<h4>Kapag factorial ang laman ng main plot</h4>\n<p>Kung parehong nasa main plot ang factor A at B, gumawa ng bagong column ng mga kombinasyong A×B (hal. <em>Treatment</em>) at isulat ang <code>error=Block*Treatment</code>.</p>\n<h4>Paghihimay ng interaksyon at complex variance</h4>\n<p>Sa isang interaksyon, pipiliin mo ang factor na ihahambing sa bawat antas ng iba pa. Kapag higit sa isa ang error, ang paghahambing ng main-plot factor sa mga antas ng subplot ay nangangailangan ng complex variance VC = [MS(error a) + b·MS(error b)] / k, na ang degrees of freedom ay mula sa formula ni Satterthwaite. Sa split plot na may J block at b antas sa subplot, ang paghahambing ng A sa loob ng B ay gumagamit ng b − 1 para sa <em>b</em>, b para sa <em>k</em>, error a = 1 at error b = 2. Ang VarStat ang naglalagay ng mga value na ito kapag nagdagdag ka ng test.</p>\n<h4>Mga pagsubok para sa bawat pinagmulan</h4>\n<p>Tukey, Student–Newman–Keuls, Bonferroni t, t (LSD), Scott–Knott, Waller–Duncan (k-ratio), mga contrast (t, F at Scheffé) at regression sa mga quantitative na antas na may 24 na posibleng term. Hanggang 7 pagsubok bawat pinagmulan. Kapag hindi balanse ang datos kaugnay ng ibang pinagmulan, gaya ng kapag may nawalang plot, mga adjusted mean ang inihahambing, bawat pares gamit ang sarili nitong standard error. Kung hindi, harmonic mean ng bilang ng replicate ang gamit kapag hindi pantay ang mga ito.</p>",
 "help.about": "<p>Ang <b>VarStat</b> ay programa sa estadistika para sa mga eksperimento na gumagana sa anumang modernong browser sa macOS, Windows, Linux at ChromeOS, at bilang naka-install na app. Nananatili sa iyong computer ang lahat ng kalkulasyon.</p>\n<p>Sinusundan ng mga menu, wika ng modelo at pamamaraan nito ang <b>Sisvar</b>, ang programa ni Prof. Daniel Furtado Ferreira (DES/UFLA, Brazil). Ang VarStat ay hiwalay na muling pagpapatupad at hindi kaanib ng UFLA. Kung nakatulong ang mga pamamaraan sa iyong gawain, ito ang mga sangguniang inirerekomenda ng may-akda ng Sisvar:</p>\n<ul><li>Ferreira, D. F. (2019). Sisvar: a computer analysis system to fixed effects split plot type designs. <i>Revista Brasileira de Biometria</i>, 37(4), 529–535.</li>\n      <li>Ferreira, D. F. (2014). Sisvar: a guide for its bootstrap procedures in multiple comparisons. <i>Ciência e Agrotecnologia</i>, 38(2), 109–112.</li>\n      <li>Ferreira, D. F. (2011). Sisvar: a computer statistical analysis system. <i>Ciência e Agrotecnologia</i>, 35(6), 1039–1042.</li></ul>\n<p>Orihinal na Sisvar para sa Windows at Linux: <a href=\"https://des.ufla.br/~danielff/sisvar_windows11.html\" target=\"_blank\" rel=\"noopener\">des.ufla.br/~danielff</a></p>"
 });
@@ -5245,6 +5413,348 @@ I18N.add('tl', {
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 ;
+/* VarStat — Dunnett's test, nonparametric tests (Kruskal–Wallis, Friedman),
+   correlation matrix (Pearson, Spearman), and means chart with error bars. */
+(function (root) {
+  'use strict';
+  const D = root.Dist || require('./dist.js');
+  const L = root.LinAlg || require('./linalg.js');
+  const A = root.Anova || require('./anova.js');
+  const T = (s, ...a) => (root.I18N ? root.I18N.t(s, ...a) : s.replace(/\{(\d+)\}/g, (m, i) => a[i]));
+
+  // ---------------- mid-ranks with tie tracking ----------------
+  function ranksWithTies(vals) {
+    const idx = vals.map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v);
+    const ranks = new Float64Array(vals.length);
+    let tieSum = 0;
+    for (let i = 0; i < idx.length;) {
+      let j = i;
+      while (j + 1 < idx.length && idx[j + 1].v === idx[i].v) j++;
+      const r = (i + j + 2) / 2;
+      for (let k = i; k <= j; k++) ranks[idx[k].i] = r;
+      const t = j - i + 1;
+      if (t > 1) tieSum += t * t * t - t;
+      i = j + 1;
+    }
+    return { ranks, tieSum };
+  }
+  const medianOf = (arr) => {
+    const s = Float64Array.from(arr).sort();
+    const n = s.length;
+    if (!n) return NaN;
+    return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
+  };
+
+  // ---------------- Dunnett's two-sided test (exact 2D Gauss–Legendre integral) ----------------
+  function pDunnettInf(d, lambdas) {
+    if (d <= 0) return 0;
+    if (!isFinite(d)) return 1;
+    const lo = -8.5, hi = 8.5, pieces = 24;
+    const f = (z) => {
+      let prod = D.dnorm(z);
+      for (const lam of lambdas) {
+        const s = Math.sqrt(1 - lam * lam);
+        const p = D.pnorm((d + lam * z) / s) - D.pnorm((-d + lam * z) / s);
+        if (p <= 0) return 0;
+        prod *= p;
+      }
+      return prod;
+    };
+    return Math.min(1, Math.max(0, D.integrate(f, lo, hi, pieces)));
+  }
+  function pDunnett(d, lambdas, df, upper = false) {
+    if (Number.isNaN(d) || Number.isNaN(df) || df <= 0 || !lambdas.length) return NaN;
+    if (d <= 0) return upper ? 1 : 0;
+    if (!isFinite(d)) return upper ? 0 : 1;
+    let p;
+    if (!isFinite(df) || df > 50000) p = pDunnettInf(d, lambdas);
+    else {
+      const logdens = (s) => (df / 2) * Math.log(df) - D.lgamma(df / 2) - (df / 2 - 1) * Math.LN2 + (df - 1) * Math.log(s) - df * s * s / 2;
+      const ulo = Math.log(Math.max(Math.sqrt(D.qchisq(1e-13, df) / df), 1e-12));
+      const uhi = Math.log(Math.sqrt(D.qchisq(1 - 1e-13, df) / df));
+      const pieces = Math.max(8, Math.ceil((uhi - ulo) / 0.35));
+      const f = (u) => { const s = Math.exp(u); return pDunnettInf(d * s, lambdas) * Math.exp(logdens(s) + u); };
+      p = Math.min(1, Math.max(0, D.integrate(f, ulo, uhi, pieces)));
+    }
+    return upper ? 1 - p : p;
+  }
+  function qDunnett(p, lambdas, df) {
+    if (Number.isNaN(p) || Number.isNaN(df) || df <= 0 || !lambdas.length || p < 0 || p > 1) return NaN;
+    if (p === 0) return 0;
+    if (p === 1) return Infinity;
+    return D.solveMonotone((d) => pDunnett(d, lambdas, df, false), p, 0.5, 5, true, 1e-9);
+  }
+  function dunnett(groups, control, alpha = 0.05) {
+    const k = groups.length;
+    if (k < 2) throw new Error(T('Dunnett test requires at least 2 groups.'));
+    const c = groups.findIndex((g) => String(g.label) === String(control));
+    if (c < 0) throw new Error(T('Control level "{0}" not found.', control));
+    const ns = groups.map((g) => g.values.length);
+    const means = groups.map((g) => L.mean(g.values));
+    const N = L.sum(ns), dfE = N - k;
+    if (!(dfE > 0)) throw new Error(T('At least one group must have more than 1 observation.'));
+    let sse = 0;
+    groups.forEach((g, i) => g.values.forEach((v) => { sse += (v - means[i]) ** 2; }));
+    const mse = sse / dfE;
+    const lambdas = [];
+    for (let i = 0; i < k; i++) if (i !== c) lambdas.push(Math.sqrt(ns[i] / (ns[i] + ns[c])));
+    const dCrit = mse > 0 ? qDunnett(1 - alpha, lambdas, dfE) : 0;
+    const eqTol = (a, b) => Math.abs(a - b) <= 1e-12 * Math.max(1, Math.abs(a), Math.abs(b));
+    const comparisons = [];
+    for (let i = 0; i < k; i++) {
+      if (i === c) continue;
+      const diff = means[i] - means[c];
+      const se = Math.sqrt(mse * (1 / ns[i] + 1 / ns[c]));
+      let t, pAdj, significant;
+      if (mse === 0) {
+        const same = eqTol(means[i], means[c]);
+        t = same ? 0 : Math.sign(diff) * Infinity;
+        pAdj = same ? 1 : 0;
+        significant = !same;
+      } else {
+        t = diff / se;
+        pAdj = pDunnett(Math.abs(t), lambdas, dfE, true);
+        significant = pAdj < alpha;
+      }
+      comparisons.push({
+        label: groups[i].label, n: ns[i], mean: means[i], diff, se, t, pAdj,
+        ciLow: diff - dCrit * se, ciHigh: diff + dCrit * se, significant,
+      });
+    }
+    return { control: groups[c].label, controlMean: means[c], controlN: ns[c], mse, dfE, alpha, dCrit, comparisons };
+  }
+
+  // ---------------- Kruskal–Wallis + Dunn post-hoc ----------------
+  function kruskalWallis(groups, alpha = 0.05) {
+    const k = groups.length;
+    if (k < 2) throw new Error(T('Kruskal–Wallis test requires at least 2 groups.'));
+    if (groups.some((g) => !g.values.length)) throw new Error(T('Each group must contain at least one observation.'));
+    const all = [], gid = [];
+    groups.forEach((g, i) => g.values.forEach((v) => { all.push(v); gid.push(i); }));
+    const N = all.length;
+    const { ranks, tieSum } = ranksWithTies(all);
+    const rankSums = new Float64Array(k);
+    for (let i = 0; i < N; i++) rankSums[gid[i]] += ranks[i];
+    const tieCorr = N > 1 ? 1 - tieSum / (N * N * N - N) : 0;
+    let H = 0;
+    for (let i = 0; i < k; i++) H += (rankSums[i] * rankSums[i]) / groups[i].values.length;
+    H = tieCorr > 0 ? ((12 / (N * (N + 1))) * H - 3 * (N + 1)) / tieCorr : 0;
+    if (H < 0) H = 0;
+    const df = k - 1;
+    const p = tieCorr > 0 ? D.pchisq(H, df, true) : 1;
+    const groupRows = groups.map((g, i) => ({
+      label: g.label, n: g.values.length, median: medianOf(g.values), meanRank: rankSums[i] / g.values.length,
+    }));
+    const varBase = N > 1 ? (N * (N + 1)) / 12 - tieSum / (12 * (N - 1)) : 0;
+    const m = (k * (k - 1)) / 2;
+    const pairs = [];
+    for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) {
+      const diffRank = groupRows[i].meanRank - groupRows[j].meanRank;
+      const se = Math.sqrt(Math.max(0, varBase) * (1 / groups[i].values.length + 1 / groups[j].values.length));
+      const z = se > 0 ? diffRank / se : (diffRank === 0 ? 0 : Math.sign(diffRank) * Infinity);
+      const pv = se > 0 ? 2 * D.pnorm(-Math.abs(z)) : (diffRank === 0 ? 1 : 0);
+      const pAdj = Math.min(1, pv * m);
+      pairs.push({ a: groups[i].label, b: groups[j].label, diffRank, z, p: pv, pAdj, significant: pAdj < alpha });
+    }
+    return { k, N, df, H, tieCorr, p, alpha, groups: groupRows, pairs };
+  }
+
+  // ---------------- Friedman + Nemenyi post-hoc ----------------
+  function friedman(trts, matrix, alpha = 0.05) {
+    const k = trts.length;
+    if (k < 2) throw new Error(T('Friedman test requires at least 2 treatments.'));
+    const complete = matrix.filter((row) => row.length === k && row.every((v) => typeof v === 'number' && isFinite(v)));
+    const dropped = matrix.length - complete.length;
+    const b = complete.length;
+    if (b < 2) throw new Error(T('Friedman test requires at least 2 complete blocks.'));
+    const rankSums = new Float64Array(k);
+    let tieSumTotal = 0;
+    for (const row of complete) {
+      const { ranks, tieSum } = ranksWithTies(row);
+      for (let j = 0; j < k; j++) rankSums[j] += ranks[j];
+      tieSumTotal += tieSum;
+    }
+    const tieCorr = 1 - tieSumTotal / (b * k * (k * k - 1));
+    const sumR2 = Array.from(rankSums).reduce((s, v) => s + v * v, 0);
+    let chi2 = tieCorr > 0 ? ((12 / (b * k * (k + 1))) * sumR2 - 3 * b * (k + 1)) / tieCorr : 0;
+    if (chi2 < 0) chi2 = 0;
+    const df = k - 1;
+    const p = tieCorr > 0 ? D.pchisq(chi2, df, true) : 1;
+    const trtRows = trts.map((label, j) => ({
+      label, rankSum: rankSums[j], meanRank: rankSums[j] / b, median: medianOf(complete.map((r) => r[j])),
+    }));
+    const se = Math.sqrt((k * (k + 1)) / (6 * b));
+    const m = (k * (k - 1)) / 2;
+    const pairs = [];
+    for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) {
+      const diffMeanRank = trtRows[i].meanRank - trtRows[j].meanRank;
+      const z = se > 0 ? diffMeanRank / se : 0;
+      const pv = 2 * D.pnorm(-Math.abs(z));
+      const pAdj = Math.min(1, pv * m);
+      pairs.push({ a: trts[i], b: trts[j], diffMeanRank, z, p: pv, pAdj, significant: pAdj < alpha });
+    }
+    return { b, k, df, chi2, tieCorr, p, dropped, alpha, trts: trtRows, pairs };
+  }
+
+  // ---------------- Correlation matrix (Pearson / Spearman) ----------------
+  function pearsonPair(x, y) {
+    const n = x.length;
+    if (n < 2) return { n, r: NaN, t: NaN, p: NaN };
+    const mx = L.mean(x), my = L.mean(y);
+    let sxx = 0, syy = 0, sxy = 0;
+    for (let i = 0; i < n; i++) {
+      const dx = x[i] - mx, dy = y[i] - my;
+      sxx += dx * dx; syy += dy * dy; sxy += dx * dy;
+    }
+    if (sxx === 0 || syy === 0) return { n, r: NaN, t: NaN, p: NaN };
+    const r = Math.max(-1, Math.min(1, sxy / Math.sqrt(sxx * syy)));
+    if (n < 3) return { n, r, t: NaN, p: NaN };
+    if (Math.abs(r) >= 1 - 1e-15) return { n, r: Math.sign(r), t: Math.sign(r) * Infinity, p: 0 };
+    const t = r * Math.sqrt((n - 2) / (1 - r * r));
+    return { n, r, t, p: 2 * D.pt(-Math.abs(t), n - 2) };
+  }
+  function correlation(cols, method = 'pearson') {
+    const names = cols.map((c) => c.name);
+    const k = cols.length;
+    if (k < 2) throw new Error(T('Select at least two numeric variables.'));
+    const matrix = Array.from({ length: k }, (_, i) => Array.from({ length: k }, (_, j) => (i === j ? 1 : NaN)));
+    const pairs = [];
+    for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) {
+      const x = [], y = [];
+      const len = Math.max(cols[i].values.length, cols[j].values.length);
+      for (let r = 0; r < len; r++) {
+        const a = cols[i].values[r], b = cols[j].values[r];
+        if (typeof a === 'number' && isFinite(a) && typeof b === 'number' && isFinite(b)) { x.push(a); y.push(b); }
+      }
+      const res = method === 'spearman'
+        ? pearsonPair(Array.from(ranksWithTies(x).ranks), Array.from(ranksWithTies(y).ranks))
+        : pearsonPair(x, y);
+      matrix[i][j] = matrix[j][i] = res.r;
+      pairs.push({ a: names[i], b: names[j], ...res });
+    }
+    return { method, names, matrix, pairs };
+  }
+
+  // ---------------- Means chart summary ----------------
+  function meansSummary(groups, bar = 'se', alpha = 0.05) {
+    const points = groups.map((g) => {
+      const n = g.values.length, mean = L.mean(g.values);
+      let sd = NaN, se = NaN, half = 0;
+      if (n > 1) {
+        let ss = 0; for (const v of g.values) ss += (v - mean) ** 2;
+        sd = Math.sqrt(ss / (n - 1)); se = sd / Math.sqrt(n);
+        half = bar === 'sd' ? sd : bar === 'ci' ? D.qt(1 - alpha / 2, n - 1) * se : se;
+      }
+      return { label: g.label, n, mean, sd, se, lo: mean - half, hi: mean + half };
+    });
+    return { points, bar, alpha };
+  }
+
+  // ---------------- Report builders ----------------
+  const col = (ds, name) => ds.columns.find((c) => c.name === name);
+  function groupsOf(ds, classVar, yVar) {
+    const cv = col(ds, classVar), yc = col(ds, yVar);
+    return A.levelsOf(cv.values).map((l) => ({
+      label: String(l),
+      values: yc.values.filter((v, i) => typeof v === 'number' && isFinite(v) && String(cv.values[i]) === String(l)),
+    })).filter((g) => g.values.length);
+  }
+  function meansChartBlock(title, xLabel, yLabel, ms) {
+    const xs = ms.points.map((_, i) => i + 1);
+    const barLabel = ms.bar === 'sd' ? T('Mean ± SD') : ms.bar === 'ci' ? T('Mean ± {0}% CI', +(100 * (1 - ms.alpha)).toFixed(2)) : T('Mean ± SE');
+    return {
+      type: 'chart',
+      spec: {
+        title, xLabel, yLabel, yNoZero: true,
+        xDomain: [0.4, ms.points.length + 0.6],
+        xLabels: ms.points.map((p, i) => [i + 1, p.label]),
+        layers: [
+          { type: 'errorbars', x: xs, lo: ms.points.map((p) => p.lo), hi: ms.points.map((p) => p.hi) },
+          { type: 'points', x: xs, y: ms.points.map((p) => p.mean), color: 'var(--accent)' },
+        ],
+        legend: [{ label: barLabel, color: 'var(--accent)' }],
+      },
+    };
+  }
+  function dunnettReport(ds, classVar, responses, control, alpha = 0.05) {
+    const blocks = [{ type: 'heading', level: 2, text: T('Dunnett test (comparisons with a control)') }];
+    for (const y of responses) {
+      const groups = groupsOf(ds, classVar, y);
+      const r = dunnett(groups, control, alpha);
+      blocks.push({ type: 'heading', level: 3, text: T('{0} by {1}', y, classVar) });
+      blocks.push({ type: 'kv', rows: [[T('Control'), r.control], [T('Control mean'), r.controlMean], [T('Control n'), r.controlN], [T('Error mean square'), r.mse], [T('Error DF'), r.dfE], [T('Critical |t| (Dunnett)'), r.dCrit], [T('Significance level'), r.alpha]] });
+      blocks.push({ type: 'table', columns: [T('Treatment'), 'n', T('Mean'), T('Difference from control'), T('Std. error'), 't', T('Lower CI'), T('Upper CI'), T('Adjusted p'), T('Significant')],
+        kinds: ['text', 'int', 'num', 'num', 'num', 'num', 'num', 'num', 'p', 'text'],
+        rows: r.comparisons.map((c) => [c.label, c.n, c.mean, c.diff, c.se, c.t, c.ciLow, c.ciHigh, c.pAdj, c.significant ? T('yes') : T('no')]) });
+      blocks.push(meansChartBlock(T('Means — {0}', y), classVar, y, meansSummary(groups, 'se', alpha)));
+    }
+    return blocks;
+  }
+  function kruskalReport(ds, classVar, responses, alpha = 0.05) {
+    const blocks = [{ type: 'heading', level: 2, text: T('Kruskal–Wallis test') }];
+    for (const y of responses) {
+      const r = kruskalWallis(groupsOf(ds, classVar, y), alpha);
+      blocks.push({ type: 'heading', level: 3, text: T('{0} by {1}', y, classVar) });
+      blocks.push({ type: 'kv', rows: [[T('H (tie-corrected)'), r.H], [T('DF'), r.df], [T('p-value'), r.p, 'p'], [T('Tie correction'), r.tieCorr], [T('Conclusion at α = {0}', alpha), r.p < alpha ? T('Reject H0 (groups differ)') : T('Do not reject H0')]] });
+      blocks.push({ type: 'table', title: T('Group ranks'), columns: [T('Level'), 'n', T('Median'), T('Mean rank')], kinds: ['text', 'int', 'num', 'num'], rows: r.groups.map((g) => [g.label, g.n, g.median, g.meanRank]) });
+      if (r.pairs.length) blocks.push({ type: 'table', title: T('Dunn pairwise comparisons (Bonferroni)'), columns: [T('Pair'), T('Rank difference'), 'Z', T('p-value'), T('Adjusted p'), T('Significant')], kinds: ['text', 'num', 'num', 'p', 'p', 'text'], rows: r.pairs.map((p) => [`${p.a} − ${p.b}`, p.diffRank, p.z, p.p, p.pAdj, p.significant ? T('yes') : T('no')]) });
+    }
+    return blocks;
+  }
+  function friedmanReport(ds, blockVar, trtVar, responses, alpha = 0.05) {
+    const blocks = [{ type: 'heading', level: 2, text: T('Friedman test') }];
+    const bc = col(ds, blockVar), tc = col(ds, trtVar);
+    const blvs = A.levelsOf(bc.values), tlvs = A.levelsOf(tc.values).map(String);
+    for (const y of responses) {
+      const yc = col(ds, y);
+      const matrix = blvs.map((bl) => {
+        const row = new Array(tlvs.length).fill(NaN);
+        const counts = new Array(tlvs.length).fill(0);
+        for (let i = 0; i < yc.values.length; i++) {
+          if (String(bc.values[i]) !== String(bl)) continue;
+          const tj = tlvs.indexOf(String(tc.values[i]));
+          const v = yc.values[i];
+          if (tj >= 0 && typeof v === 'number' && isFinite(v)) { row[tj] = (counts[tj] ? row[tj] : 0) + v; counts[tj]++; }
+        }
+        return row.map((s, j) => (counts[j] ? s / counts[j] : NaN));
+      });
+      const r = friedman(tlvs, matrix, alpha);
+      blocks.push({ type: 'heading', level: 3, text: T('{0} by {1} (blocks: {2})', y, trtVar, blockVar) });
+      const kv = [[T('χ² (tie-corrected)'), r.chi2], [T('DF'), r.df], [T('Complete blocks'), r.b], [T('p-value'), r.p, 'p'], [T('Conclusion at α = {0}', alpha), r.p < alpha ? T('Reject H0 (treatments differ)') : T('Do not reject H0')]];
+      if (r.dropped) kv.push([T('Incomplete blocks left out'), r.dropped]);
+      blocks.push({ type: 'kv', rows: kv });
+      blocks.push({ type: 'table', title: T('Treatment ranks'), columns: [T('Level'), T('Rank sum'), T('Mean rank'), T('Median')], kinds: ['text', 'num', 'num', 'num'], rows: r.trts.map((t) => [t.label, t.rankSum, t.meanRank, t.median]) });
+      if (r.pairs.length) blocks.push({ type: 'table', title: T('Pairwise rank comparisons (Bonferroni)'), columns: [T('Pair'), T('Mean rank difference'), 'Z', T('p-value'), T('Adjusted p'), T('Significant')], kinds: ['text', 'num', 'num', 'p', 'p', 'text'], rows: r.pairs.map((p) => [`${p.a} − ${p.b}`, p.diffMeanRank, p.z, p.p, p.pAdj, p.significant ? T('yes') : T('no')]) });
+    }
+    return blocks;
+  }
+  function correlationReport(ds, varNames, method = 'pearson') {
+    const cols = varNames.map((n) => col(ds, n)).filter(Boolean);
+    const r = correlation(cols, method);
+    const label = method === 'spearman' ? T('Spearman rank correlation (ρ)') : T('Pearson correlation (r)');
+    return [
+      { type: 'heading', level: 2, text: label },
+      { type: 'table', title: T('Correlation matrix'), columns: ['', ...r.names], kinds: ['text', ...r.names.map(() => 'num')], rows: r.names.map((n, i) => [n, ...r.matrix[i]]) },
+      { type: 'table', title: T('Pairwise tests'), columns: [T('Pair'), 'n', method === 'spearman' ? 'ρ' : 'r', 't', T('Pr > |t|')], kinds: ['text', 'int', 'num', 'num', 'p'], rows: r.pairs.map((p) => [`${p.a} × ${p.b}`, p.n, p.r, p.t, p.p]) },
+    ];
+  }
+  function meansChartReport(ds, classVar, responses, bar = 'se', alpha = 0.05) {
+    const blocks = [{ type: 'heading', level: 2, text: T('Chart of means') }];
+    for (const y of responses) {
+      const ms = meansSummary(groupsOf(ds, classVar, y), bar, alpha);
+      blocks.push({ type: 'heading', level: 3, text: T('{0} by {1}', y, classVar) });
+      blocks.push({ type: 'table', columns: [T('Level'), 'n', T('Mean'), T('Std. dev.'), T('Std. error'), T('Lower'), T('Upper')], kinds: ['text', 'int', 'num', 'num', 'num', 'num', 'num'], rows: ms.points.map((p) => [p.label, p.n, p.mean, p.sd, p.se, p.lo, p.hi]) });
+      blocks.push(meansChartBlock(T('Means — {0}', y), classVar, y, ms));
+    }
+    return blocks;
+  }
+
+  const Extra = { ranksWithTies, pDunnett, qDunnett, dunnett, kruskalWallis, friedman, correlation, meansSummary, dunnettReport, kruskalReport, friedmanReport, correlationReport, meansChartReport };
+  root.Extra = Extra;
+  if (typeof module !== 'undefined' && module.exports) module.exports = Extra;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+;
 /* VarStat — interval estimation and hypothesis tests from summary statistics. */
 (function (root) {
   'use strict';
@@ -6169,6 +6679,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     const updY = (v) => { if (isFinite(v)) { hasDataY = true; if (v < yMin) yMin = v; if (v > yMax) yMax = v; } };
     for (const L of spec.layers) {
       if (L.type === 'bars') L.bars.forEach((b) => { updX(b.x0); updX(b.x1); updY(b.y); });
+      else if (L.type === 'errorbars') { for (let i = 0; i < L.x.length; i++) if (isFinite(L.x[i])) { updX(L.x[i]); updY(L.lo[i]); updY(L.hi[i]); } }
       else { for (let i = 0; i < L.x.length; i++) if (isFinite(L.x[i]) && isFinite(L.y[i])) { updX(L.x[i]); updY(L.y[i]); } }
     }
     if (!isFinite(xMin)) { xMin = 0; xMax = 1; }
@@ -6188,9 +6699,10 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
       parts.push(`<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--grid)" stroke-width="1"/>`);
       parts.push(`<text x="${m.l - 8}" y="${Y(t) + 4}" text-anchor="end" class="c-tick" fill="var(--muted)">${tickLabel(t, yt.step)}</text>`);
     });
-    xt.ticks.filter((t) => t >= x0 - 1e-12 && t <= x1 + 1e-12).forEach((t) => {
+    const xTicks = spec.xLabels || xt.ticks.filter((t) => t >= x0 - 1e-12 && t <= x1 + 1e-12).map((t) => [t, tickLabel(t, xt.step)]);
+    xTicks.forEach(([t, lab]) => {
       parts.push(`<line x1="${X(t)}" x2="${X(t)}" y1="${H - m.b}" y2="${H - m.b + 5}" stroke="var(--muted)"/>`);
-      parts.push(`<text x="${X(t)}" y="${H - m.b + 19}" text-anchor="middle" class="c-tick" fill="var(--muted)">${tickLabel(t, xt.step)}</text>`);
+      parts.push(`<text x="${X(t)}" y="${H - m.b + 19}" text-anchor="middle" class="c-tick" fill="var(--muted)">${esc(lab)}</text>`);
     });
     parts.push(`<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" stroke="var(--ink)" stroke-width="1"/>`);
     parts.push(`<line x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H - m.b}" stroke="var(--ink)" stroke-width="1"/>`);
@@ -6202,6 +6714,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
         const pts = L.x.map((x, i) => [x, L.y[i]]).filter((p) => isFinite(p[0]) && isFinite(p[1]));
         if (pts.length) parts.push(`<polyline fill="none" stroke="${L.color || 'var(--accent)'}" stroke-width="${L.width || 2.25}" ${L.dash ? 'stroke-dasharray="6 4"' : ''} stroke-linejoin="round" points="${pts.map((p) => X(p[0]).toFixed(2) + ',' + Y(p[1]).toFixed(2)).join(' ')}"/>`);
       }
+      if (L.type === 'errorbars') L.x.forEach((x, i) => { if (isFinite(x) && isFinite(L.lo[i]) && isFinite(L.hi[i])) { const cx = X(x), y1 = Y(L.lo[i]), y2 = Y(L.hi[i]), col = L.color || 'var(--accent)'; parts.push(`<line x1="${cx}" x2="${cx}" y1="${y1}" y2="${y2}" stroke="${col}" stroke-width="1.75"/><line x1="${cx - 6}" x2="${cx + 6}" y1="${y1}" y2="${y1}" stroke="${col}" stroke-width="1.75"/><line x1="${cx - 6}" x2="${cx + 6}" y1="${y2}" y2="${y2}" stroke="${col}" stroke-width="1.75"/>`); } });
       if (L.type === 'points') L.x.forEach((x, i) => { if (isFinite(x) && isFinite(L.y[i])) parts.push(`<circle cx="${X(x)}" cy="${Y(L.y[i])}" r="4.5" fill="var(--chart-bg)" stroke="${L.color || 'var(--ink)'}" stroke-width="2"/>`); });
     }
     parts.push('</g>');
@@ -6841,6 +7354,11 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
       [T('Linear regression…'), '', () => window.Dialogs.regression()],
       [T('Model selection…'), T('stepwise'), () => window.Dialogs.selection()],
       [T('Multiple comparisons (bootstrap)…'), '', () => window.Dialogs.bootstrap()],
+      '-',
+      [T('Dunnett test (vs. control)…'), '', () => window.Dialogs.dunnett()],
+      [T('Kruskal–Wallis / Friedman…'), T('nonparametric'), () => window.Dialogs.nonparam()],
+      [T('Correlation matrix…'), T('r / ρ'), () => window.Dialogs.correlation()],
+      [T('Chart of means…'), '', () => window.Dialogs.meansChart()],
     ]],
     [T('Report'), [
       [T('Copy whole report'), '', () => copyText(S.report.map(entryText).join('\n\n'), reportDocument())],
@@ -7521,7 +8039,82 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
         } }] });
   }
 
-  window.Dialogs = { anova, descriptive, shapiro, kernel, probability, estimation, hypothesis, regression, selection, bootstrap, plans };
+  // =====================================================================
+  // Dunnett, nonparametric tests, correlation, and chart of means
+  // =====================================================================
+  function dunnett() {
+    if (!requireData()) return;
+    const cls = sel(colNames().map((n) => [n, n]), (S.ds.columns.find((c) => c.type === 'text') || S.ds.columns[0]).name);
+    const ys = listbox(varItems((c) => c.type === 'numeric'), { multi: true });
+    const ctrl = sel([], ''), alpha = inp({ value: '0.05' });
+    const fillCtrl = () => { ctrl.innerHTML = ''; const c = col(cls.value); if (c) A.levelsOf(c.values).forEach((l) => ctrl.append(h('option', { value: String(l) }, String(l)))); };
+    cls.addEventListener('change', fillCtrl); fillCtrl();
+    dialog({ title: T('Dunnett test (comparisons with a control)'), body: [h('div', { class: 'cols2' }, h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, field(T('Classification variable (treatments)'), cls), field(T('Control treatment'), ctrl), field(T('Significance level (α)'), alpha)), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Dependent variables')), ys))],
+      actions: [{ label: T('Analyse'), primary: true, onClick: (close) => {
+        try {
+          const y = ys.getSelected().filter((n) => n !== cls.value); if (!y.length) return toast(T('Select at least one dependent variable.'));
+          const al = validAlpha(num(alpha)), ds = App.snapshot(), cv = cls.value, ct = ctrl.value;
+          busy(T('Computing…'), () => { try { App.record('Dunnett test (comparisons with a control)', () => window.Extra.dunnettReport(ds, cv, y, ct, al)); close(); } catch (e) { showError(e); } });
+        } catch (e) { showError(e); }
+      } }] });
+  }
+  function nonparam() {
+    if (!requireData()) return;
+    let method = 'kruskal';
+    const defCls = (S.ds.columns.find((c) => c.type === 'text') || S.ds.columns[0]).name;
+    const trt = sel(colNames().map((n) => [n, n]), defCls);
+    const blk = sel(colNames().map((n) => [n, n]), defCls);
+    const blkF = field(T('Block variable'), blk); blkF.hidden = true;
+    const mg = radioGroup(nid('np'), [['kruskal', T('Kruskal–Wallis (independent groups)')], ['friedman', T('Friedman (randomized blocks)')]], method, (m) => { method = m; blkF.hidden = m !== 'friedman'; });
+    const ys = listbox(varItems((c) => c.type === 'numeric'), { multi: true });
+    const alpha = inp({ value: '0.05' });
+    dialog({ title: T('Nonparametric tests'), body: [h('div', { class: 'cols2' }, h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, mg, field(T('Treatment variable'), trt), blkF, field(T('Significance level (α)'), alpha)), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Dependent variables')), ys))],
+      actions: [{ label: T('Analyse'), primary: true, onClick: (close) => {
+        try {
+          const y = ys.getSelected().filter((n) => n !== trt.value && (method !== 'friedman' || n !== blk.value));
+          if (!y.length) return toast(T('Select at least one dependent variable.'));
+          const al = validAlpha(num(alpha)), ds = App.snapshot(), tv = trt.value, bv = blk.value, mm = method;
+          busy(T('Computing…'), () => {
+            try {
+              App.record(mm === 'friedman' ? 'Friedman test' : 'Kruskal–Wallis test', () => mm === 'friedman' ? window.Extra.friedmanReport(ds, bv, tv, y, al) : window.Extra.kruskalReport(ds, tv, y, al));
+              close();
+            } catch (e) { showError(e); }
+          });
+        } catch (e) { showError(e); }
+      } }] });
+  }
+  function correlation() {
+    if (!requireData()) return;
+    let method = 'pearson';
+    const vs = listbox(varItems((c) => c.type === 'numeric'), { multi: true });
+    const mg = radioGroup(nid('cr'), [['pearson', T('Pearson (r)')], ['spearman', T('Spearman (ρ)')]], method, (m) => { method = m; });
+    dialog({ title: T('Correlation matrix'), body: [mg, h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Numeric variables (select two or more)')), vs)],
+      actions: [{ label: T('Analyse'), primary: true, onClick: (close) => {
+        try {
+          const chosen = vs.getSelected(); if (chosen.length < 2) return toast(T('Select at least two numeric variables.'));
+          const ds = App.snapshot(), mm = method;
+          busy(T('Computing…'), () => { try { App.record('Correlation matrix', () => window.Extra.correlationReport(ds, chosen, mm)); close(); } catch (e) { showError(e); } });
+        } catch (e) { showError(e); }
+      } }] });
+  }
+  function meansChart() {
+    if (!requireData()) return;
+    const cls = sel(colNames().map((n) => [n, n]), (S.ds.columns.find((c) => c.type === 'text') || S.ds.columns[0]).name);
+    const ys = listbox(varItems((c) => c.type === 'numeric'), { multi: true });
+    let bar = 'se';
+    const mg = radioGroup(nid('mc'), [['se', T('Mean ± SE')], ['sd', T('Mean ± SD')], ['ci', T('Mean ± CI')]], bar, (m) => { bar = m; alphaF.hidden = m !== 'ci'; });
+    const alpha = inp({ value: '0.05' }), alphaF = field(T('Significance level (α)'), alpha); alphaF.hidden = true;
+    dialog({ title: T('Chart of means'), body: [h('div', { class: 'cols2' }, h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, field(T('Classification variable (treatments)'), cls), mg, alphaF), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Dependent variables')), ys))],
+      actions: [{ label: T('Add to report'), primary: true, onClick: (close) => {
+        try {
+          const y = ys.getSelected().filter((n) => n !== cls.value); if (!y.length) return toast(T('Select at least one dependent variable.'));
+          const al = validAlpha(num(alpha)), ds = App.snapshot(), cv = cls.value, bb = bar;
+          busy(T('Computing…'), () => { try { App.record('Chart of means', () => window.Extra.meansChartReport(ds, cv, y, bb, al)); close(); } catch (e) { showError(e); } });
+        } catch (e) { showError(e); }
+      } }] });
+  }
+
+  window.Dialogs = { anova, descriptive, shapiro, kernel, probability, estimation, hypothesis, regression, selection, bootstrap, plans, dunnett, nonparam, correlation, meansChart };
 })();
 
 </script>

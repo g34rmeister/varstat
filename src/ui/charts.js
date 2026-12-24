@@ -26,6 +26,7 @@
     const updY = (v) => { if (isFinite(v)) { hasDataY = true; if (v < yMin) yMin = v; if (v > yMax) yMax = v; } };
     for (const L of spec.layers) {
       if (L.type === 'bars') L.bars.forEach((b) => { updX(b.x0); updX(b.x1); updY(b.y); });
+      else if (L.type === 'errorbars') { for (let i = 0; i < L.x.length; i++) if (isFinite(L.x[i])) { updX(L.x[i]); updY(L.lo[i]); updY(L.hi[i]); } }
       else { for (let i = 0; i < L.x.length; i++) if (isFinite(L.x[i]) && isFinite(L.y[i])) { updX(L.x[i]); updY(L.y[i]); } }
     }
     if (!isFinite(xMin)) { xMin = 0; xMax = 1; }
@@ -45,9 +46,10 @@
       parts.push(`<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--grid)" stroke-width="1"/>`);
       parts.push(`<text x="${m.l - 8}" y="${Y(t) + 4}" text-anchor="end" class="c-tick" fill="var(--muted)">${tickLabel(t, yt.step)}</text>`);
     });
-    xt.ticks.filter((t) => t >= x0 - 1e-12 && t <= x1 + 1e-12).forEach((t) => {
+    const xTicks = spec.xLabels || xt.ticks.filter((t) => t >= x0 - 1e-12 && t <= x1 + 1e-12).map((t) => [t, tickLabel(t, xt.step)]);
+    xTicks.forEach(([t, lab]) => {
       parts.push(`<line x1="${X(t)}" x2="${X(t)}" y1="${H - m.b}" y2="${H - m.b + 5}" stroke="var(--muted)"/>`);
-      parts.push(`<text x="${X(t)}" y="${H - m.b + 19}" text-anchor="middle" class="c-tick" fill="var(--muted)">${tickLabel(t, xt.step)}</text>`);
+      parts.push(`<text x="${X(t)}" y="${H - m.b + 19}" text-anchor="middle" class="c-tick" fill="var(--muted)">${esc(lab)}</text>`);
     });
     parts.push(`<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" stroke="var(--ink)" stroke-width="1"/>`);
     parts.push(`<line x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H - m.b}" stroke="var(--ink)" stroke-width="1"/>`);
@@ -59,6 +61,7 @@
         const pts = L.x.map((x, i) => [x, L.y[i]]).filter((p) => isFinite(p[0]) && isFinite(p[1]));
         if (pts.length) parts.push(`<polyline fill="none" stroke="${L.color || 'var(--accent)'}" stroke-width="${L.width || 2.25}" ${L.dash ? 'stroke-dasharray="6 4"' : ''} stroke-linejoin="round" points="${pts.map((p) => X(p[0]).toFixed(2) + ',' + Y(p[1]).toFixed(2)).join(' ')}"/>`);
       }
+      if (L.type === 'errorbars') L.x.forEach((x, i) => { if (isFinite(x) && isFinite(L.lo[i]) && isFinite(L.hi[i])) { const cx = X(x), y1 = Y(L.lo[i]), y2 = Y(L.hi[i]), col = L.color || 'var(--accent)'; parts.push(`<line x1="${cx}" x2="${cx}" y1="${y1}" y2="${y2}" stroke="${col}" stroke-width="1.75"/><line x1="${cx - 6}" x2="${cx + 6}" y1="${y1}" y2="${y1}" stroke="${col}" stroke-width="1.75"/><line x1="${cx - 6}" x2="${cx + 6}" y1="${y2}" y2="${y2}" stroke="${col}" stroke-width="1.75"/>`); } });
       if (L.type === 'points') L.x.forEach((x, i) => { if (isFinite(x) && isFinite(L.y[i])) parts.push(`<circle cx="${X(x)}" cy="${Y(L.y[i])}" r="4.5" fill="var(--chart-bg)" stroke="${L.color || 'var(--ink)'}" stroke-width="2"/>`); });
     }
     parts.push('</g>');

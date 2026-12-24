@@ -552,5 +552,80 @@
         } }] });
   }
 
-  window.Dialogs = { anova, descriptive, shapiro, kernel, probability, estimation, hypothesis, regression, selection, bootstrap, plans };
+  // =====================================================================
+  // Dunnett, nonparametric tests, correlation, and chart of means
+  // =====================================================================
+  function dunnett() {
+    if (!requireData()) return;
+    const cls = sel(colNames().map((n) => [n, n]), (S.ds.columns.find((c) => c.type === 'text') || S.ds.columns[0]).name);
+    const ys = listbox(varItems((c) => c.type === 'numeric'), { multi: true });
+    const ctrl = sel([], ''), alpha = inp({ value: '0.05' });
+    const fillCtrl = () => { ctrl.innerHTML = ''; const c = col(cls.value); if (c) A.levelsOf(c.values).forEach((l) => ctrl.append(h('option', { value: String(l) }, String(l)))); };
+    cls.addEventListener('change', fillCtrl); fillCtrl();
+    dialog({ title: T('Dunnett test (comparisons with a control)'), body: [h('div', { class: 'cols2' }, h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, field(T('Classification variable (treatments)'), cls), field(T('Control treatment'), ctrl), field(T('Significance level (α)'), alpha)), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Dependent variables')), ys))],
+      actions: [{ label: T('Analyse'), primary: true, onClick: (close) => {
+        try {
+          const y = ys.getSelected().filter((n) => n !== cls.value); if (!y.length) return toast(T('Select at least one dependent variable.'));
+          const al = validAlpha(num(alpha)), ds = App.snapshot(), cv = cls.value, ct = ctrl.value;
+          busy(T('Computing…'), () => { try { App.record('Dunnett test (comparisons with a control)', () => window.Extra.dunnettReport(ds, cv, y, ct, al)); close(); } catch (e) { showError(e); } });
+        } catch (e) { showError(e); }
+      } }] });
+  }
+  function nonparam() {
+    if (!requireData()) return;
+    let method = 'kruskal';
+    const defCls = (S.ds.columns.find((c) => c.type === 'text') || S.ds.columns[0]).name;
+    const trt = sel(colNames().map((n) => [n, n]), defCls);
+    const blk = sel(colNames().map((n) => [n, n]), defCls);
+    const blkF = field(T('Block variable'), blk); blkF.hidden = true;
+    const mg = radioGroup(nid('np'), [['kruskal', T('Kruskal–Wallis (independent groups)')], ['friedman', T('Friedman (randomized blocks)')]], method, (m) => { method = m; blkF.hidden = m !== 'friedman'; });
+    const ys = listbox(varItems((c) => c.type === 'numeric'), { multi: true });
+    const alpha = inp({ value: '0.05' });
+    dialog({ title: T('Nonparametric tests'), body: [h('div', { class: 'cols2' }, h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, mg, field(T('Treatment variable'), trt), blkF, field(T('Significance level (α)'), alpha)), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Dependent variables')), ys))],
+      actions: [{ label: T('Analyse'), primary: true, onClick: (close) => {
+        try {
+          const y = ys.getSelected().filter((n) => n !== trt.value && (method !== 'friedman' || n !== blk.value));
+          if (!y.length) return toast(T('Select at least one dependent variable.'));
+          const al = validAlpha(num(alpha)), ds = App.snapshot(), tv = trt.value, bv = blk.value, mm = method;
+          busy(T('Computing…'), () => {
+            try {
+              App.record(mm === 'friedman' ? 'Friedman test' : 'Kruskal–Wallis test', () => mm === 'friedman' ? window.Extra.friedmanReport(ds, bv, tv, y, al) : window.Extra.kruskalReport(ds, tv, y, al));
+              close();
+            } catch (e) { showError(e); }
+          });
+        } catch (e) { showError(e); }
+      } }] });
+  }
+  function correlation() {
+    if (!requireData()) return;
+    let method = 'pearson';
+    const vs = listbox(varItems((c) => c.type === 'numeric'), { multi: true });
+    const mg = radioGroup(nid('cr'), [['pearson', T('Pearson (r)')], ['spearman', T('Spearman (ρ)')]], method, (m) => { method = m; });
+    dialog({ title: T('Correlation matrix'), body: [mg, h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Numeric variables (select two or more)')), vs)],
+      actions: [{ label: T('Analyse'), primary: true, onClick: (close) => {
+        try {
+          const chosen = vs.getSelected(); if (chosen.length < 2) return toast(T('Select at least two numeric variables.'));
+          const ds = App.snapshot(), mm = method;
+          busy(T('Computing…'), () => { try { App.record('Correlation matrix', () => window.Extra.correlationReport(ds, chosen, mm)); close(); } catch (e) { showError(e); } });
+        } catch (e) { showError(e); }
+      } }] });
+  }
+  function meansChart() {
+    if (!requireData()) return;
+    const cls = sel(colNames().map((n) => [n, n]), (S.ds.columns.find((c) => c.type === 'text') || S.ds.columns[0]).name);
+    const ys = listbox(varItems((c) => c.type === 'numeric'), { multi: true });
+    let bar = 'se';
+    const mg = radioGroup(nid('mc'), [['se', T('Mean ± SE')], ['sd', T('Mean ± SD')], ['ci', T('Mean ± CI')]], bar, (m) => { bar = m; alphaF.hidden = m !== 'ci'; });
+    const alpha = inp({ value: '0.05' }), alphaF = field(T('Significance level (α)'), alpha); alphaF.hidden = true;
+    dialog({ title: T('Chart of means'), body: [h('div', { class: 'cols2' }, h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, field(T('Classification variable (treatments)'), cls), mg, alphaF), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Dependent variables')), ys))],
+      actions: [{ label: T('Add to report'), primary: true, onClick: (close) => {
+        try {
+          const y = ys.getSelected().filter((n) => n !== cls.value); if (!y.length) return toast(T('Select at least one dependent variable.'));
+          const al = validAlpha(num(alpha)), ds = App.snapshot(), cv = cls.value, bb = bar;
+          busy(T('Computing…'), () => { try { App.record('Chart of means', () => window.Extra.meansChartReport(ds, cv, y, bb, al)); close(); } catch (e) { showError(e); } });
+        } catch (e) { showError(e); }
+      } }] });
+  }
+
+  window.Dialogs = { anova, descriptive, shapiro, kernel, probability, estimation, hypothesis, regression, selection, bootstrap, plans, dunnett, nonparam, correlation, meansChart };
 })();

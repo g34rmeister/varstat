@@ -594,6 +594,11 @@
       [T('Linear regression…'), '', () => window.Dialogs.regression()],
       [T('Model selection…'), T('stepwise'), () => window.Dialogs.selection()],
       [T('Multiple comparisons (bootstrap)…'), '', () => window.Dialogs.bootstrap()],
+      '-',
+      [T('Dunnett test (vs. control)…'), '', () => window.Dialogs.dunnett()],
+      [T('Kruskal–Wallis / Friedman…'), T('nonparametric'), () => window.Dialogs.nonparam()],
+      [T('Correlation matrix…'), T('r / ρ'), () => window.Dialogs.correlation()],
+      [T('Chart of means…'), '', () => window.Dialogs.meansChart()],
     ]],
     [T('Report'), [
       [T('Copy whole report'), '', () => copyText(S.report.map(entryText).join('\n\n'), reportDocument())],

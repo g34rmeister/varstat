@@ -754,5 +754,6 @@
 "{0} and this interaction are tested by different errors, so this comparison uses the complex variance. The values come from the model.": "{0} e esta interação são testados por erros diferentes, portanto esta comparação usa a variância complexa. Os valores vêm do modelo.",
 "Empty cells filled from merged cells: {0}.": "Células vazias preenchidas a partir de células mescladas: {0}.",
 "{0}: entries that are not numbers and became missing values: {1}.": "{0}: entradas que não são números e passaram a ser valores perdidos: {1}.",
-"Rows with {2} left out for having no value in {3}: {0} of {1}.": "Linhas com {2} que ficaram de fora por não terem valor em {3}: {0} de {1}."
+"Rows with {2} left out for having no value in {3}: {0} of {1}.": "Linhas com {2} que ficaram de fora por não terem valor em {3}: {0} de {1}.",
+"{0} of the {1} values of {2} were copied from merged cells when the file was opened, and each counts as a separate observation. If a merged cell holds a single measurement, delete the copies, or the tests may find differences that are not real.": "{0} dos {1} valores de {2} foram copiados de células mescladas ao abrir o arquivo, e cada um conta como uma observação separada. Se uma célula mesclada contém uma única medição, apague as cópias, ou os testes poderão encontrar diferenças que não são reais."
 }

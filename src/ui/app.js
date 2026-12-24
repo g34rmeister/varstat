@@ -136,8 +136,7 @@
       const sheetName = wb.SheetNames.length > 1 ? await pickSheetDialog(wb.SheetNames) : wb.SheetNames[0];
       if (!sheetName) return;
       const sheet = wb.Sheets[sheetName];
-      const filledCells = Data.fillMergedCells(sheet);
-      ds = { ...Data.fromMatrix(XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true, defval: null })), filledCells };
+      ds = Data.fromSheet(sheet, (s) => XLSX.utils.sheet_to_json(s, { header: 1, raw: true, defval: null, blankrows: true }));
     } else if (ext === 'fdt') ds = Data.parseFDT(buf);
     else ds = Data.parseDelimited(decodeText(buf));
     setDataset(ds, file.name);
@@ -234,7 +233,7 @@
     S.report.push(entry); persist(); renderReport(entry.id); switchTab('report');
     return entry;
   }
-  const snapshot = () => ({ columns: S.ds.columns.map((c) => ({ name: c.name, type: c.type, values: c.values.slice(), ...(c.texts ? { texts: c.texts.slice() } : {}) })) });
+  const snapshot = () => ({ columns: S.ds.columns.map((c) => ({ name: c.name, type: c.type, values: c.values.slice(), ...(c.texts ? { texts: c.texts.slice() } : {}), ...(c.copied ? { copied: c.copied.slice() } : {}) })) });
   // add a result that can be regenerated (e.g. after a language change)
   function record(titleKey, make, opts) {
     const e = addEntry(T(titleKey), make(), opts);
@@ -473,12 +472,14 @@
           if (nn !== c.name && colNames().includes(nn)) return toast(T('A variable named {0} already exists.', nn));
           c.name = nn;
           if (type.value !== c.type) {
+            const old = c.values;
             if (type.value === 'text') { c.values = c.values.map((_, i) => Data.cellText(c, i)); delete c.texts; }
             else {
               const r = Data.textToNumbers(c.values, I18N.lang === 'pt' || I18N.lang === 'es');
               c.values = r.values; if (r.texts) c.texts = r.texts;
               if (r.lost) toast(T('{0}: entries that are not numbers and became missing values: {1}.', c.name, r.lost));
             }
+            if (c.copied) c.copied = c.copied.map((v, i) => (v !== null && v === old[i] ? c.values[i] : null));
             c.type = type.value;
           }
           renderGrid(); persist(); close();
@@ -522,7 +523,7 @@
         const N = nRows(), lo = Math.max(1, Math.round(num(a))) - 1, hi = Math.min(N, Math.round(num(b)));
         const keep = []; for (let i = 0; i < N; i++) { const inRange = i >= lo && i < hi; const isEmpty = S.ds.columns.every((c) => c.values[i] === null || c.values[i] === undefined); keep.push(!(inRange && (!empty.checked || isEmpty))); }
         const removed = keep.filter((k) => !k).length;
-        S.ds.columns.forEach((c) => { c.values = c.values.filter((_, i) => keep[i]); if (c.texts) c.texts = c.texts.filter((_, i) => keep[i]); }); renderGrid(); persist(); close(); toast(T('Deleted {0} rows', removed));
+        S.ds.columns.forEach((c) => { c.values = c.values.filter((_, i) => keep[i]); if (c.texts) c.texts = c.texts.filter((_, i) => keep[i]); if (c.copied) c.copied = c.copied.filter((_, i) => keep[i]); }); renderGrid(); persist(); close(); toast(T('Deleted {0} rows', removed));
       } }] });
   }
   function newDatasetDialog() {

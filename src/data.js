@@ -219,6 +219,18 @@
     });
     return { columns: uniqueNames(cols) };
   }
+  /* A worksheet with its merged cells filled. toMatrix turns the sheet into rows of arrays. Each column keeps the values
+     copied into it, so that a response with copies can be reported: they look like replicates but are not. */
+  function fromSheet(sheet, toMatrix) {
+    const before = toMatrix(sheet), filledCells = fillMergedCells(sheet), after = toMatrix(sheet);
+    const empty = (v) => v === null || v === undefined || String(v).trim() === '';
+    const ds = fromMatrix(after), rows = after.map((r, i) => i).filter((i) => after[i].some((v) => !empty(v))).slice(1);
+    ds.columns.forEach((c, j) => {
+      const copied = rows.map((i, k) => (empty(before[i] && before[i][j]) && !empty(after[i][j]) ? c.values[k] : null));
+      if (copied.some((v) => v !== null)) c.copied = copied;
+    });
+    return { ...ds, filledCells };
+  }
   /* A merged cell holds its value only in the first cell, so the other rows of a merged treatment or block would load empty
      and be left out. Copy the value down its rows; merges in the header row are left alone. Returns the cells filled. */
   function fillMergedCells(sheet) {
@@ -332,7 +344,7 @@
 
   function numericValues(col) { return col.values.filter((v) => typeof v === 'number' && isFinite(v)); }
 
-  const Data = { parseDelimited, fromMatrix, toCSV, parseFDT, parseNumber, parseCellNumber, nRows, makeColumn, numericValues, uniqueNames, textToNumbers, cellText, nearlyNumeric, fillMergedCells };
+  const Data = { parseDelimited, fromMatrix, toCSV, parseFDT, parseNumber, parseCellNumber, nRows, makeColumn, numericValues, uniqueNames, textToNumbers, cellText, nearlyNumeric, fillMergedCells, fromSheet };
   root.Data = Data;
   if (typeof module !== 'undefined' && module.exports) module.exports = Data;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -543,6 +543,18 @@ test('saving as CSV keeps codes written with a decimal comma, and never changes 
   for (const v of [['1.250', '1250', '980,5'], ['1,250', '1250', '980.5'], ['01', '1', '2,50']]) { const [a, b] = again(...v); assert.deepStrictEqual(b.values, a.values, v.join(' ')); }
 });
 
+test('response values copied from merged cells are reported until they are edited', () => {
+  const XLSX = require('xlsx');
+  const sheet = XLSX.utils.aoa_to_sheet([[], [null, 'T', 'Y'], [null, 'a', 5], [null, null, null], [], [null, 'a', 6], [null, 'b', 8], [null, 'b', 9]]);
+  sheet['!merges'] = [XLSX.utils.decode_range('B3:B4'), XLSX.utils.decode_range('C3:C4')];
+  const ds = Data.fromSheet(sheet, (s) => XLSX.utils.sheet_to_json(s, { header: 1, raw: true, defval: null, blankrows: true }));
+  const col = (n) => ds.columns.find((c) => c.name === n);
+  assert.strictEqual(ds.filledCells, 2);
+  assert.deepStrictEqual([col('T').values, col('Y').values, col('Y').copied], [['a', 'a', 'a', 'b', 'b'], [5, 5, 6, 8, 9], [null, 5, null, null, null]]);
+  assert.match(warns(analyze(ds, ['T'], 'Y'))[0], /^1 of the 5 values of Y were copied from merged cells/);
+  col('Y').values[1] = 5.5; assert.deepStrictEqual(warns(analyze(ds, ['T'], 'Y')).filter((t) => /merged/.test(t)), []);
+});
+
 test('quotes inside a cell do not swallow the following rows', () => {
   const v = (t) => Data.parseDelimited(t).columns.map((c) => c.values);
   assert.deepStrictEqual(v('Trt\tY\n1/2" drip\t20\n1/2" drip\t21\n3/4" drip\t25\nnone\t9\n'), [['1/2" drip', '1/2" drip', '3/4" drip', 'none'], [20, 21, 25, 9]]);

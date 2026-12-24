@@ -553,6 +553,9 @@
   function modelWarnings(data, fit) {
     const out = [], warn = (text) => out.push({ type: 'warning', text });
     if (fit.leftOut.rows) warn(T('Rows with {2} left out for having no value in {3}: {0} of {1}.', fit.leftOut.rows, fit.leftOut.rows + fit.n, fit.yName, fit.leftOut.factors.join(', ')));
+    const { values, copied = [] } = data.columns.find((c) => c.name === fit.yName);
+    const copies = fit.idx.filter((i) => typeof copied[i] === 'number' && copied[i] === values[i]).length; // an edited cell is no longer a copy
+    if (copies) warn(T('{0} of the {1} values of {2} were copied from merged cells when the file was opened, and each counts as a separate observation. If a merged cell holds a single measurement, delete the copies, or the tests may find differences that are not real.', copies, fit.n, fit.yName));
     for (const nm of Object.keys(fit.F)) { const w = mergedCodesWarning(data.columns.find((c) => c.name === nm)); if (w) out.push(w); }
     const terms = fit.rows.map((r) => r.term);
     fit.rows.forEach((r, i) => {

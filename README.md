@@ -9,12 +9,24 @@ or use `VarStat.html` from a release in any browser.
 
 ## Layout
 - `src/` statistics engine (pure JS, also runs in Node): `dist.js` (distributions incl. studentized range),
-  `anova.js`, `assumptions.js`, `desc.js`, `inference.js`, `regress.js`, `design.js`, `reports.js`, `data.js`
+  `linalg.js`, `adjusted.js`, `anova.js`, `assumptions.js`, `desc.js`, `inference.js`, `regress.js`,
+  `design.js`, `extra.js` (Dunnett, Kruskal–Wallis, Friedman, correlation matrix, means chart), `reports.js`, `data.js`
 - `src/ui/` interface (`app.js`, `dialogs.js`, `charts.js`, `style.css`, `classic.css`)
 - `src/i18n/` dictionaries (generated from `i18n_src/*.json` by `tools_merge.py`)
 - `desktop/` Electron shell (`main.js`, `preload.js`, `pack.js`)
 - `examples/` sample datasets (simulated by `tools_examples.py`, plus Fisher's iris data)
 - `test/` checks against R and SAS, browser and desktop smoke tests
+
+## Features
+- ANOVA (CRD, RCBD, Latin square, factorial, nested, split plot, split plot in time) with sequential
+  Type I sums of squares, exact Type III sums of squares for unbalanced single-error models,
+  adjusted means for unbalanced designs, and multiple comparisons (Tukey, SNK, Bonferroni t, LSD,
+  Scott–Knott, Waller–Duncan, Dunnett vs. control, contrasts, regression on quantitative levels, bootstrap).
+- Nonparametric tests (Kruskal–Wallis with Dunn–Bonferroni post-hoc, Friedman for randomized blocks),
+  Pearson and Spearman correlation matrices, descriptive statistics, normality checks, confidence intervals,
+  hypothesis tests, linear regression, model selection, experimental plans, and a chart of means with error bars.
+- Data grid with undo/redo for data edits, computed variables, and spreadsheet import/export
+  (`.xlsx`, `.ods`) via SheetJS 0.20.3.
 
 ## Build
     npm install

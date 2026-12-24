@@ -11,6 +11,7 @@ const Dist = require('../src/dist.js');
 const LinAlg = require('../src/linalg.js');
 const Data = require('../src/data.js');
 const Anova = require('../src/anova.js');
+const Adjusted = require('../src/adjusted.js');
 const Desc = require('../src/desc.js');
 const Inf = require('../src/inference.js');
 const Reg = require('../src/regress.js');
@@ -434,18 +435,26 @@ const warns = (r) => r.blocks.filter((b) => b.type === 'warning').map((b) => b.t
 const example = (f) => Data.parseDelimited(fs.readFileSync(path.join(__dirname, '..', 'examples', f), 'utf8'));
 const analyze = (ds, model, y, plan = {}) => Anova.analyze(ds, Anova.parseModel(model, ds.columns.map((c) => c.name)), y, 'none', plan);
 const TUKEY = { test: 'tukey', alpha: 0.05 };
+const notes = (r) => r.blocks.filter((b) => b.type === 'note').map((b) => b.text);
+const letters = (r) => r.blocks.filter((b) => b.groupsCol); // tables of means with letters
 
-test('unbalanced data: the order of the sources and unadjusted means are flagged', () => {
+test('unbalanced data: the order of the sources is flagged and the means are adjusted', () => {
   const y = [[20.4, 19.4, 20.3, 19.9], [23.5, 24.2, 24.6, 23.7], [31.1, 31.5, 30.6, 30.8], [39.8, 40.3, 39.9, null]];
   const ds = (Y) => table({ Block: Y.flatMap((r, i) => r.map(() => 'B' + (i + 1))), Trt: Y.flatMap((r) => r.map((_, j) => 'T' + (j + 1))), Y: Y.flat() });
-  const w = warns(analyze(ds(y), ['Block', 'Trt'], 'Y', { 1: [TUKEY] }));
-  assert.strictEqual(w.length, 2);
-  assert.match(w[0], /unbalanced \(Block × Trt\).*type I/); assert.match(w[1], /plain averages of Trt, not adjusted for Block/);
+  const r = analyze(ds(y), ['Block', 'Trt'], 'Y', { 1: [TUKEY] }), w = warns(r);
+  assert.strictEqual(w.length, 1); assert.match(w[0], /unbalanced \(Block × Trt\).*type I/);
+  assert.ok(notes(r).some((t) => /^Adjusted means: .*the means of Trt are adjusted for Block/.test(t)));
+  // emmeans 1.10 in R: the plot was lost in the best block, so the plain average of T4 (24.8) says nothing about T4
+  const t = letters(r)[0];
+  assert.deepStrictEqual(t.columns, ['Level', 'n', 'Plain average', 'Adjusted mean', 'Std. error', 'Groups']);
+  assert.deepStrictEqual(t.rows.map((x) => [x[0], x[5]]), [['T4', 'a'], ['T1', 'a'], ['T2', 'a'], ['T3', 'a']]);
+  [[24.8, 28.5333333333, 0.280252862013], [28.7, 28.7, 0.233184476327], [28.85, 28.85, 0.233184476327]].forEach((v, i) => v.forEach((x, j) => approx(t.rows[i][j + 2], x, 1e-11)));
   y[3][3] = 40;
-  assert.deepStrictEqual(warns(analyze(ds(y), ['Block', 'Trt'], 'Y', { 1: [TUKEY] })), []);
+  const full = analyze(ds(y), ['Block', 'Trt'], 'Y', { 1: [TUKEY] });
+  assert.deepStrictEqual([warns(full), letters(full)[0].columns], [[], ['Level', 'n', 'Mean', 'Groups']]);
 });
 
-test('bundled balanced designs give no model warnings; the augmented blocks do', () => {
+test('bundled balanced designs give no model warnings and keep their plain averages', () => {
   const M = {
     'crd_diets.csv': ['WeightGain', 'Diet'], 'doses.csv': ['Yield', 'Block', 'Dose'], 'rcbd_cultivars.csv': ['Yield', 'Block', 'Cultivar'],
     'factorial_blocks.csv': ['Biomass', 'Block', 'Irrigation', 'Variety', 'Irrigation*Variety'],
@@ -455,10 +464,111 @@ test('bundled balanced designs give no model warnings; the augmented blocks do',
   };
   for (const [f, [y, ...model]] of Object.entries(M)) {
     const plan = Object.fromEntries(model.map((t, i) => [i, t.startsWith('error') || t.includes('*') ? [] : [TUKEY]]));
-    assert.deepStrictEqual(warns(analyze(example(f), model, y, plan)), [], f);
+    const r = analyze(example(f), model, y, plan);
+    assert.deepStrictEqual(warns(r), [], f); assert.ok(!JSON.stringify(r.blocks).includes('djusted'), f);
   }
-  const w = warns(analyze(example('augmented_blocks.csv'), ['Rep', 'Block(Rep)', 'Type', 'Entry(Type)'], 'Yield', { 3: [TUKEY] }));
-  assert.ok(w.some((t) => /plain averages of Entry\(Type\), not adjusted for Block\(Rep\)/.test(t)), w.join('\n'));
+});
+
+// ---------------- adjusted means: reference values from R (emmeans 1.10, lmerTest 3.1) ----------------
+const adjust = (ds, model, y, names) => { const fit = Anova.fitModel(ds, Anova.parseModel(model, ds.columns.map((c) => c.name)), y), cells = Anova.cellStats(fit, names), res = Adjusted.adjustedMeans(fit, names, cells); return { fit, cells, res, fam: res.reason ? null : Adjusted.family(res, cells.map((_, i) => i)) }; };
+const all = (got, exp, tol) => exp.forEach((v, i) => approx(got[i], v, tol, 'item ' + i));
+const SPLIT = ['Block', 'Tillage', 'error=Block*Tillage', 'Cultivar', 'Tillage*Cultivar'];
+const lostSubplots = () => { const ds = example('split_plot.csv'); ds.columns[3].values[4] = ds.columns[3].values[13] = null; return ds; };
+
+test('adjusted means of nested entries match emmeans', () => {
+  const { res, fam } = adjust(example('augmented_blocks.csv'), ['Rep', 'Block(Rep)', 'Type', 'Entry(Type)'], 'Yield', ['Entry', 'Type']);
+  all(res.cells.map((c) => c.adj), [2.19833333333, 2.075, 2.38066666667, 3.24188888889, 2.30166666667, 2.24266666667, 2.11744444444, 2.18144444444, 2.17266666667, 2.46066666667, 2.06588888889], 1e-11);
+  all(res.cells.map((c) => c.se).slice(1, 5), [0.183262468267, 0.354548095792, 0.347255839098, 0.346333511204], 1e-11);
+  const d = fam.contrast(fam.unit(2, 10)); all([d.est, Math.sqrt(d.variance), d.df], [0.314777777778, 0.480559847149, 14], 1e-11);
+});
+
+test('nesting is seen in the data when the model does not write it', () => {
+  const aug = example('augmented_blocks.csv'), means = (model, names) => adjust(aug, model, 'Yield', names).res.cells.map((c) => c.adj);
+  all(means(['Rep', 'Block(Rep)', 'Type', 'Entry'], ['Entry']), means(['Rep', 'Block(Rep)', 'Type', 'Entry(Type)'], ['Entry', 'Type']), 1e-12);
+  // blocks numbered through, two in one replicate and three in the other
+  const cells = [1, 2, 3, 4, 5].flatMap((b) => ['a', 'b', 'c'].map((t) => [b < 3 ? 'r1' : 'r2', 'b' + b, t])).slice(1), y = [5, 7, 4, 6, 9, 3, 6, 6, 8, 9, 9, 5, 5, 8];
+  const ds = table({ Rep: cells.map((c) => c[0]), Block: cells.map((c) => c[1]), Trt: cells.map((c) => c[2]), y }), m = (model) => adjust(ds, model, 'y', ['Trt']).res.cells.map((c) => c.adj), a = m(['Rep', 'Block', 'Trt']), b = m(['Block', 'Trt']);
+  all([a[1] - a[0], a[2] - a[0]], [b[1] - b[0], b[2] - b[0]], 1e-12);
+  assert.ok(Math.abs(a[0] - b[0]) > 0.01, 'each replicate has the same weight, not each block');
+});
+
+test('split plot with lost subplots matches lmer and emmeans', () => {
+  const a = adjust(lostSubplots(), SPLIT, 'Yield', ['Tillage']);
+  all(a.res.variances, [0.0437774596242, 0.0107249709831], 1e-7);
+  all(a.res.cells.map((c) => c.adj), [5.16382847873, 5.72375, 5.84498830779], 1e-9);
+  all(a.res.cells.map((c) => c.se), [0.112701408478, 0.110837657314, 0.112701408478], 1e-8);
+  all([a.fam.F.F, a.fam.F.df1, a.fam.F.df2, a.fam.F.p], [10.4198776577, 2, 5.70778056169, 0.0124412985942], 1e-7);
+  const b = adjust(lostSubplots(), SPLIT, 'Yield', ['Tillage', 'Cultivar']), early = Adjusted.family(b.res, [0, 2, 4]), d = early.contrast(early.unit(0, 2));
+  all([d.est, Math.sqrt(d.variance), d.df], [-0.432476615573, 0.17005205109, 7.46], 1e-3);
+  // the report: every pair has its own error, whatever complex variance was asked for
+  const r = analyze(lostSubplots(), SPLIT, 'Yield', { 1: [TUKEY], 4: [{ ...TUKEY, unfold: 'Tillage', complex: { use: false } }] });
+  assert.ok(notes(r).some((t) => /The model has 2 errors.*REML.*Satterthwaite/.test(t))); assert.strictEqual(warns(r).length, 1);
+  assert.deepStrictEqual(letters(r).map((t) => t.rows.map((x) => x[0] + ' ' + x[5])), [['Conventional a', 'Minimum b', 'No-till b'], ['Conventional a', 'No-till a b', 'Minimum b'], ['Conventional a', 'Minimum b', 'No-till b']]);
+});
+
+test('on balanced data adjusted means give the mean squares of the table', () => {
+  const { fit, cells, res } = adjust(example('split_plot.csv'), SPLIT, 'Yield', ['Tillage', 'Cultivar']), n = 4;
+  all(res.cells.map((c) => c.adj), cells.map((c) => c.mean), 1e-12);
+  const pair = (i, j) => { const f = Adjusted.family(res, [i, j]); return f.contrast(f.unit(0, 1)); }, cv = Anova.complexVariance(fit, { ea: 1, eb: 2, b: 1, k: 2 });
+  all([pair(0, 1).variance, pair(0, 1).df, pair(0, 2).variance, pair(0, 2).df], [2 * fit.residual.ms / n, fit.residual.df, 2 * cv.mse / n, cv.dfExact], 1e-9);
+  // the same when the main plots vary less than the subplots, which makes the variance between them negative
+  const g = [], v = [3, 5, 4, 6, 2, 5, 5, 3, 4, 6, 3, 5, 2, 6, 5, 4, 3, 6]; for (let b = 0; b < 3; b++) for (let a = 0; a < 3; a++) for (let s = 0; s < 2; s++) g.push(['b' + b, 'a' + a, 's' + s]);
+  const neg = adjust(table({ Block: g.map((x) => x[0]), A: g.map((x) => x[1]), S: g.map((x) => x[2]), y: v }), ['Block', 'A', 'error=Block*A', 'S', 'A*S'], 'y', ['A']);
+  assert.ok(neg.res.variances[0] < 0); all([neg.fam.contrast(neg.fam.unit(0, 1)).variance, neg.fam.contrast(neg.fam.unit(0, 1)).df], [2 * neg.fit.rows[2].ms / 6, 4], 1e-9);
+});
+
+test('a negative variance that lost plots make impossible is held at zero', () => {
+  // the main plots agree too well with each other, and they no longer have the same size
+  const rows = ['1ax8', '1ay13', '1by14', '1bz13', '2ay4', '2az5', '2bx12', '2by9', '3ax9', '3ay9', '3az10', '3bx11', '3by19', '3bz8'];
+  const ds = table({ Block: rows.map((r) => 'b' + r[0]), A: rows.map((r) => r[1]), S: rows.map((r) => r[2]), y: rows.map((r) => Number(r.slice(3))) });
+  const { res } = adjust(ds, ['Block', 'A', 'error=Block*A', 'S', 'A*S'], 'y', ['A']), plain = adjust(ds, ['Block', 'A', 'S', 'A*S'], 'y', ['A']).res;
+  assert.deepStrictEqual(res.atZero, ['Block*A']);
+  all(res.cells.flatMap((c) => [c.adj, c.se]), plain.cells.flatMap((c) => [c.adj, c.se]), 1e-8); // then it is the model without that error
+  approx(res.dfOf(res.parts.map((P) => P[0][0])), plain.dfE, 1e-6);
+});
+
+test('levels without an adjusted mean are left out, and a design that allows none keeps the warning', () => {
+  const y = [5, 7, 9, 6, 8, 7, 9, 5.5, 7.1, 9.4, 6.3, 8.2, 7.4, 9.9], cells = ['pa', 'pb', 'pc', 'qa', 'qb', 'ra', 'rc'], two = [...cells, ...cells];
+  const r = analyze(table({ A: two.map((c) => c[0]), B: two.map((c) => c[1]), y }), ['A', 'B', 'A*B'], 'y', { 1: [TUKEY], 2: [{ ...TUKEY, unfold: 'A' }] });
+  const w = warns(r); assert.ok(w.some((t) => /plain averages of B, not adjusted for A.*Adjusted means could not be calculated: the levels share too few combinations/.test(t)), w.join('\n'));
+  const five = analyze(table({ A: two.slice(0, 14).map((c) => c[0]).concat('q', 'q'), B: two.slice(0, 14).map((c) => c[1]).concat('c', 'c'), y: [...y, 10, 11] }), ['A', 'B', 'A*B'], 'y', { 0: [TUKEY] });
+  assert.ok(warns(five).some((t) => /No adjusted mean can be calculated for A: r,/.test(t)));
+  const t = letters(five)[0]; assert.deepStrictEqual([t.rows.length, t.rows[2][0], t.rows[2][5], Number.isNaN(t.rows[2][3])], [3, 'r', '', true]);
+  // two sets of treatments that never share a block
+  const d = [['1', 'a'], ['1', 'b'], ['2', 'a'], ['2', 'b'], ['3', 'c'], ['3', 'd'], ['4', 'c'], ['4', 'd'], ['5', 'c'], ['5', 'd']], apart = analyze(table({ Block: d.map((x) => 'b' + x[0]), Trt: d.map((x) => x[1]), y: [1, 2, 3, 5, 1, 4, 2, 6, 3, 4] }), ['Block', 'Trt'], 'y', { 1: [TUKEY] });
+  assert.match(warns(apart)[1], /plain averages of Trt, not adjusted for Block.*could not be calculated/); assert.deepStrictEqual(letters(apart)[0].columns, ['Level', 'n', 'Mean', 'Groups']);
+});
+
+test('regression and contrasts of adjusted means match lm and emmeans', () => {
+  const ds = example('doses.csv'), y = ds.columns.find((c) => c.name === 'Yield'); y.values[1] = y.values[16] = null;
+  const { fam } = adjust(ds, ['Block', 'Dose'], 'Yield', ['Dose']), r = Adjusted.regression(fam, [1, 2].map((id) => ({ id, ...Anova.REG_TERMS[id] })), (c) => c.levels[0]);
+  // the slopes of Yield ~ Block + Dose + Dose², tested with the error of Yield ~ Block + factor(Dose)
+  all(r.models[1].coefs.slice(1).flatMap((c) => [c.estimate, c.se]), [0.035095625, 0.0029017333384009, -0.000121953125, 0.0000176498017816], 1e-11);
+  all(r.table.map((x) => x.ss), [15.1845041667, 2.0306008333, 0.0823075, 0.4253225], 1e-9); all([r.models[1].lackF, r.models[1].lackP], [0.96759, 0.41291], 1e-5);
+  const c = Adjusted.contrasts(fam, [{ name: 'c', coefs: [1, -1, 0, 0, 0] }])[0], d = fam.contrast(fam.unit(0, 1));
+  all([c.estimate, c.se, c.df, c.F], [d.est, Math.sqrt(d.variance), 10, d.est ** 2 / d.variance], 1e-12);
+});
+
+test('letters: two means share one exactly when they do not differ, whatever the pattern', () => {
+  const rnd = LinAlg.rng(7);
+  for (let t = 0; t < 300; t++) {
+    const k = 2 + Math.floor(rnd() * 8), differ = new Set(); for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) if (rnd() < 0.4) differ.add(i + ',' + j);
+    const l = Adjusted.lettersFor(k, (i, j) => !differ.has(Math.min(i, j) + ',' + Math.max(i, j)), (g) => 'L' + g).map((x) => x.split(' '));
+    for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) assert.strictEqual(l[i].some((x) => l[j].includes(x)), !differ.has(i + ',' + j));
+  }
+});
+
+test('every comparison test runs on adjusted means', () => {
+  const ds = example('rcbd_cultivars.csv'); ds.columns[2].values[3] = ds.columns[2].values[14] = null;
+  const r = analyze(ds, ['Block', 'Cultivar'], 'Yield', { 1: ['tukey', 'snk', 'bonferroni', 'lsd', 'scottknott', 'wallerduncan'].map((test) => ({ test, alpha: 0.05 })) }), t = letters(r);
+  assert.strictEqual(t.length, 6); assert.strictEqual(warns(r).length, 1);
+  const groups = (i) => new Set(t[i].rows.flatMap((x) => x[5].split(' '))).size; // stricter tests cannot separate more
+  assert.ok(groups(2) <= groups(3) && groups(0) <= groups(3), 'Bonferroni and Tukey against LSD');
+  assert.ok(t[4].rows.every((x) => /^[a-z]$/.test(x[5])), 'Scott–Knott groups do not overlap');
+  const kv = (name) => r.blocks.filter((b) => b.type === 'kv').flatMap((b) => b.rows).filter((x) => x[0] === name).map((x) => x[1]), df = kv('Error degrees of freedom')[0];
+  approx(kv('Per-comparison significance level')[0], 0.05 / 15); all(kv('Critical t'), [Dist.qt(1 - 0.025 / 15, df), Dist.qt(0.975, df)], 1e-12);
+  const { fam } = adjust(ds, ['Block', 'Cultivar'], 'Yield', ['Cultivar']); let v = 0; for (let i = 0; i < 6; i++) for (let j = i + 1; j < 6; j++) v += fam.contrast(fam.unit(i, j)).variance / 15;
+  approx(kv('Average standard error of a difference')[0], Math.sqrt(v));
 });
 
 test('unfoldRule: combined variance for a whole-plot factor within subplot levels', () => {

@@ -49,6 +49,7 @@
 "Overall mean (original scale)",
 "{0} ({1}) has zero degrees of freedom — check the model.",
 "Rows with {2} left out for having no value in {3}: {0} of {1}.",
+"{0} of the {1} values of {2} were copied from merged cells when the file was opened, and each counts as a separate observation. If a merged cell holds a single measurement, delete the copies, or the tests may find differences that are not real.",
 "{0} ({1}) also contains the effect of {2}, which is not listed before it. List {2} first, or the tests that use this error will be wrong.",
 "{0} also contains the effect of {1}, which is not listed before it, so its F test is not a test of the interaction alone.",
 "{0} has a single level in the rows used, so it cannot be tested.",

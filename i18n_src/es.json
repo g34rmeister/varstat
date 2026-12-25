@@ -878,5 +878,10 @@
 "Upper (±SD)": "Superior (±DE)",
 "Lower (±SE)": "Inferior (±EE)",
 "Upper (±SE)": "Superior (±EE)",
-"Treatment and block variables must be different.": "Las variables de tratamiento y de bloque deben ser diferentes."
+"Treatment and block variables must be different.": "Las variables de tratamiento y de bloque deben ser diferentes.",
+"Main menu": "Menú principal",
+"Views": "Vistas",
+"VarStat report": "Informe de VarStat",
+"chart": "gráfico",
+"PNG export failed": "Error al exportar PNG"
 }

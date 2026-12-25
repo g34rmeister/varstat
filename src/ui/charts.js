@@ -35,7 +35,7 @@
     const updY = (v) => { if (isNum(v)) { hasDataY = true; if (v < yMin) yMin = v; if (v > yMax) yMax = v; } };
     for (const L of spec.layers) {
       if (L.type === 'bars') L.bars.forEach((b) => { updX(b.x0); updX(b.x1); updY(b.y); });
-      else if (L.type === 'errorbars') { for (let i = 0; i < L.x.length; i++) if (isNum(L.x[i])) { updX(L.x[i]); updY(L.lo[i]); updY(L.hi[i]); } }
+      else if (L.type === 'errorbars') { if (L.lo && L.hi) for (let i = 0; i < L.x.length; i++) if (isNum(L.x[i])) { updX(L.x[i]); updY(L.lo[i]); updY(L.hi[i]); } }
       else { for (let i = 0; i < L.x.length; i++) if (isNum(L.x[i]) && isNum(L.y[i])) { updX(L.x[i]); updY(L.y[i]); } }
     }
     if (!isFinite(xMin)) { xMin = 0; xMax = 1; }
@@ -131,7 +131,7 @@
         const pts = L.x.map((x, i) => [x, L.y[i]]).filter((p) => isNum(p[0]) && isNum(p[1]));
         if (pts.length) parts.push(`<polyline fill="none" stroke="${L.color || 'var(--accent)'}" stroke-width="${L.width || 2.25}" ${L.dash ? 'stroke-dasharray="6 4"' : ''} stroke-linejoin="round" points="${pts.map((p) => X(p[0]).toFixed(2) + ',' + Y(p[1]).toFixed(2)).join(' ')}"/>`);
       }
-      if (L.type === 'errorbars') L.x.forEach((x, i) => { if (isNum(x) && isNum(L.lo[i]) && isNum(L.hi[i])) { const cx = X(x), y1 = Y(L.lo[i]), y2 = Y(L.hi[i]), col = L.color || 'var(--accent)'; parts.push(`<line x1="${cx}" x2="${cx}" y1="${y1}" y2="${y2}" stroke="${col}" stroke-width="1.75"/><line x1="${cx - 6}" x2="${cx + 6}" y1="${y1}" y2="${y1}" stroke="${col}" stroke-width="1.75"/><line x1="${cx - 6}" x2="${cx + 6}" y1="${y2}" y2="${y2}" stroke="${col}" stroke-width="1.75"/>`); } });
+      if (L.type === 'errorbars' && L.lo && L.hi) L.x.forEach((x, i) => { if (isNum(x) && isNum(L.lo[i]) && isNum(L.hi[i])) { const cx = X(x), y1 = Y(L.lo[i]), y2 = Y(L.hi[i]), col = L.color || 'var(--accent)'; parts.push(`<line x1="${cx}" x2="${cx}" y1="${y1}" y2="${y2}" stroke="${col}" stroke-width="1.75"/><line x1="${cx - 6}" x2="${cx + 6}" y1="${y1}" y2="${y1}" stroke="${col}" stroke-width="1.75"/><line x1="${cx - 6}" x2="${cx + 6}" y1="${y2}" y2="${y2}" stroke="${col}" stroke-width="1.75"/>`); } });
       if (L.type === 'points') L.x.forEach((x, i) => { if (isNum(x) && isNum(L.y[i])) parts.push(`<circle cx="${X(x)}" cy="${Y(L.y[i])}" r="4.5" fill="var(--chart-bg)" stroke="${L.color || 'var(--ink)'}" stroke-width="2"/>`); });
     }
     parts.push('</g>');
@@ -145,11 +145,12 @@
       });
       parts.push('</g>');
     }
-    return `<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(spec.title || 'chart')}" class="chart-svg">${parts.join('')}</svg>`;
+    return `<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(spec.title || (typeof T === 'function' ? T('chart') : 'chart'))}" class="chart-svg">${parts.join('')}</svg>`;
   }
 
   // Export a standalone SVG string with concrete colors (light palette by default for HTML/Word/print)
   function standalone(svgEl, { light = true } = {}) {
+    if (!svgEl) return '';
     const cs = light ? null : getComputedStyle(svgEl);
     const vars = Object.keys(LIGHT_VARS);
     let s = svgEl.outerHTML;
@@ -160,15 +161,21 @@
   }
   function toPNG(svgEl, scale = 2) {
     return new Promise((resolve, reject) => {
+      const fail = () => reject(new Error(typeof T === 'function' ? T('PNG export failed') : 'PNG export failed'));
+      if (!svgEl) return fail();
       const s = standalone(svgEl);
       const img = new Image();
-      const vb = svgEl.viewBox.baseVal;
+      const vb = svgEl.viewBox && svgEl.viewBox.baseVal;
       img.onload = () => {
-        const c = document.createElement('canvas'); c.width = vb.width * scale; c.height = vb.height * scale;
-        const ctx = c.getContext('2d'); ctx.scale(scale, scale); ctx.drawImage(img, 0, 0);
-        c.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG export failed'))), 'image/png');
+        const w = (vb && vb.width) || svgEl.clientWidth || 640;
+        const h = (vb && vb.height) || svgEl.clientHeight || 380;
+        const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * scale)); c.height = Math.max(1, Math.round(h * scale));
+        const ctx = c.getContext('2d');
+        if (!ctx) return fail();
+        ctx.scale(scale, scale); ctx.drawImage(img, 0, 0, w, h);
+        c.toBlob((b) => (b ? resolve(b) : fail()), 'image/png');
       };
-      img.onerror = () => reject(new Error('PNG export failed'));
+      img.onerror = fail;
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
     });
   }

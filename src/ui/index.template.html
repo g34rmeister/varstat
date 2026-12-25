@@ -6,17 +6,17 @@
 <div class="app">
   <header class="topbar">
     <div class="brand"><span class="plotmark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>VarStat</b></div>
-    <nav id="menubar" class="menubar" role="menubar" aria-label="Main menu"></nav>
+    <nav id="menubar" class="menubar" role="menubar" aria-label="Main menu" data-i18n-aria="Main menu"></nav>
     <span class="spacer"></span>
     <label class="dsname" for="lang" data-i18n="Language">Language</label>
     <select id="lang" class="inp" style="padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface)"></select>
   </header>
-  <nav class="tabs" aria-label="Views">
+  <nav class="tabs" aria-label="Views" data-i18n-aria="Views">
     <button data-t="data" data-i18n="Data">Data</button>
     <button data-t="report" data-i18n="Report">Report</button>
   </nav>
   <main class="panes" data-tab="data">
-    <section class="pane data-pane" aria-label="Data">
+    <section class="pane data-pane" aria-label="Data" data-i18n-aria="Data">
       <div class="pane-head">
         <h2 data-i18n="Data">Data</h2>
         <span class="meta"><span id="dsname"></span> · <span id="dsmeta"></span></span>
@@ -28,7 +28,7 @@
       <div class="grid-wrap" id="grid"></div>
       <div class="grid-foot"><span data-i18n="Click a column name to rename it or change its type. Drop a CSV, Excel or ODS file anywhere to open it.">Click a column name to rename it or change its type. Drop a CSV, Excel or ODS file anywhere to open it.</span></div>
     </section>
-    <section class="pane report-pane" aria-label="Report">
+    <section class="pane report-pane" aria-label="Report" data-i18n-aria="Report">
       <div class="pane-head">
         <h2 data-i18n="Report">Report</h2>
         <span class="tools">

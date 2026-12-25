@@ -65,8 +65,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .menu.open .dropdown { display: block; }
 .dropdown button { display: flex; justify-content: space-between; align-items: baseline; width: 100%; text-align: left; background: none; border: 0; padding: 7px 10px; border-radius: 5px; cursor: pointer; gap: 18px; }
 .dropdown button span, .dropdown button small { white-space: nowrap; }
-.dropdown button:hover:not(:disabled) { background: var(--accent-soft); }
-.dropdown button:disabled { opacity: .45; cursor: default; }
+.dropdown button:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--accent-soft); }
+.dropdown button:disabled, .dropdown button[aria-disabled="true"] { opacity: .45; cursor: default; }
 .dropdown button small { color: var(--muted); }
 .dropdown hr { border: 0; border-top: 1px solid var(--line); margin: 5px 4px; }
 .dropdown .sub-label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 6px 10px 2px; }
@@ -241,17 +241,17 @@ table.res td.sig { color: var(--accent); font-weight: 600; }
 <div class="app">
   <header class="topbar">
     <div class="brand"><span class="plotmark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>VarStat</b></div>
-    <nav id="menubar" class="menubar" role="menubar" aria-label="Main menu"></nav>
+    <nav id="menubar" class="menubar" role="menubar" aria-label="Main menu" data-i18n-aria="Main menu"></nav>
     <span class="spacer"></span>
     <label class="dsname" for="lang" data-i18n="Language">Language</label>
     <select id="lang" class="inp" style="padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface)"></select>
   </header>
-  <nav class="tabs" aria-label="Views">
+  <nav class="tabs" aria-label="Views" data-i18n-aria="Views">
     <button data-t="data" data-i18n="Data">Data</button>
     <button data-t="report" data-i18n="Report">Report</button>
   </nav>
   <main class="panes" data-tab="data">
-    <section class="pane data-pane" aria-label="Data">
+    <section class="pane data-pane" aria-label="Data" data-i18n-aria="Data">
       <div class="pane-head">
         <h2 data-i18n="Data">Data</h2>
         <span class="meta"><span id="dsname"></span> · <span id="dsmeta"></span></span>
@@ -263,7 +263,7 @@ table.res td.sig { color: var(--accent); font-weight: 600; }
       <div class="grid-wrap" id="grid"></div>
       <div class="grid-foot"><span data-i18n="Click a column name to rename it or change its type. Drop a CSV, Excel or ODS file anywhere to open it.">Click a column name to rename it or change its type. Drop a CSV, Excel or ODS file anywhere to open it.</span></div>
     </section>
-    <section class="pane report-pane" aria-label="Report">
+    <section class="pane report-pane" aria-label="Report" data-i18n-aria="Report">
       <div class="pane-head">
         <h2 data-i18n="Report">Report</h2>
         <span class="tools">
@@ -1214,6 +1214,11 @@ I18N.add('pt', {
 "Lower (±SE)": "Inferior (±EP)",
 "Upper (±SE)": "Superior (±EP)",
 "Treatment and block variables must be different.": "As variáveis de tratamento e de bloco devem ser diferentes.",
+"Main menu": "Menu principal",
+"Views": "Exibições",
+"VarStat report": "Relatório do VarStat",
+"chart": "gráfico",
+"PNG export failed": "Falha ao exportar PNG",
 "help.models": "<p>Liste as fontes de variação (FV) na ordem em que devem ser ajustadas. As somas de quadrados são sequenciais (tipo I), exatas para experimentos balanceados. Para modelos desbalanceados com um único erro e células preenchidas, o VarStat também exibe uma tabela exata de somas de quadrados tipo III (cada FV ajustada para todas as demais). O último erro é sempre calculado por diferença (o <em>Fim</em> do Sisvar), portanto você nunca o digita.</p>\n<h4>Como escrever as FV</h4>\n<table><tr><td><code>Trat</code></td><td>efeito principal de uma coluna</td></tr>\n      <tr><td><code>A*B</code></td><td>interação (adicione <code>A</code> e <code>B</code> antes)</td></tr>\n      <tr><td><code>Arvore(Proc)</code>, <code>Arvore(Proc*Especie)</code></td><td>efeito hierárquico (aninhado); apenas um nível de parênteses</td></tr>\n      <tr><td><code>error=Bloco*A</code></td><td>um erro intermediário. Todo efeito listado antes dele (e depois de um erro anterior) é testado por ele.</td></tr>\n      <tr><td><code>[Nome com espaços]</code></td><td>use colchetes em nomes de colunas com espaços ou símbolos</td></tr></table>\n<h4>Delineamentos comuns</h4>\n<table>\n      <tr><td>Inteiramente casualizado (DIC)</td><td><code>Trat</code></td></tr>\n      <tr><td>Blocos casualizados (DBC)</td><td><code>Bloco</code>, <code>Trat</code></td></tr>\n      <tr><td>Quadrado latino</td><td><code>Linha</code>, <code>Coluna</code>, <code>Trat</code></td></tr>\n      <tr><td>Fatorial em blocos</td><td><code>Bloco</code>, <code>A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcela subdividida em blocos</td><td><code>Bloco</code>, <code>A</code>, <code>error=Bloco*A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcela subdividida no DIC</td><td><code>A</code>, <code>error=Rep(A)</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcela subdividida no tempo (blocos)</td><td><code>Bloco</code>, <code>A</code>, <code>error=Bloco*A</code>, <code>Tempo</code>, <code>error=Bloco*Tempo</code>, <code>A*Tempo</code></td></tr>\n      <tr><td>Amostras dentro de parcelas</td><td><code>Bloco</code>, <code>Trat</code>, <code>error=Bloco*Trat</code></td></tr></table>\n<h4>Quando a parcela contém um fatorial</h4>\n<p>Se os fatores A e B estão ambos na parcela, crie uma nova coluna com as combinações A×B (por exemplo, <em>Tratamento</em>) e escreva <code>error=Bloco*Tratamento</code>.</p>\n<h4>Desdobramento de interações e variâncias complexas</h4>\n<p>Numa interação você escolhe o fator a comparar dentro de cada nível dos demais. Com mais de um erro, comparar um fator da parcela dentro de níveis da subparcela exige uma variância complexa VC = [QM(erro a) + b·QM(erro b)] / k, com graus de liberdade pela fórmula de Satterthwaite. Numa parcela subdividida com J blocos e b níveis na subparcela, comparar A dentro de B usa b − 1 para <em>b</em>, b para <em>k</em>, erro a = 1 e erro b = 2. O VarStat preenche esses valores ao adicionar um teste.</p>\n<h4>Testes disponíveis para cada FV</h4>\n<p>Tukey, Student–Newman–Keuls, t de Bonferroni, t (LSD), Scott–Knott, Waller–Duncan (razão k), contrastes (t, F e Scheffé) e regressão nos níveis quantitativos com 24 termos possíveis. Até 7 testes por FV. Quando os dados não são balanceados em relação a outra FV, como depois de perder uma parcela, comparam-se médias ajustadas, cada par com o seu próprio erro padrão. Nos demais casos, repetições desiguais usam a média harmônica do número de repetições.</p>",
 "help.about": "<p><b>VarStat</b> é um programa de estatística para experimentos, multiplataforma, que funciona em qualquer navegador moderno no macOS, Windows, Linux e ChromeOS, e também como aplicativo instalado. Todos os cálculos ficam no seu computador.</p>\n<p>Seus menus, linguagem de modelos e métodos seguem o <b>Sisvar</b>, programa do Prof. Daniel Furtado Ferreira (DES/UFLA). O VarStat é uma reimplementação independente, sem vínculo com a UFLA. Se os métodos apoiarem o seu trabalho, as citações recomendadas pelo autor do Sisvar são:</p>\n<ul><li>Ferreira, D. F. (2019). Sisvar: a computer analysis system to fixed effects split plot type designs. <i>Revista Brasileira de Biometria</i>, 37(4), 529–535.</li>\n      <li>Ferreira, D. F. (2014). Sisvar: a guide for its bootstrap procedures in multiple comparisons. <i>Ciência e Agrotecnologia</i>, 38(2), 109–112.</li>\n      <li>Ferreira, D. F. (2011). Sisvar: a computer statistical analysis system. <i>Ciência e Agrotecnologia</i>, 35(6), 1039–1042.</li></ul>\n<p>Sisvar original para Windows e Linux: <a href=\"https://des.ufla.br/~danielff/sisvar_windows11.html\" target=\"_blank\" rel=\"noopener\">des.ufla.br/~danielff</a></p>"
 });
@@ -2101,6 +2106,11 @@ I18N.add('es', {
 "Lower (±SE)": "Inferior (±EE)",
 "Upper (±SE)": "Superior (±EE)",
 "Treatment and block variables must be different.": "Las variables de tratamiento y de bloque deben ser diferentes.",
+"Main menu": "Menú principal",
+"Views": "Vistas",
+"VarStat report": "Informe de VarStat",
+"chart": "gráfico",
+"PNG export failed": "Error al exportar PNG",
 "help.models": "<p>Liste las fuentes de variación en el orden en que deben ajustarse. Las sumas de cuadrados son secuenciales (tipo I), exactas para experimentos balanceados. Para modelos desbalanceados con un solo error y celdas con datos, VarStat también muestra una tabla exacta de sumas de cuadrados tipo III (cada fuente ajustada por todas las demás). El último error siempre se calcula por diferencia, así que nunca lo escribe.</p>\n<h4>Cómo escribir las fuentes</h4>\n<table><tr><td><code>Trat</code></td><td>efecto principal de una columna</td></tr>\n      <tr><td><code>A*B</code></td><td>interacción (agregue antes <code>A</code> y <code>B</code>)</td></tr>\n      <tr><td><code>Arbol(Proc)</code>, <code>Arbol(Proc*Especie)</code></td><td>efecto anidado (jerárquico); solo un nivel de paréntesis</td></tr>\n      <tr><td><code>error=Bloque*A</code></td><td>un error intermedio. Cada efecto listado antes de él (y después de un error anterior) se prueba con él.</td></tr>\n      <tr><td><code>[Nombre con espacios]</code></td><td>use corchetes en nombres de columnas con espacios o símbolos</td></tr></table>\n<h4>Diseños comunes</h4>\n<table>\n      <tr><td>Completamente al azar (DCA)</td><td><code>Trat</code></td></tr>\n      <tr><td>Bloques completos al azar (DBCA)</td><td><code>Bloque</code>, <code>Trat</code></td></tr>\n      <tr><td>Cuadrado latino</td><td><code>Fila</code>, <code>Columna</code>, <code>Trat</code></td></tr>\n      <tr><td>Factorial en bloques</td><td><code>Bloque</code>, <code>A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcelas divididas en bloques</td><td><code>Bloque</code>, <code>A</code>, <code>error=Bloque*A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcelas divididas en DCA</td><td><code>A</code>, <code>error=Rep(A)</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcelas divididas en el tiempo (bloques)</td><td><code>Bloque</code>, <code>A</code>, <code>error=Bloque*A</code>, <code>Tiempo</code>, <code>error=Bloque*Tiempo</code>, <code>A*Tiempo</code></td></tr>\n      <tr><td>Muestras dentro de parcelas</td><td><code>Bloque</code>, <code>Trat</code>, <code>error=Bloque*Trat</code></td></tr></table>\n<h4>Cuando la parcela grande contiene un factorial</h4>\n<p>Si los factores A y B están ambos en la parcela grande, cree una columna nueva con las combinaciones A×B (por ejemplo, <em>Tratamiento</em>) y escriba <code>error=Bloque*Tratamiento</code>.</p>\n<h4>Desdoblamiento de interacciones y varianzas complejas</h4>\n<p>En una interacción usted elige el factor que se compara dentro de cada nivel de los demás. Con más de un error, comparar un factor de la parcela grande dentro de niveles de la subparcela requiere una varianza compleja VC = [CM(error a) + b·CM(error b)] / k, con grados de libertad por la fórmula de Satterthwaite. En parcelas divididas con J bloques y b niveles en la subparcela, comparar A dentro de B usa b − 1 para <em>b</em>, b para <em>k</em>, error a = 1 y error b = 2. VarStat llena estos valores al agregar una prueba.</p>\n<h4>Pruebas disponibles para cada fuente</h4>\n<p>Tukey, Student–Newman–Keuls, t de Bonferroni, t (DMS), Scott–Knott, Waller–Duncan (razón k), contrastes (t, F y Scheffé) y regresión en niveles cuantitativos con 24 términos posibles. Hasta 7 pruebas por fuente. Cuando los datos no están balanceados respecto a otra fuente, como al perder una parcela, se comparan medias ajustadas, cada par con su propio error estándar. En los demás casos, las repeticiones desiguales usan la media armónica del número de repeticiones.</p>",
 "help.about": "<p><b>VarStat</b> es un programa de estadística para experimentos, multiplataforma: funciona en cualquier navegador moderno en macOS, Windows, Linux y ChromeOS, y también como aplicación instalada. Todos los cálculos se quedan en su computadora.</p>\n<p>Sus menús, lenguaje de modelos y métodos siguen a <b>Sisvar</b>, el programa del Prof. Daniel Furtado Ferreira (DES/UFLA, Brasil). VarStat es una reimplementación independiente, sin vínculo con la UFLA. Si los métodos apoyan su trabajo, las citas que recomienda el autor de Sisvar son:</p>\n<ul><li>Ferreira, D. F. (2019). Sisvar: a computer analysis system to fixed effects split plot type designs. <i>Revista Brasileira de Biometria</i>, 37(4), 529–535.</li>\n      <li>Ferreira, D. F. (2014). Sisvar: a guide for its bootstrap procedures in multiple comparisons. <i>Ciência e Agrotecnologia</i>, 38(2), 109–112.</li>\n      <li>Ferreira, D. F. (2011). Sisvar: a computer statistical analysis system. <i>Ciência e Agrotecnologia</i>, 35(6), 1039–1042.</li></ul>\n<p>Sisvar original para Windows y Linux: <a href=\"https://des.ufla.br/~danielff/sisvar_windows11.html\" target=\"_blank\" rel=\"noopener\">des.ufla.br/~danielff</a></p>"
 });
@@ -2135,7 +2145,7 @@ I18N.add('tl', {
 "Deviation from regression": "Paglihis mula sa regression",
 "Complex variance: error number out of range (the analysis has {0} errors).": "Complex variance: lampas sa saklaw ang numero ng error (may {0} error ang pagsusuri).",
 "transformation: {0}": "transpormasyon: {0}",
-"Response variable: {0}": "Response variable: {0}",
+"Response variable: {0}": "Response na variable: {0}",
 "Corrected total": "Kabuuang naitama (corrected total)",
 "Analysis of variance": "Pagsusuri ng varyans (ANOVA)",
 "Source of variation": "Pinagmulan ng baryasyon",
@@ -2151,12 +2161,12 @@ I18N.add('tl', {
 "{0} ({1}) has zero degrees of freedom — check the model.": "Walang degrees of freedom ang {0} ({1}) — suriin ang modelo.",
 "{0} for source {1}": "{0} para sa pinagmulang {1}",
 "significance level {0}": "antas ng kahalagahan {0}",
-"Complex variance": "Complex variance",
+"Complex variance": "Complex na varyans",
 "Unfolding {0} within each level of {1} (source {2})": "Paghihimay ng {0} sa bawat antas ng {1} (pinagmulang {2})",
-"Complex variance VC = [MS({0}) + b·MS({1})] / k": "Complex variance VC = [MS({0}) + b·MS({1})] / k",
+"Complex variance VC = [MS({0}) + b·MS({1})] / k": "Complex na varyans VC = [MS({0}) + b·MS({1})] / k",
 "MS {0} (DF {1})": "MS {0} (DF {1})",
 "Satterthwaite degrees of freedom (exact)": "Satterthwaite degrees of freedom (eksakto)",
-"Degrees of freedom used (rounded)": "Degrees of freedom na ginamit (bilugan)",
+"Degrees of freedom used (rounded)": "Mga degree of freedom na ginamit (bilugan)",
 "{0} within {1}": "{0} sa loob ng {1}",
 "Analysis of variance of the unfolding of {0}": "Pagsusuri ng varyans ng paghihimay ng {0}",
 "Contrast coefficients": "Mga koepisyent ng contrast",
@@ -2171,8 +2181,8 @@ I18N.add('tl', {
 "Scheffé F": "Scheffé F",
 "Pr (Scheffé)": "Pr (Scheffé)",
 "Coefficients of {0} do not sum to zero.": "Hindi nagiging zero ang kabuuan ng mga koepisyent ng {0}.",
-"Error mean square": "Error mean square",
-"Error degrees of freedom": "Degrees of freedom ng error",
+"Error mean square": "Mean square ng error",
+"Error degrees of freedom": "Mga degree of freedom ng error",
 "Regression analysis of variance (sequential sums of squares)": "Pagsusuri ng varyans ng regression (sunud-sunod na sum of squares)",
 "Model {0}": "Modelo {0}",
 "Parameter": "Parameter",
@@ -2185,7 +2195,7 @@ I18N.add('tl', {
 "Observed and fitted means": "Naobserba at tinantiyang mean",
 "Observed mean": "Naobserbang mean",
 "Fitted (model {0})": "Tinantiya (modelo {0})",
-"Error mean square ({0})": "Error mean square ({0})",
+"Error mean square ({0})": "Mean square ng error ({0})",
 "Harmonic mean of the number of replicates (r)": "Harmonic mean ng bilang ng replicate (r)",
 "Standard error of a mean": "Standard error ng isang mean",
 "Adjusted means could not be calculated: {0}.": "Hindi makalkula ang mga adjusted mean: {0}.",
@@ -2200,7 +2210,7 @@ I18N.add('tl', {
 "largest": "pinakamalaki",
 "Standard error of a difference": "Standard error ng isang pagkakaiba",
 "Plain average": "Simpleng average",
-"Adjusted mean": "Adjusted mean",
+"Adjusted mean": "Naka-adjust na mean",
 "Adjusted mean (original scale)": "Adjusted mean (orihinal na sukat)",
 "This test needs one standard error for all the means, so it uses the average one.": "Kailangan ng test na ito ng iisang standard error para sa lahat ng mean, kaya ang average na standard error ang ginamit.",
 "Each pair is compared with its own standard error.": "Inihahambing ang bawat pares gamit ang sarili nitong standard error.",
@@ -2225,7 +2235,7 @@ I18N.add('tl', {
 "Range": "Saklaw (range)",
 "Standard deviation": "Standard deviation",
 "Standard error of the mean": "Standard error ng mean",
-"Coefficient of variation (%)": "Coefficient of variation (%)",
+"Coefficient of variation (%)": "Koepisyent ng baryasyon (%)",
 "First quartile": "Unang quartile",
 "Third quartile": "Ikatlong quartile",
 "Uncorrected sum of squares": "Hindi naitamang sum of squares",
@@ -2252,7 +2262,7 @@ I18N.add('tl', {
 "Mode (grouped data, Czuber)": "Mode (grupong datos, Czuber)",
 "Frequency polygon": "Polygon ng dalas",
 "Normal curve": "Normal curve",
-"Histogram — {0}": "Histogram — {0}",
+"Histogram — {0}": "Histograma — {0}",
 "Shapiro–Wilk normality test": "Shapiro–Wilk test ng normalidad",
 "Pr < W": "Pr < W",
 "Conclusion at α = {0}": "Konklusyon sa α = {0}",
@@ -2274,22 +2284,22 @@ I18N.add('tl', {
 "Sample mean": "Mean ng sample",
 "Bootstrap mean": "Bootstrap mean",
 "Bias": "Bias",
-"Bootstrap standard error": "Bootstrap standard error",
-"Percentile interval ({0}%)": "Percentile interval ({0}%)",
-"Bias-corrected percentile interval ({0}%)": "Bias-corrected percentile interval ({0}%)",
+"Bootstrap standard error": "Standard error ng bootstrap",
+"Percentile interval ({0}%)": "Interval ng percentile ({0}%)",
+"Bias-corrected percentile interval ({0}%)": "Interval ng percentile na may pagwawasto ng bias ({0}%)",
 "Shapiro–Wilk normality test — {0}": "Shapiro–Wilk test ng normalidad — {0}",
 "Small p-values indicate departure from normality. p-values use Royston’s (1995) approximation.": "Ang maliliit na p-value ay nagpapakitang lumilihis sa normal ang datos. Gumagamit ang p-value ng approximation ni Royston (1995).",
 "Shapiro–Wilk coefficients a(i) for n = {0}": "Mga koepisyent a(i) ng Shapiro–Wilk para sa n = {0}",
 "W = (Σ a(i)·x(i))² / Σ(x − x̄)², with x(i) the ordered sample.": "W = (Σ a(i)·x(i))² / Σ(x − x̄)², kung saan ang x(i) ay ang nakaayos na sample.",
 "Shapiro–Wilk probability": "Probabilidad ng Shapiro–Wilk",
-"Kernel density estimate — {0}": "Kernel density estimate — {0}",
+"Kernel density estimate — {0}": "Tantiya ng kernel density — {0}",
 "Kernel": "Kernel",
-"Bandwidth h": "Bandwidth h",
+"Bandwidth h": "Lapad ng band (h)",
 "Bandwidth rule": "Patakaran sa bandwidth",
 "chosen manually": "pinili nang mano-mano",
 "Points evaluated": "Mga puntong kinalkula",
 "Kernel density — {0}": "Kernel density — {0}",
-"Density f(x)": "Density f(x)",
+"Density f(x)": "Densidad f(x)",
 "Bandwidth options": "Mga opsyon sa bandwidth",
 "Rule": "Patakaran",
 "Probability calculation — {0}": "Pagkalkula ng probabilidad — {0}",
@@ -2302,7 +2312,7 @@ I18N.add('tl', {
 "P (probability of success)": "P (probabilidad ng tagumpay)",
 "Mean k": "Mean k",
 "Complete probability distribution": "Buong distribusyon ng probabilidad",
-"Degrees of freedom": "Degrees of freedom",
+"Degrees of freedom": "Mga degree of freedom",
 "Noncentrality": "Noncentrality",
 "Numerator DF (v1)": "DF ng numerator (v1)",
 "Denominator DF (v2)": "DF ng denominator (v2)",
@@ -2325,7 +2335,7 @@ I18N.add('tl', {
 "Method": "Paraan",
 "Difference between two population means μ1 − μ2": "Pagkakaiba ng dalawang mean ng populasyon μ1 − μ2",
 "Equality of variances (F test)": "Pagkakapantay ng mga varyans (F test)",
-"p-value (two-sided)": "p-value (two-sided)",
+"p-value (two-sided)": "p-value (dalawang-panig)",
 "{0} interval for σ1²/σ2²": "{0} interval para sa σ1²/σ2²",
 "Assumption": "Pagpapalagay",
 "Equal variances (pooled)": "Magkapantay na varyans (pooled)",
@@ -2345,7 +2355,7 @@ I18N.add('tl', {
 "Recommended: {0}.": "Inirerekomenda: {0}.",
 "pooled t test (variances do not differ)": "pooled t test (hindi magkaiba ang mga varyans)",
 "Satterthwaite t test (variances differ)": "Satterthwaite t test (magkaiba ang mga varyans)",
-"Multiple linear regression": "Multiple linear regression",
+"Multiple linear regression": "Maramihang linear regression",
 "Model: {0}": "Modelo: {0}",
 "error": "error",
 "Source": "Pinagmulan",
@@ -2410,15 +2420,15 @@ I18N.add('tl', {
 "Adjusted p (bootstrap)": "Inayos na p (bootstrap)",
 "Significant": "Makabuluhan",
 "Method: within-group residuals are pooled and resampled with replacement under the complete null hypothesis; the bootstrap quantile of each statistic replaces its tabulated critical value. Resampling uses a fixed seed, so results are reproducible.": "Paraan: pinagsasama ang mga residual sa loob ng bawat grupo at nire-resample nang may pagbabalik sa ilalim ng kumpletong null hypothesis; pinapalitan ng bootstrap quantile ng bawat estadistika ang naka-tabulang kritikal na halaga nito. Nakapirmi ang seed ng resampling kaya nauulit ang mga resulta.",
-"Completely randomized design (CRD)": "Completely randomized design (CRD)",
-"Randomized complete block design (RCBD)": "Randomized complete block design (RCBD)",
-"Square lattice design": "Square lattice design",
+"Completely randomized design (CRD)": "Disenyong ganap na randomized (CRD)",
+"Randomized complete block design (RCBD)": "Disenyong randomized complete block (RCBD)",
+"Square lattice design": "Disenyong square lattice",
 "Design": "Disenyo",
 "Treatments": "Mga treatment",
 "Plots": "Mga plot",
 "Block size k": "Laki ng block k",
 "Replicates": "Mga replicate",
-"Balanced lattice": "Balanced lattice",
+"Balanced lattice": "Balanseng lattice",
 "yes (k + 1 replicates)": "oo (k + 1 replicate)",
 "no (partially balanced)": "hindi (partially balanced)",
 "Blocks": "Mga block",
@@ -2557,7 +2567,7 @@ I18N.add('tl', {
 "ANOVA": "ANOVA",
 "Experimental plans…": "Mga plano ng eksperimento…",
 "randomize": "randomize",
-"Kernel density estimation…": "Kernel density estimation…",
+"Kernel density estimation…": "Pagtantiya ng kernel density…",
 "Descriptive statistics…": "Deskriptibong estadistika…",
 "Shapiro–Wilk…": "Shapiro–Wilk…",
 "normality": "normalidad",
@@ -2565,7 +2575,7 @@ I18N.add('tl', {
 "Estimation…": "Pagtantiya…",
 "intervals": "interval",
 "Hypothesis tests…": "Pagsubok ng hipotesis…",
-"Linear regression…": "Linear regression…",
+"Linear regression…": "Linear na regression…",
 "Model selection…": "Pagpili ng modelo…",
 "stepwise": "stepwise",
 "Multiple comparisons (bootstrap)…": "Maramihang paghahambing (bootstrap)…",
@@ -2580,7 +2590,7 @@ I18N.add('tl', {
 "Writing ANOVA models": "Pagsulat ng mga modelo ng ANOVA",
 "Undo": "I-undo",
 "Model: {0} (randomized complete blocks). Opened automatically as an example; remove it with the Remove button.": "Modelo: {0} (randomized complete blocks). Awtomatikong binuksan bilang halimbawa; alisin ito gamit ang button na Alisin.",
-"two-sided (≠)": "two-sided (≠)",
+"two-sided (≠)": "dalawang-panig (≠)",
 "greater than (>)": "mas malaki sa (>)",
 "less than (<)": "mas maliit sa (<)",
 "Tukey test": "Tukey test",
@@ -2677,9 +2687,9 @@ I18N.add('tl', {
 "Shapiro–Wilk needs at least 3 values.": "Kailangan ng Shapiro–Wilk ang kahit 3 halaga.",
 "Manual h": "Mano-manong h",
 "The variable needs at least two numeric values.": "Kailangan ng variable ang kahit dalawang numeric na halaga.",
-"Kernel density estimation": "Kernel density estimation",
+"Kernel density estimation": "Pagtantiya ng kernel density",
 "Points": "Mga punto",
-"Smoothing parameter (h)": "Smoothing parameter (h)",
+"Smoothing parameter (h)": "Parameter ng pagpapakinis (h)",
 "Add to report": "Idagdag sa ulat",
 "Show the complete distribution": "Ipakita ang buong distribusyon",
 "Probability: P(X > c) for a given c": "Probabilidad: P(X > c) para sa ibinigay na c",
@@ -2693,7 +2703,7 @@ I18N.add('tl', {
 "optional": "opsyonal",
 "Proportion": "Proporsyon",
 "Difference between two means": "Pagkakaiba ng dalawang mean",
-"Coefficient of variation": "Coefficient of variation",
+"Coefficient of variation": "Koepisyent ng baryasyon",
 "Type summary values": "I-type ang mga buod na halaga",
 "Compute from the data": "Kalkulahin mula sa datos",
 "Classification variable (2 levels)": "Classification variable (2 antas)",
@@ -2721,14 +2731,14 @@ I18N.add('tl', {
 "Type II sums of squares": "Type II na sum of squares",
 "Predicted values and residuals (with diagnostics)": "Mga hinulaang halaga at residual (may diagnostics)",
 "Standardized coefficients": "Standardized na koepisyent",
-"Linear regression": "Linear regression",
+"Linear regression": "Linear na regression",
 "Response variables (Y)": "Mga response variable (Y)",
 "α for confidence intervals": "α para sa confidence interval",
 "Fit": "I-akma",
 "Add at least one regressor.": "Magdagdag ng kahit isang regressor.",
 "Select a response variable.": "Pumili ng response variable.",
 "Model selection": "Pagpili ng modelo",
-"Response variable (Y)": "Response variable (Y)",
+"Response variable (Y)": "Response na variable (Y)",
 "Candidate regressors": "Mga kandidatong regressor",
 "Select model": "Piliin ang modelo",
 "Add candidate regressors.": "Magdagdag ng mga kandidatong regressor.",
@@ -2752,8 +2762,8 @@ I18N.add('tl', {
 "None: no split plot.": "Wala: walang split plot.",
 "Block size k (k² treatments)": "Laki ng block k (k² treatment)",
 "Replicates r (≤ k + 1)": "Mga replicate r (≤ k + 1)",
-"Completely randomized (CRD)": "Completely randomized (CRD)",
-"Randomized complete blocks (RCBD)": "Randomized complete blocks (RCBD)",
+"Completely randomized (CRD)": "Ganap na randomized (CRD)",
+"Randomized complete blocks (RCBD)": "Mga randomized complete block (RCBD)",
 "Square lattice": "Square lattice",
 "Give the number of replicates and at least one factor.": "Ibigay ang bilang ng replicate at kahit isang factor.",
 "Experimental plans": "Mga plano ng eksperimento",
@@ -2767,7 +2777,7 @@ I18N.add('tl', {
 "Epanechnikov: K(u) = 3(1 − u²)/4·I(|u| ≤ 1)": "Epanechnikov: K(u) = 3(1 − u²)/4·I(|u| ≤ 1)",
 "Quartic: K(u) = 15(1 − u²)²/16·I(|u| ≤ 1)": "Quartic: K(u) = 15(1 − u²)²/16·I(|u| ≤ 1)",
 "Gaussian: K(u) = exp(−u²/2)/√(2π)": "Gaussian: K(u) = exp(−u²/2)/√(2π)",
-"h4 = 0.79 · R · n^(−1/5) (R = interquartile range)": "h4 = 0.79 · R · n^(−1/5) (R = interquartile range)",
+"h4 = 0.79 · R · n^(−1/5) (R = interquartile range)": "h4 = 0.79 · R · n^(−1/5) (R = interquartile na saklaw)",
 "Language": "Wika",
 "Open file…": "Buksan ang file…",
 "Examples": "Mga halimbawa",
@@ -2779,13 +2789,13 @@ I18N.add('tl', {
 "Split plot in time": "Split plot sa paglipas ng panahon",
 "Two groups": "Dalawang grupo",
 "Regression on doses": "Regression sa mga dosis",
-"Randomized blocks": "Randomized blocks",
+"Randomized blocks": "Mga randomized na block",
 "Factorial": "Factorial",
 "Latin square": "Latin square",
 "Factorial in blocks": "Factorial sa mga block",
-"Nested / augmented": "Nested / augmented",
+"Nested / augmented": "Nested / pinalawak",
 "Fisher's iris measurements for 3 species. Try Descriptive statistics by variety or bootstrap comparisons.": "Mga sukat ng iris ni Fisher para sa 3 species. Subukan ang Deskriptibong estadistika ayon sa variety o bootstrap na paghahambing.",
-"Completely randomized": "Completely randomized",
+"Completely randomized": "Ganap na randomized",
 "Normality": "Normalidad",
 "backward": "backward",
 "forward": "forward",
@@ -2843,7 +2853,7 @@ I18N.add('tl', {
 "no non-zero differences": "walang di-serong pagkakaiba",
 "Bandwidth h must be positive.": "Ang bandwidth h ay dapat positibo.",
 "Require n ≥ 1 and 0 ≤ y ≤ n.": "Kailangan ng n ≥ 1 at 0 ≤ y ≤ n.",
-"Normal approximation (Wald)": "Normal approximation (Wald)",
+"Normal approximation (Wald)": "Normal na approximation (Wald)",
 "Wilson score": "Wilson score",
 "Pratt approximation": "Pratt approximation",
 "Exact (F distribution, Clopper–Pearson)": "Eksakto (F distribution, Clopper–Pearson)",
@@ -2942,7 +2952,7 @@ I18N.add('tl', {
 "Reject H0 (groups differ)": "Tanggihan ang H0 (magkaiba ang mga grupo)",
 "Do not reject H0": "Huwag tanggihan ang H0",
 "Group ranks": "Mga rank ng grupo",
-"Mean rank": "Mean rank",
+"Mean rank": "Average na rank",
 "Dunn pairwise comparisons (Bonferroni)": "Mga pairwise na paghahambing ni Dunn (Bonferroni)",
 "Pair": "Pares",
 "Rank difference": "Pagkakaiba ng rank",
@@ -2955,17 +2965,17 @@ I18N.add('tl', {
 "Treatment ranks": "Mga rank ng treatment",
 "Rank sum": "Kabuuan ng rank",
 "Pairwise rank comparisons (Bonferroni)": "Mga pairwise na paghahambing ng rank (Bonferroni)",
-"Mean rank difference": "Pagkakaiba ng mean rank",
+"Mean rank difference": "Pagkakaiba ng average na rank",
 "Spearman rank correlation (ρ)": "Spearman rank correlation (ρ)",
 "Pearson correlation (r)": "Pearson correlation (r)",
-"Correlation matrix": "Correlation matrix",
+"Correlation matrix": "Matrix ng korelasyon",
 "Pairwise tests": "Mga pairwise test",
 "Chart of means": "Chart ng mga mean",
 "Std. dev.": "Standard deviation",
-"Dunnett test (vs. control)…": "Dunnett test (vs. control)…",
+"Dunnett test (vs. control)…": "Dunnett test (laban sa control)…",
 "Kruskal–Wallis / Friedman…": "Kruskal–Wallis / Friedman…",
 "nonparametric": "nonparametric",
-"Correlation matrix…": "Correlation matrix…",
+"Correlation matrix…": "Matrix ng korelasyon…",
 "Chart of means…": "Chart ng mga mean…",
 "Block variable": "Block variable",
 "Kruskal–Wallis (independent groups)": "Kruskal–Wallis (independent na grupo)",
@@ -2988,6 +2998,11 @@ I18N.add('tl', {
 "Lower (±SE)": "Mababang hangganan (±SE)",
 "Upper (±SE)": "Mataas na hangganan (±SE)",
 "Treatment and block variables must be different.": "Dapat magkaiba ang mga variable ng treatment at block.",
+"Main menu": "Pangunahing menu",
+"Views": "Mga view",
+"VarStat report": "Ulat ng VarStat",
+"chart": "chart",
+"PNG export failed": "Nabigo ang pag-export ng PNG",
 "help.models": "<p>Ilista ang mga pinagmulan ng baryasyon ayon sa pagkakasunod kung paano sila iaakma. Sunud-sunod (type I) ang sum of squares, na eksakto para sa balanced na eksperimento. Para sa mga hindi balanseng modelo na may iisang error at may datos ang mga cell, nagpapakita rin ang VarStat ng eksaktong talahanayan ng Type III sum of squares (naka-adjust ang bawat pinagmulan para sa lahat ng iba). Laging kinakalkula sa pamamagitan ng pagkakaiba ang huling error, kaya hindi mo na ito ita-type.</p>\n<h4>Pagsulat ng mga pinagmulan</h4>\n<table><tr><td><code>Trt</code></td><td>pangunahing epekto ng isang column</td></tr>\n      <tr><td><code>A*B</code></td><td>interaksyon (idagdag muna ang <code>A</code> at <code>B</code>)</td></tr>\n      <tr><td><code>Puno(Prov)</code>, <code>Puno(Prov*Species)</code></td><td>nested (hierarchical) na epekto; isang antas lang ng panaklong</td></tr>\n      <tr><td><code>error=Block*A</code></td><td>isang intermediate na error. Sinusubok gamit ito ang bawat epektong nakalista bago nito (at pagkatapos ng naunang error).</td></tr>\n      <tr><td><code>[Pangalan na may espasyo]</code></td><td>lagyan ng square bracket ang pangalan ng column na may espasyo o simbolo</td></tr></table>\n<h4>Karaniwang disenyo</h4>\n<table>\n      <tr><td>Completely randomized (CRD)</td><td><code>Trt</code></td></tr>\n      <tr><td>Randomized complete blocks (RCBD)</td><td><code>Block</code>, <code>Trt</code></td></tr>\n      <tr><td>Latin square</td><td><code>Row</code>, <code>Column</code>, <code>Trt</code></td></tr>\n      <tr><td>Factorial sa mga block</td><td><code>Block</code>, <code>A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot sa mga block</td><td><code>Block</code>, <code>A</code>, <code>error=Block*A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot, completely randomized</td><td><code>A</code>, <code>error=Rep(A)</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot sa paglipas ng panahon (mga block)</td><td><code>Block</code>, <code>A</code>, <code>error=Block*A</code>, <code>Panahon</code>, <code>error=Block*Panahon</code>, <code>A*Panahon</code></td></tr>\n      <tr><td>Mga sample sa loob ng plot</td><td><code>Block</code>, <code>Trt</code>, <code>error=Block*Trt</code></td></tr></table>\n<h4>Kapag factorial ang laman ng main plot</h4>\n<p>Kung parehong nasa main plot ang factor A at B, gumawa ng bagong column ng mga kombinasyong A×B (hal. <em>Treatment</em>) at isulat ang <code>error=Block*Treatment</code>.</p>\n<h4>Paghihimay ng interaksyon at complex variance</h4>\n<p>Sa isang interaksyon, pipiliin mo ang factor na ihahambing sa bawat antas ng iba pa. Kapag higit sa isa ang error, ang paghahambing ng main-plot factor sa mga antas ng subplot ay nangangailangan ng complex variance VC = [MS(error a) + b·MS(error b)] / k, na ang degrees of freedom ay mula sa formula ni Satterthwaite. Sa split plot na may J block at b antas sa subplot, ang paghahambing ng A sa loob ng B ay gumagamit ng b − 1 para sa <em>b</em>, b para sa <em>k</em>, error a = 1 at error b = 2. Ang VarStat ang naglalagay ng mga value na ito kapag nagdagdag ka ng test.</p>\n<h4>Mga pagsubok para sa bawat pinagmulan</h4>\n<p>Tukey, Student–Newman–Keuls, Bonferroni t, t (LSD), Scott–Knott, Waller–Duncan (k-ratio), mga contrast (t, F at Scheffé) at regression sa mga quantitative na antas na may 24 na posibleng term. Hanggang 7 pagsubok bawat pinagmulan. Kapag hindi balanse ang datos kaugnay ng ibang pinagmulan, gaya ng kapag may nawalang plot, mga adjusted mean ang inihahambing, bawat pares gamit ang sarili nitong standard error. Kung hindi, harmonic mean ng bilang ng replicate ang gamit kapag hindi pantay ang mga ito.</p>",
 "help.about": "<p>Ang <b>VarStat</b> ay programa sa estadistika para sa mga eksperimento na gumagana sa anumang modernong browser sa macOS, Windows, Linux at ChromeOS, at bilang naka-install na app. Nananatili sa iyong computer ang lahat ng kalkulasyon.</p>\n<p>Sinusundan ng mga menu, wika ng modelo at pamamaraan nito ang <b>Sisvar</b>, ang programa ni Prof. Daniel Furtado Ferreira (DES/UFLA, Brazil). Ang VarStat ay hiwalay na muling pagpapatupad at hindi kaanib ng UFLA. Kung nakatulong ang mga pamamaraan sa iyong gawain, ito ang mga sangguniang inirerekomenda ng may-akda ng Sisvar:</p>\n<ul><li>Ferreira, D. F. (2019). Sisvar: a computer analysis system to fixed effects split plot type designs. <i>Revista Brasileira de Biometria</i>, 37(4), 529–535.</li>\n      <li>Ferreira, D. F. (2014). Sisvar: a guide for its bootstrap procedures in multiple comparisons. <i>Ciência e Agrotecnologia</i>, 38(2), 109–112.</li>\n      <li>Ferreira, D. F. (2011). Sisvar: a computer statistical analysis system. <i>Ciência e Agrotecnologia</i>, 35(6), 1039–1042.</li></ul>\n<p>Orihinal na Sisvar para sa Windows at Linux: <a href=\"https://des.ufla.br/~danielff/sisvar_windows11.html\" target=\"_blank\" rel=\"noopener\">des.ufla.br/~danielff</a></p>"
 });
@@ -5840,7 +5855,7 @@ I18N.add('tl', {
   // ---------------- Means chart summary ----------------
   function meansSummary(groups, bar = 'se', alpha = 0.05) {
     const points = groups.map((g) => {
-      const n = g.values.length, mean = L.mean(g.values);
+      const n = g.values.length, mean = n ? L.mean(g.values) : NaN;
       let sd = NaN, se = NaN, lo = NaN, hi = NaN;
       if (n > 1) {
         let ss = 0; for (const v of g.values) ss += (v - mean) ** 2;
@@ -6707,9 +6722,9 @@ I18N.add('tl', {
     const hv = hChoice === 'manual' ? h : bw[hChoice || 'h2'].v;
     const k = S.kde(x, kernel, hv, npts);
     return [{ type: 'heading', level: 2, text: T('Kernel density estimate — {0}', name) },
-      { type: 'kv', rows: [[T('Kernel'), k.label], [T('Bandwidth h'), hv], [T('Bandwidth rule'), hChoice === 'manual' ? T('chosen manually') : bw[hChoice || 'h2'].label], ['n', x.length], [T('Points evaluated'), npts]] },
+      { type: 'kv', rows: [[T('Kernel'), T(k.label)], [T('Bandwidth h'), hv], [T('Bandwidth rule'), hChoice === 'manual' ? T('chosen manually') : T(bw[hChoice || 'h2'].label)], ['n', x.length], [T('Points evaluated'), npts]] },
       { type: 'chart', spec: { title: T('Kernel density — {0}', name), xLabel: name, yLabel: T('Density f(x)'), layers: [{ type: 'line', x: k.x, y: k.y }] } },
-      { type: 'table', title: T('Bandwidth options'), columns: [T('Rule'), 'h'], kinds: ['text', 'num'], rows: Object.values(bw).map((b) => [b.label, b.v]), compact: true }];
+      { type: 'table', title: T('Bandwidth options'), columns: [T('Rule'), 'h'], kinds: ['text', 'num'], rows: Object.values(bw).map((b) => [T(b.label), b.v]), compact: true }];
   }
 
   // ---------------- probability calculator ----------------
@@ -6834,7 +6849,7 @@ I18N.add('tl', {
       if (opts.method === 'scottknott') head.push([T('Number of groups'), r.groups]);
       blocks.push({ type: 'kv', rows: head });
       if (opts.method === 'snk') blocks.push({ type: 'table', title: T('Bootstrap critical ranges'), columns: [T('Means in range (p)'), T('Critical q'), T('MSD')], kinds: ['int', 'num', 'num'], rows: r.crits.slice(2).map((c, i) => [i + 2, c, r.dmsP[i + 2]]), compact: true });
-      if (opts.method === 'control') blocks.push({ type: 'table', columns: [T('Treatment'), T('Difference from control'), T('Std. error'), 't', T('Adjusted p (bootstrap)'), T('Significant')], kinds: ['text', 'num', 'num', 'num', 'p', 'text'], rows: r.comparisons.map((c) => [c.label, c.diff, c.se, c.t, c.pAdj, c.significant ? T('yes') : T('no')]) });
+      if (opts.method === 'control') blocks.push({ type: 'table', alpha: r.alpha, sigCols: [4], columns: [T('Treatment'), T('Difference from control'), T('Std. error'), 't', T('Adjusted p (bootstrap)'), T('Significant')], kinds: ['text', 'num', 'num', 'num', 'p', 'text'], rows: r.comparisons.map((c) => [c.label, c.diff, c.se, c.t, c.pAdj, c.significant ? T('yes') : T('no')]) });
       else { blocks.push({ type: 'table', columns: [T('Level'), 'n', T('Mean'), T('Groups')], kinds: ['text', 'int', 'num', 'text'], rows: r.rows.map((x) => [x.label, x.n, x.mean, x.letters]), groupsCol: 3 }); blocks.push({ type: 'note', text: T('Means followed by the same letter do not differ significantly.') }); }
     }
     blocks.push({ type: 'note', text: T('Method: within-group residuals are pooled and resampled with replacement under the complete null hypothesis; the bootstrap quantile of each statistic replaces its tabulated critical value. Resampling uses a fixed seed, so results are reproducible.') });
@@ -6899,7 +6914,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     const updY = (v) => { if (isNum(v)) { hasDataY = true; if (v < yMin) yMin = v; if (v > yMax) yMax = v; } };
     for (const L of spec.layers) {
       if (L.type === 'bars') L.bars.forEach((b) => { updX(b.x0); updX(b.x1); updY(b.y); });
-      else if (L.type === 'errorbars') { for (let i = 0; i < L.x.length; i++) if (isNum(L.x[i])) { updX(L.x[i]); updY(L.lo[i]); updY(L.hi[i]); } }
+      else if (L.type === 'errorbars') { if (L.lo && L.hi) for (let i = 0; i < L.x.length; i++) if (isNum(L.x[i])) { updX(L.x[i]); updY(L.lo[i]); updY(L.hi[i]); } }
       else { for (let i = 0; i < L.x.length; i++) if (isNum(L.x[i]) && isNum(L.y[i])) { updX(L.x[i]); updY(L.y[i]); } }
     }
     if (!isFinite(xMin)) { xMin = 0; xMax = 1; }
@@ -6995,7 +7010,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
         const pts = L.x.map((x, i) => [x, L.y[i]]).filter((p) => isNum(p[0]) && isNum(p[1]));
         if (pts.length) parts.push(`<polyline fill="none" stroke="${L.color || 'var(--accent)'}" stroke-width="${L.width || 2.25}" ${L.dash ? 'stroke-dasharray="6 4"' : ''} stroke-linejoin="round" points="${pts.map((p) => X(p[0]).toFixed(2) + ',' + Y(p[1]).toFixed(2)).join(' ')}"/>`);
       }
-      if (L.type === 'errorbars') L.x.forEach((x, i) => { if (isNum(x) && isNum(L.lo[i]) && isNum(L.hi[i])) { const cx = X(x), y1 = Y(L.lo[i]), y2 = Y(L.hi[i]), col = L.color || 'var(--accent)'; parts.push(`<line x1="${cx}" x2="${cx}" y1="${y1}" y2="${y2}" stroke="${col}" stroke-width="1.75"/><line x1="${cx - 6}" x2="${cx + 6}" y1="${y1}" y2="${y1}" stroke="${col}" stroke-width="1.75"/><line x1="${cx - 6}" x2="${cx + 6}" y1="${y2}" y2="${y2}" stroke="${col}" stroke-width="1.75"/>`); } });
+      if (L.type === 'errorbars' && L.lo && L.hi) L.x.forEach((x, i) => { if (isNum(x) && isNum(L.lo[i]) && isNum(L.hi[i])) { const cx = X(x), y1 = Y(L.lo[i]), y2 = Y(L.hi[i]), col = L.color || 'var(--accent)'; parts.push(`<line x1="${cx}" x2="${cx}" y1="${y1}" y2="${y2}" stroke="${col}" stroke-width="1.75"/><line x1="${cx - 6}" x2="${cx + 6}" y1="${y1}" y2="${y1}" stroke="${col}" stroke-width="1.75"/><line x1="${cx - 6}" x2="${cx + 6}" y1="${y2}" y2="${y2}" stroke="${col}" stroke-width="1.75"/>`); } });
       if (L.type === 'points') L.x.forEach((x, i) => { if (isNum(x) && isNum(L.y[i])) parts.push(`<circle cx="${X(x)}" cy="${Y(L.y[i])}" r="4.5" fill="var(--chart-bg)" stroke="${L.color || 'var(--ink)'}" stroke-width="2"/>`); });
     }
     parts.push('</g>');
@@ -7009,11 +7024,12 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
       });
       parts.push('</g>');
     }
-    return `<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(spec.title || 'chart')}" class="chart-svg">${parts.join('')}</svg>`;
+    return `<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(spec.title || (typeof T === 'function' ? T('chart') : 'chart'))}" class="chart-svg">${parts.join('')}</svg>`;
   }
 
   // Export a standalone SVG string with concrete colors (light palette by default for HTML/Word/print)
   function standalone(svgEl, { light = true } = {}) {
+    if (!svgEl) return '';
     const cs = light ? null : getComputedStyle(svgEl);
     const vars = Object.keys(LIGHT_VARS);
     let s = svgEl.outerHTML;
@@ -7024,15 +7040,21 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
   }
   function toPNG(svgEl, scale = 2) {
     return new Promise((resolve, reject) => {
+      const fail = () => reject(new Error(typeof T === 'function' ? T('PNG export failed') : 'PNG export failed'));
+      if (!svgEl) return fail();
       const s = standalone(svgEl);
       const img = new Image();
-      const vb = svgEl.viewBox.baseVal;
+      const vb = svgEl.viewBox && svgEl.viewBox.baseVal;
       img.onload = () => {
-        const c = document.createElement('canvas'); c.width = vb.width * scale; c.height = vb.height * scale;
-        const ctx = c.getContext('2d'); ctx.scale(scale, scale); ctx.drawImage(img, 0, 0);
-        c.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG export failed'))), 'image/png');
+        const w = (vb && vb.width) || svgEl.clientWidth || 640;
+        const h = (vb && vb.height) || svgEl.clientHeight || 380;
+        const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * scale)); c.height = Math.max(1, Math.round(h * scale));
+        const ctx = c.getContext('2d');
+        if (!ctx) return fail();
+        ctx.scale(scale, scale); ctx.drawImage(img, 0, 0, w, h);
+        c.toBlob((b) => (b ? resolve(b) : fail()), 'image/png');
       };
-      img.onerror = () => reject(new Error('PNG export failed'));
+      img.onerror = fail;
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
     });
   }
@@ -7339,7 +7361,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
   // ---------- report ----------
   function addEntry(title, blocks, opts = {}) {
     const entry = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title, time: new Date().toISOString(), blocks, example: !!opts.example, source: S.dsName };
-    S.report.push(entry); persist(); renderReport(entry.id); switchTab('report');
+    S.report.push(entry); if (activeToastGuard) activeToastGuard(); persist(); renderReport(entry.id); switchTab('report');
     return entry;
   }
   const snapshot = () => ({ columns: S.ds.columns.map((c) => ({ name: c.name, type: c.type, values: c.values.slice(), ...(c.texts ? { texts: c.texts.slice() } : {}), ...(c.copied ? { copied: c.copied.slice() } : {}) })) });
@@ -7477,9 +7499,11 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     return clone.outerHTML;
   }
   function reportDocument() {
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const title = esc(T('VarStat report'));
     const parts = S.report.map((e) => entryHTML(e, document.getElementById('e-' + e.id)));
     const css = `body{font-family:Helvetica,Arial,sans-serif;font-size:13px;color:#18261f;max-width:960px;margin:24px auto;padding:0 16px}h1{font-size:19px;border-bottom:1px solid #999;padding-bottom:4px}h2{font-size:16px}h3,h4,h5{font-size:14px}.entry{margin-bottom:28px}.stamp{color:#666;font-size:11px;margin-left:8px}table{border-collapse:collapse;margin:6px 0}caption{text-align:left;font-weight:bold;padding-bottom:4px}th{border-top:1.5px solid #000;border-bottom:1px solid #000;padding:4px 9px;text-align:right}th:first-child,td:first-child,th.grp{text-align:left}td{padding:3px 9px;text-align:right;border-bottom:1px solid #ddd;font-family:Menlo,Consolas,monospace;font-size:12px}tr:last-child td{border-bottom:1.5px solid #000}td.txt{font-family:inherit;text-align:left}td.grp{font-weight:bold;text-align:left}.kv{display:grid;grid-template-columns:max-content max-content;gap:2px 16px}.kv.two{grid-template-columns:1fr 1fr}.kv.two>div{display:flex;justify-content:space-between;gap:10px}.v{font-family:Menlo,Consolas,monospace}.note{color:#555}.warning{background:#f8ebd2;padding:5px 9px}.example-tag{font-size:10px;color:#8a5300;margin-left:6px}svg{max-width:100%;height:auto}`;
-    return `<!doctype html><html><head><meta charset="utf-8"><title>VarStat report</title><style>${css}</style></head><body><p style="color:#666">VarStat report · ${new Date().toLocaleString()}</p>${parts.join('\n')}</body></html>`;
+    return `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title><style>${css}</style></head><body><p style="color:#666">${title} · ${esc(new Date().toLocaleString())}</p>${parts.join('\n')}</body></html>`;
   }
 
   // ---------- tabs ----------
@@ -7772,21 +7796,21 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
       class: 'btn sm',
       style: { marginLeft: '12px' },
       onclick: () => {
-        if (b.disabled || isStale()) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); return; }
+        if (b.disabled || b.getAttribute('aria-disabled') === 'true' || isStale()) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); return; }
+        activeToastGuard = null;
         undo();
         t.hidden = true;
       },
     }, T('Undo'));
-    if (isDataUndo) {
-      activeToastGuard = () => {
-        if (isStale()) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); }
-      };
-    }
+    activeToastGuard = () => {
+      if (isStale()) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); }
+    };
     t.append(b);
   }
   function applyStaticText() {
     document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = T(el.dataset.i18n); });
     document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = T(el.dataset.i18nTitle); });
+    document.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', T(el.dataset.i18nAria)); });
     document.documentElement.lang = { en: 'en', pt: 'pt-BR', es: 'es', tl: 'tl' }[I18N.lang] || 'en';
   }
   function syncNativeMenus() {
@@ -7821,7 +7845,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
         else if (typeof it === 'string') dd.append(h('div', { class: 'sub-label' }, it));
         else {
           const opts = it[4];
-          const btn = h('button', { role: 'menuitem', onclick: () => { if (btn.disabled) return; closeMenus(); it[2](); } }, h('span', null, it[0]), it[1] ? h('small', null, it[1]) : null);
+          const btn = h('button', { role: 'menuitem', onclick: () => { if (btn.disabled || btn.getAttribute('aria-disabled') === 'true') return; closeMenus(); it[2](); } }, h('span', null, it[0]), it[1] ? h('small', null, it[1]) : null);
           if (opts && opts.disabled) {
             btn._isDisabled = opts.disabled;
             const dis = !!opts.disabled();
@@ -7837,11 +7861,11 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
       m.addEventListener('keydown', (e) => {
         const menus = [...bar.querySelectorAll('.menu')];
         const mi = menus.indexOf(m);
-        const menuItems = [...dd.querySelectorAll('button[role="menuitem"]:not([disabled])')];
+        const menuItems = [...dd.querySelectorAll('button[role="menuitem"]:not([disabled]):not([aria-disabled="true"])')];
         const fi = menuItems.indexOf(document.activeElement);
         if (e.key === 'ArrowRight') { e.preventDefault(); const nx = menus[(mi + 1) % menus.length]; const nb = nx.querySelector('button'); openMenu(nx, nb); nb.focus(); }
         else if (e.key === 'ArrowLeft') { e.preventDefault(); const pv = menus[(mi - 1 + menus.length) % menus.length]; const pb = pv.querySelector('button'); openMenu(pv, pb); pb.focus(); }
-        else if (e.key === 'ArrowDown') { e.preventDefault(); if (!m.classList.contains('open')) openMenu(m, trigger); const enabled = [...dd.querySelectorAll('button[role="menuitem"]:not([disabled])')]; if (enabled.length) enabled[(enabled.indexOf(document.activeElement) + 1) % enabled.length].focus(); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); if (!m.classList.contains('open')) openMenu(m, trigger); const enabled = [...dd.querySelectorAll('button[role="menuitem"]:not([disabled]):not([aria-disabled="true"])')]; if (enabled.length) enabled[(enabled.indexOf(document.activeElement) + 1) % enabled.length].focus(); }
         else if (e.key === 'ArrowUp') { e.preventDefault(); if (m.classList.contains('open') && menuItems.length) menuItems[fi <= 0 ? menuItems.length - 1 : fi - 1].focus(); }
       });
       bar.append(m);
@@ -8496,7 +8520,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     if (!requireData()) return;
     let method = 'kruskal';
     const defCls = (S.ds.columns.find((c) => c.type === 'text') || S.ds.columns[0]).name;
-    const defBlk = (S.ds.columns.find((c) => c.name !== defCls) || S.ds.columns[0]).name;
+    const defBlk = (S.ds.columns.find((c) => c.type === 'text' && c.name !== defCls) || S.ds.columns.find((c) => c.name !== defCls) || S.ds.columns[0]).name;
     const trt = sel(colNames().map((n) => [n, n]), defCls);
     const blk = sel(colNames().map((n) => [n, n]), defBlk);
     const blkF = field(T('Block variable'), blk); blkF.hidden = true;
@@ -8506,7 +8530,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     dialog({ title: T('Nonparametric tests'), body: [h('div', { class: 'cols2' }, h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, mg, field(T('Treatment variable'), trt), blkF, field(T('Significance level (α)'), alpha)), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Dependent variables')), ys))],
       actions: [{ label: T('Analyse'), primary: true, onClick: (close) => {
         try {
-          if (method === 'friedman' && trt.value === blk.value) return toast(T('Treatment and block variables must be different.'));
+          if (method === 'friedman' && trt.value === blk.value) throw new Error(T('Treatment and block variables must be different.'));
           const y = ys.getSelected().filter((n) => n !== trt.value && (method !== 'friedman' || n !== blk.value));
           if (!y.length) return toast(T('Select at least one dependent variable.'));
           const al = validAlpha(num(alpha)), ds = App.snapshot(), tv = trt.value, bv = blk.value, mm = method;
@@ -8544,7 +8568,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
       actions: [{ label: T('Add to report'), primary: true, onClick: (close) => {
         try {
           const y = ys.getSelected().filter((n) => n !== cls.value); if (!y.length) return toast(T('Select at least one dependent variable.'));
-          const al = validAlpha(num(alpha)), ds = App.snapshot(), cv = cls.value, bb = bar;
+          const al = bar === 'ci' ? validAlpha(num(alpha)) : 0.05, ds = App.snapshot(), cv = cls.value, bb = bar;
           busy(T('Computing…'), () => { try { App.record('Chart of means', () => window.Extra.meansChartReport(ds, cv, y, bb, al)); close(); } catch (e) { showError(e); } });
         } catch (e) { showError(e); }
       } }] });

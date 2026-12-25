@@ -965,7 +965,35 @@ test('meansSummary computes SE, SD, and CI intervals and handles n=1', () => {
   approx(ci.points[0].hi, 4 + Dist.qt(0.975, 2) * (2 / Math.sqrt(3)), 1e-12);
   assert.ok(Number.isNaN(ci.points[1].lo) && Number.isNaN(ci.points[1].hi));
   const empty = Extra.meansSummary([{ label: 'Z', values: [] }], 'se');
-  assert.ok(Number.isNaN(empty.points[0].lo) && Number.isNaN(empty.points[0].hi));
+  assert.ok(Number.isNaN(empty.points[0].mean) && Number.isNaN(empty.points[0].lo) && Number.isNaN(empty.points[0].hi));
+});
+
+test('kernelReport translates kernel and bandwidth labels in PT', () => {
+  I18N.add('pt', JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'i18n_src', 'pt.json'), 'utf8')));
+  const ptDict = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'i18n_src', 'pt.json'), 'utf8'));
+  const prev = I18N.lang;
+  // Use custom Portuguese label entries to verify T(...) wrapping even for formulas
+  I18N.add('pt', { ...ptDict, 'Gaussian: K(u) = exp(−u²/2)/√(2π)': 'Gaussiano: K(u) = exp(−u²/2)/√(2π)', 'h2 = 1.06 · S · n^(−1/5)': 'REGRA_H2_PT' });
+  try {
+    I18N.setLang('pt');
+    const blocks = Rep.kernelReport('Y', [1, 2, 3, 4, 5, 6], { kernel: 'gaussian', hChoice: 'h2' });
+    const kv = Object.fromEntries(blocks.find((b) => b.type === 'kv').rows.map(([k, v]) => [k, v]));
+    const tbl = blocks.find((b) => b.type === 'table');
+    assert.strictEqual(kv[I18N.t('Kernel')], 'Gaussiano: K(u) = exp(−u²/2)/√(2π)');
+    assert.strictEqual(kv[I18N.t('Bandwidth rule')], 'REGRA_H2_PT');
+    assert.ok(tbl.rows.some((r) => r[0] === 'REGRA_H2_PT'));
+    assert.ok(tbl.rows.some((r) => r[0] === ptDict['h4 = 0.79 · R · n^(−1/5) (R = interquartile range)']));
+  } finally {
+    I18N.setLang(prev);
+  }
+});
+
+test('bootstrapMCP control table sets alpha and sigCols', () => {
+  const ds = table({ Trt: ['C', 'C', 'C', 'A', 'A', 'A', 'B', 'B', 'B'], Y: [1, 1.1, 0.9, 5, 5.1, 4.9, 1.2, 1.0, 1.1] });
+  const blocks = Rep.bootstrapMCP(ds, 'Trt', ['Y'], { method: 'control', alpha: 0.01, B: 200, control: 'C' });
+  const tbl = blocks.find((b) => b.type === 'table');
+  assert.strictEqual(tbl.alpha, 0.01);
+  assert.deepStrictEqual(tbl.sigCols, [4]);
 });
 
 // ---------------- all bundled examples ----------------

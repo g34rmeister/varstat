@@ -276,6 +276,75 @@ const ok = (name, pass, seen = '') => { console.log(pass ? 'PASS' : 'FAIL', name
   });
   ok('menu: Portuguese Analysis dropdown items stay single-line', ptWrap.length === 0, ptWrap);
 
+  // ---------- data-i18n-aria updates on language switch ----------
+  const ariaLangs = {};
+  for (const lang of ['pt', 'es', 'tl', 'en']) {
+    await p.selectOption('#lang', lang);
+    ariaLangs[lang] = await p.evaluate(() => ({
+      menu: document.querySelector('#menubar').getAttribute('aria-label'),
+      views: document.querySelector('.tabs').getAttribute('aria-label'),
+      data: document.querySelector('.data-pane').getAttribute('aria-label'),
+      report: document.querySelector('.report-pane').getAttribute('aria-label'),
+    }));
+  }
+  ok('a11y: data-i18n-aria updates on language switch',
+    ariaLangs.pt.menu === 'Menu principal' && ariaLangs.pt.views === 'Exibições' && ariaLangs.pt.data === 'Dados' && ariaLangs.pt.report === 'Relatório' &&
+    ariaLangs.es.menu === 'Menú principal' && ariaLangs.tl.menu === 'Pangunahing menu' && ariaLangs.en.menu === 'Main menu', ariaLangs);
+
+  // ---------- nonparam defBlk prefers second text col + trt === blk throws role=alert ----------
+  const npCheck = await p.evaluate(() => {
+    App.setDataset({ columns: [
+      { name: 'Trt', type: 'text', values: ['A', 'A', 'B', 'B'] },
+      { name: 'Y', type: 'numeric', values: [1, 2, 3, 4] },
+      { name: 'Blk', type: 'text', values: ['B1', 'B2', 'B1', 'B2'] },
+    ] }, 'np_test.csv', { silent: true });
+    Dialogs.nonparam();
+    const selects = [...document.querySelectorAll('.dialog select')];
+    const defaults = [selects[0].value, selects[1].value];
+    document.querySelectorAll('.dialog input[type="radio"]')[1].click(); // friedman
+    selects[1].value = selects[0].value;
+    [...document.querySelectorAll('.dialog button')].find((b) => b.textContent === 'Analyse').click();
+    const toast = document.querySelector('.toast');
+    const role = toast && toast.getAttribute('role');
+    const msg = toast && toast.textContent;
+    document.querySelectorAll('.scrim').forEach((s) => s.remove());
+    return { defaults, role, msg };
+  });
+  ok('nonparam: defaults Block to second text col and alerts on trt === blk',
+    npCheck.defaults[0] === 'Trt' && npCheck.defaults[1] === 'Blk' && npCheck.role === 'alert' && /different/.test(npCheck.msg), npCheck);
+
+  // ---------- meansChart skips hidden alpha validation when bar !== ci ----------
+  const mcCheck = await p.evaluate(async () => {
+    const before = document.querySelectorAll('#report section.entry').length;
+    Dialogs.meansChart();
+    const alphaInp = document.querySelector('.dialog input[inputmode="decimal"]');
+    alphaInp.value = 'abc';
+    document.querySelector('.dialog .listbox [role="option"]').click();
+    [...document.querySelectorAll('.dialog button')].find((b) => b.textContent === 'Add to report').click();
+    await new Promise((r) => setTimeout(r, 150));
+    const after = document.querySelectorAll('#report section.entry').length;
+    const stillOpen = !!document.querySelector('.dialog');
+    return { added: after - before, stillOpen };
+  });
+  ok('meansChart: skips hidden alpha validation for ±SE', mcCheck.added === 1 && !mcCheck.stillOpen, mcCheck);
+
+  // ---------- report-clear toastUndo disabled after addEntry ----------
+  const clrUndo = await p.evaluate(() => {
+    // Open Report menu and click Clear report
+    [...document.querySelectorAll('#menubar .menu')][2].querySelector(':scope > button').click();
+    const clrBtn = [...document.querySelectorAll('#menubar .menu.open .dropdown button')].find((b) => /Clear report/.test(b.textContent));
+    clrBtn.click();
+    const undoBtn = document.querySelector('.toast button');
+    const enabledBefore = !!(undoBtn && !undoBtn.disabled);
+    App.addEntry('New entry', [{ type: 'note', text: 'x' }]);
+    const disabledAfter = !!(undoBtn && undoBtn.disabled && undoBtn.getAttribute('aria-disabled') === 'true');
+    const countBefore = App.S.report.length;
+    if (undoBtn) undoBtn.click();
+    const countAfter = App.S.report.length;
+    return { enabledBefore, disabledAfter, countBefore, countAfter };
+  });
+  ok('toastUndo: report-clear Undo disables after addEntry', clrUndo.enabledBefore && clrUndo.disabledAfter && clrUndo.countBefore === 1 && clrUndo.countAfter === 1, clrUndo);
+
   ok('no errors on the page', !errs.length, errs);
   await b.close();
   if (failed) { console.log(failed + ' failed'); process.exit(1); }

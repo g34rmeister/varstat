@@ -61,8 +61,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .menu.open .dropdown { display: block; }
 .dropdown button { display: flex; justify-content: space-between; align-items: baseline; width: 100%; text-align: left; background: none; border: 0; padding: 7px 10px; border-radius: 5px; cursor: pointer; gap: 18px; }
 .dropdown button span, .dropdown button small { white-space: nowrap; }
-.dropdown button:hover:not(:disabled) { background: var(--accent-soft); }
-.dropdown button:disabled { opacity: .45; cursor: default; }
+.dropdown button:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--accent-soft); }
+.dropdown button:disabled, .dropdown button[aria-disabled="true"] { opacity: .45; cursor: default; }
 .dropdown button small { color: var(--muted); }
 .dropdown hr { border: 0; border-top: 1px solid var(--line); margin: 5px 4px; }
 .dropdown .sub-label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 6px 10px 2px; }

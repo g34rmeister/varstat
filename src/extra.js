@@ -223,7 +223,7 @@
   // ---------------- Means chart summary ----------------
   function meansSummary(groups, bar = 'se', alpha = 0.05) {
     const points = groups.map((g) => {
-      const n = g.values.length, mean = L.mean(g.values);
+      const n = g.values.length, mean = n ? L.mean(g.values) : NaN;
       let sd = NaN, se = NaN, lo = NaN, hi = NaN;
       if (n > 1) {
         let ss = 0; for (const v of g.values) ss += (v - mean) ** 2;

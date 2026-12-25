@@ -296,7 +296,7 @@
   // ---------- report ----------
   function addEntry(title, blocks, opts = {}) {
     const entry = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title, time: new Date().toISOString(), blocks, example: !!opts.example, source: S.dsName };
-    S.report.push(entry); persist(); renderReport(entry.id); switchTab('report');
+    S.report.push(entry); if (activeToastGuard) activeToastGuard(); persist(); renderReport(entry.id); switchTab('report');
     return entry;
   }
   const snapshot = () => ({ columns: S.ds.columns.map((c) => ({ name: c.name, type: c.type, values: c.values.slice(), ...(c.texts ? { texts: c.texts.slice() } : {}), ...(c.copied ? { copied: c.copied.slice() } : {}) })) });
@@ -434,9 +434,11 @@
     return clone.outerHTML;
   }
   function reportDocument() {
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const title = esc(T('VarStat report'));
     const parts = S.report.map((e) => entryHTML(e, document.getElementById('e-' + e.id)));
     const css = `body{font-family:Helvetica,Arial,sans-serif;font-size:13px;color:#18261f;max-width:960px;margin:24px auto;padding:0 16px}h1{font-size:19px;border-bottom:1px solid #999;padding-bottom:4px}h2{font-size:16px}h3,h4,h5{font-size:14px}.entry{margin-bottom:28px}.stamp{color:#666;font-size:11px;margin-left:8px}table{border-collapse:collapse;margin:6px 0}caption{text-align:left;font-weight:bold;padding-bottom:4px}th{border-top:1.5px solid #000;border-bottom:1px solid #000;padding:4px 9px;text-align:right}th:first-child,td:first-child,th.grp{text-align:left}td{padding:3px 9px;text-align:right;border-bottom:1px solid #ddd;font-family:Menlo,Consolas,monospace;font-size:12px}tr:last-child td{border-bottom:1.5px solid #000}td.txt{font-family:inherit;text-align:left}td.grp{font-weight:bold;text-align:left}.kv{display:grid;grid-template-columns:max-content max-content;gap:2px 16px}.kv.two{grid-template-columns:1fr 1fr}.kv.two>div{display:flex;justify-content:space-between;gap:10px}.v{font-family:Menlo,Consolas,monospace}.note{color:#555}.warning{background:#f8ebd2;padding:5px 9px}.example-tag{font-size:10px;color:#8a5300;margin-left:6px}svg{max-width:100%;height:auto}`;
-    return `<!doctype html><html><head><meta charset="utf-8"><title>VarStat report</title><style>${css}</style></head><body><p style="color:#666">VarStat report · ${new Date().toLocaleString()}</p>${parts.join('\n')}</body></html>`;
+    return `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title><style>${css}</style></head><body><p style="color:#666">${title} · ${esc(new Date().toLocaleString())}</p>${parts.join('\n')}</body></html>`;
   }
 
   // ---------- tabs ----------
@@ -729,21 +731,21 @@
       class: 'btn sm',
       style: { marginLeft: '12px' },
       onclick: () => {
-        if (b.disabled || isStale()) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); return; }
+        if (b.disabled || b.getAttribute('aria-disabled') === 'true' || isStale()) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); return; }
+        activeToastGuard = null;
         undo();
         t.hidden = true;
       },
     }, T('Undo'));
-    if (isDataUndo) {
-      activeToastGuard = () => {
-        if (isStale()) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); }
-      };
-    }
+    activeToastGuard = () => {
+      if (isStale()) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); }
+    };
     t.append(b);
   }
   function applyStaticText() {
     document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = T(el.dataset.i18n); });
     document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = T(el.dataset.i18nTitle); });
+    document.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', T(el.dataset.i18nAria)); });
     document.documentElement.lang = { en: 'en', pt: 'pt-BR', es: 'es', tl: 'tl' }[I18N.lang] || 'en';
   }
   function syncNativeMenus() {
@@ -778,7 +780,7 @@
         else if (typeof it === 'string') dd.append(h('div', { class: 'sub-label' }, it));
         else {
           const opts = it[4];
-          const btn = h('button', { role: 'menuitem', onclick: () => { if (btn.disabled) return; closeMenus(); it[2](); } }, h('span', null, it[0]), it[1] ? h('small', null, it[1]) : null);
+          const btn = h('button', { role: 'menuitem', onclick: () => { if (btn.disabled || btn.getAttribute('aria-disabled') === 'true') return; closeMenus(); it[2](); } }, h('span', null, it[0]), it[1] ? h('small', null, it[1]) : null);
           if (opts && opts.disabled) {
             btn._isDisabled = opts.disabled;
             const dis = !!opts.disabled();
@@ -794,11 +796,11 @@
       m.addEventListener('keydown', (e) => {
         const menus = [...bar.querySelectorAll('.menu')];
         const mi = menus.indexOf(m);
-        const menuItems = [...dd.querySelectorAll('button[role="menuitem"]:not([disabled])')];
+        const menuItems = [...dd.querySelectorAll('button[role="menuitem"]:not([disabled]):not([aria-disabled="true"])')];
         const fi = menuItems.indexOf(document.activeElement);
         if (e.key === 'ArrowRight') { e.preventDefault(); const nx = menus[(mi + 1) % menus.length]; const nb = nx.querySelector('button'); openMenu(nx, nb); nb.focus(); }
         else if (e.key === 'ArrowLeft') { e.preventDefault(); const pv = menus[(mi - 1 + menus.length) % menus.length]; const pb = pv.querySelector('button'); openMenu(pv, pb); pb.focus(); }
-        else if (e.key === 'ArrowDown') { e.preventDefault(); if (!m.classList.contains('open')) openMenu(m, trigger); const enabled = [...dd.querySelectorAll('button[role="menuitem"]:not([disabled])')]; if (enabled.length) enabled[(enabled.indexOf(document.activeElement) + 1) % enabled.length].focus(); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); if (!m.classList.contains('open')) openMenu(m, trigger); const enabled = [...dd.querySelectorAll('button[role="menuitem"]:not([disabled]):not([aria-disabled="true"])')]; if (enabled.length) enabled[(enabled.indexOf(document.activeElement) + 1) % enabled.length].focus(); }
         else if (e.key === 'ArrowUp') { e.preventDefault(); if (m.classList.contains('open') && menuItems.length) menuItems[fi <= 0 ? menuItems.length - 1 : fi - 1].focus(); }
       });
       bar.append(m);

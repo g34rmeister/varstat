@@ -575,7 +575,7 @@
     if (!requireData()) return;
     let method = 'kruskal';
     const defCls = (S.ds.columns.find((c) => c.type === 'text') || S.ds.columns[0]).name;
-    const defBlk = (S.ds.columns.find((c) => c.name !== defCls) || S.ds.columns[0]).name;
+    const defBlk = (S.ds.columns.find((c) => c.type === 'text' && c.name !== defCls) || S.ds.columns.find((c) => c.name !== defCls) || S.ds.columns[0]).name;
     const trt = sel(colNames().map((n) => [n, n]), defCls);
     const blk = sel(colNames().map((n) => [n, n]), defBlk);
     const blkF = field(T('Block variable'), blk); blkF.hidden = true;
@@ -585,7 +585,7 @@
     dialog({ title: T('Nonparametric tests'), body: [h('div', { class: 'cols2' }, h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, mg, field(T('Treatment variable'), trt), blkF, field(T('Significance level (α)'), alpha)), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Dependent variables')), ys))],
       actions: [{ label: T('Analyse'), primary: true, onClick: (close) => {
         try {
-          if (method === 'friedman' && trt.value === blk.value) return toast(T('Treatment and block variables must be different.'));
+          if (method === 'friedman' && trt.value === blk.value) throw new Error(T('Treatment and block variables must be different.'));
           const y = ys.getSelected().filter((n) => n !== trt.value && (method !== 'friedman' || n !== blk.value));
           if (!y.length) return toast(T('Select at least one dependent variable.'));
           const al = validAlpha(num(alpha)), ds = App.snapshot(), tv = trt.value, bv = blk.value, mm = method;
@@ -623,7 +623,7 @@
       actions: [{ label: T('Add to report'), primary: true, onClick: (close) => {
         try {
           const y = ys.getSelected().filter((n) => n !== cls.value); if (!y.length) return toast(T('Select at least one dependent variable.'));
-          const al = validAlpha(num(alpha)), ds = App.snapshot(), cv = cls.value, bb = bar;
+          const al = bar === 'ci' ? validAlpha(num(alpha)) : 0.05, ds = App.snapshot(), cv = cls.value, bb = bar;
           busy(T('Computing…'), () => { try { App.record('Chart of means', () => window.Extra.meansChartReport(ds, cv, y, bb, al)); close(); } catch (e) { showError(e); } });
         } catch (e) { showError(e); }
       } }] });

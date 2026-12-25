@@ -356,6 +356,35 @@
     return flip();
   }
 
+  // The products λi·λj closest to a correlation matrix, leaving out its diagonal
+  function oneFactor(R) {
+    const m = R.length, sums = R.map((r) => r.reduce((a, b) => a + b, 0)), total = sums.reduce((a, b) => a + b, 0);
+    const l = sums.map((s) => (total > 0 ? s / Math.sqrt(total) : Math.SQRT1_2));
+    for (let pass = 0, moved = 1; pass < 500 && moved > 1e-10; pass++) {
+      moved = 0;
+      for (let i = 0; i < m; i++) {
+        let a = 0, b = 0; for (let j = 0; j < m; j++) if (j !== i) { a += R[i][j] * l[j]; b += l[j] * l[j]; }
+        const v = b > 0 ? Math.max(-0.999, Math.min(0.999, a / b)) : 0;
+        moved = Math.max(moved, Math.abs(v - l[i])); l[i] = v;
+      }
+    }
+    return l;
+  }
+  /* Dunnett's test: every mean against the control, at position c of fam.cells, in the layout of anova.js. Adjusted means are
+     not correlated in the simple way of plain averages, so their correlations are approximated by one factor (Hsu 1992). */
+  function dunnett(fam, c, alpha) {
+    const { V, cells } = fam, others = cells.map((_, i) => i).filter((i) => i !== c), exact = fam.mse === 0;
+    const cov = (i, j) => V[i][j] - V[i][c] - V[c][j] + V[c][c], sd = others.map((i) => Math.sqrt(cov(i, i)));
+    const lambdas = exact ? sd : oneFactor(others.map((i, a) => others.map((j, b) => cov(i, j) / (sd[a] * sd[b])))), crit = new Map();
+    const rows = others.map((i) => {
+      const { est: diff, variance, df } = fam.contrast(fam.unit(i, c)), se = Math.sqrt(variance), t = diff === 0 ? 0 : diff / se, p = D.pdunnett(Math.abs(t), lambdas, df, true);
+      if (!crit.has(df)) crit.set(df, exact ? 0 : D.qdunnett(1 - alpha, lambdas, df));
+      const half = crit.get(df) * se;
+      return { ...cells[i], diff, se, df, t, p, crit: crit.get(df), lo: diff - half, hi: diff + half, significant: p < alpha };
+    });
+    return { control: cells[c], rows };
+  }
+
   // Contrasts in the layout of anova.js; coefficients in the order of fam.all
   function contrasts(fam, sets) {
     return sets.map((cs) => {
@@ -414,7 +443,7 @@
     return { table, models, x, means };
   }
 
-  const Adjusted = { adjustedMeans, family, compare, contrasts, regression, lettersFor, eigenSym };
+  const Adjusted = { adjustedMeans, family, compare, dunnett, contrasts, regression, lettersFor, eigenSym };
   root.Adjusted = Adjusted;
   if (typeof module !== 'undefined' && module.exports) module.exports = Adjusted;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -20,7 +20,7 @@ The files in `examples/` were simulated for VarStat by `tools_examples.py`, exce
 
 ## Third-party software
 - **SheetJS Community Edition** (`xlsx` 0.20.3), © SheetJS LLC, Apache License 2.0 —
-  https://github.com/SheetJS/sheetjs/blob/master/LICENSE. Included in the offline page and the desktop apps;
-  the published web page loads it from jsDelivr.
+  https://github.com/SheetJS/sheetjs/blob/master/LICENSE. Included in the web page, the offline page
+  and the desktop apps.
 - **Electron** 45, © Electron contributors, MIT License. The desktop apps include Electron's `LICENSE`
   and Chromium's `LICENSES.chromium.html` next to the program.

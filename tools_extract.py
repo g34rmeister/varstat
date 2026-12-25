@@ -27,15 +27,16 @@ for m in re.finditer(r"(\w+): '([^']+)'", s[tn_start:tn_end]):
 s = open('src/desc.js', encoding='utf-8').read()
 for m in re.finditer(r"label: '([^']+)'", s):
     add(m.group(1))
-for m in re.finditer(r'data-i18n="([^"]+)"', open('src/ui/index.template.html', encoding='utf-8').read()):
+for m in re.finditer(r'data-i18n(?:-(?:aria|title))?="([^"]+)"', open('src/ui/index.template.html', encoding='utf-8').read()):
     add(m.group(1))
 b = open('build.js', encoding='utf-8').read()
 for m in re.finditer(r"'[\w.]+\.csv': \['([^']+)', ['\"](.+?)['\"]\]", b):
     add(m.group(1))
     add(m.group(2))
-for k in ['backward', 'forward', 'stepwise', 'Language', 'None', 'Estimation', 'Multiple comparisons (bootstrap)', 'Plot', 'Rep', 'Block', 'Subplot', 'Treatment']:
+for k in ['backward', 'forward', 'stepwise', 'Language', 'None', 'Estimation', 'Multiple comparisons (bootstrap)', 'Plot', 'Rep', 'Block', 'Subplot', 'Treatment', 'Friedman test', 'Kruskal–Wallis test']:
     add(k)
-keys = [k for k in keys if re.search(r'[A-Za-z]{2}', k) and k not in ('help.models', 'help.about')]
+extra_keys = {'F', 'R² (%)'}
+keys = [k for k in keys if (re.search(r'[A-Za-z]{2}|[A-Za-z]\.[A-Za-z]\.', k) or k in extra_keys) and k not in ('help.models', 'help.about')]
 os.makedirs('i18n_src', exist_ok=True)
 with open('i18n_src/keys.json', 'w', encoding='utf-8') as out:
     json.dump(keys, out, ensure_ascii=False, indent=0)

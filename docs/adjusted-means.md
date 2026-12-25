@@ -31,6 +31,10 @@ report says so.
 - **Tukey, SNK, Bonferroni, LSD, Waller–Duncan:** each pair uses its own standard error (Tukey–Kramer; for SNK, Kramer
   1957). Letters come from the insert-and-absorb method (Piepho 2004), because a larger difference can be less precise and
   not significant while a smaller one is.
+- **Dunnett:** each level is compared with the control using its own standard error. The correlations between these
+  comparisons are approximated by one common factor (Hsu 1992), as SAS does. With one or two comparisons this is exact; in
+  eight unbalanced designs, from blocks with lost plots to a split plot, the p-values were within 0.009 of a simulation with
+  4 million samples, and the critical values within 0.01.
 - **Scott–Knott:** needs one variance for all the means, so it uses the average variance of a difference.
 - **Contrasts and regression:** use the covariances of the means. With one error, the regression equals fitting its terms
   to the plots with the other sources in the model.
@@ -76,6 +80,8 @@ times as much as plots):
 - Ferreira, D. F. (2011). Sisvar: a computer statistical analysis system. *Ciência e Agrotecnologia*, 35(6), 1039–1042.
 - Ferreira, D. F. (2019). Sisvar: a computer analysis system to fixed effects split plot type designs. *Revista Brasileira
   de Biometria*, 37(4), 529–535.
+- Hsu, J. C. (1992). The factor analytic approach to simultaneous inference in the general linear model. *Journal of
+  Computational and Graphical Statistics*, 1, 151–168.
 - Kramer, C. Y. (1957). Extension of multiple range tests to group correlated adjusted means. *Biometrics*, 13, 13–18.
 - Piepho, H.-P. (2004). An algorithm for a letter-based representation of all-pairwise comparisons. *Journal of
   Computational and Graphical Statistics*, 13, 456–466.

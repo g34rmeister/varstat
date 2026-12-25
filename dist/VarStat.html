@@ -61,10 +61,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .menu { position: relative; }
 .menu > button { background: none; border: 0; padding: 6px 11px; border-radius: var(--r); cursor: pointer; font-weight: 500; }
 .menu > button:hover, .menu.open > button { background: var(--surface-2); }
-.dropdown { position: absolute; top: calc(100% + 4px); left: 0; min-width: 270px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); padding: 6px; z-index: 50; display: none; }
+.dropdown { position: absolute; top: calc(100% + 4px); left: 0; min-width: 270px; width: max-content; max-width: min(460px, calc(100vw - 24px)); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); padding: 6px; z-index: 50; display: none; }
 .menu.open .dropdown { display: block; }
-.dropdown button { display: flex; justify-content: space-between; width: 100%; text-align: left; background: none; border: 0; padding: 7px 10px; border-radius: 5px; cursor: pointer; gap: 16px; }
-.dropdown button:hover { background: var(--accent-soft); }
+.dropdown button { display: flex; justify-content: space-between; align-items: baseline; width: 100%; text-align: left; background: none; border: 0; padding: 7px 10px; border-radius: 5px; cursor: pointer; gap: 18px; }
+.dropdown button span, .dropdown button small { white-space: nowrap; }
+.dropdown button:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--accent-soft); }
+.dropdown button:disabled, .dropdown button[aria-disabled="true"] { opacity: .45; cursor: default; }
 .dropdown button small { color: var(--muted); }
 .dropdown hr { border: 0; border-top: 1px solid var(--line); margin: 5px 4px; }
 .dropdown .sub-label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 6px 10px 2px; }
@@ -100,6 +102,7 @@ table.sheet th, table.sheet td { border-right: 1px solid var(--line); border-bot
 table.sheet thead th { position: sticky; top: 0; background: var(--surface-2); z-index: 2; font-family: var(--f-body); font-weight: 600; text-align: left; }
 table.sheet thead th .colh { display: flex; align-items: center; gap: 6px; padding: 3px 8px; min-width: 96px; cursor: pointer; }
 table.sheet thead th .colh:hover { background: var(--accent-soft); }
+table.sheet thead th .colh:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .typetag { font-family: var(--f-data); font-size: 10px; font-weight: 600; padding: 0 4px; border-radius: 3px; background: var(--accent-soft); color: var(--accent); }
 .typetag.t { background: var(--warn-soft); color: var(--warn); }
 table.sheet tbody th { position: sticky; left: 0; background: var(--surface-2); color: var(--muted); font-weight: 400; text-align: right; padding: 0 8px; min-width: 42px; z-index: 1; }
@@ -126,7 +129,7 @@ table.sheet td.missing input::placeholder { color: var(--muted); opacity: .6; }
 table.res { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; min-width: 60%; }
 table.res caption { text-align: left; font-weight: 600; padding: 2px 0 6px; font-size: 13px; }
 table.res th { text-align: right; font-weight: 600; padding: 5px 10px; border-top: 1.5px solid var(--ink); border-bottom: 1px solid var(--ink); white-space: nowrap; font-size: 12px; }
-table.res th:first-child, table.res td:first-child { text-align: left; }
+table.res th:first-child, table.res td:first-child, table.res th.grp { text-align: left; }
 table.res td { text-align: right; padding: 4px 10px; border-bottom: 1px solid var(--grid); font-family: var(--f-data); font-size: 12.5px; white-space: nowrap; }
 table.res td.txt { font-family: var(--f-body); font-size: 13px; text-align: left; white-space: normal; }
 table.res td.grp { font-weight: 700; color: var(--accent); text-align: left; letter-spacing: .04em; }
@@ -220,7 +223,8 @@ table.res td.sig { color: var(--accent); font-weight: 600; }
   .opt-row { grid-template-columns: 1fr 1fr; }
   .report-wrap { padding: 12px 16px 30px; }
   .entry { padding: 12px; }
-  .dropdown { position: fixed; left: 16px; right: 16px; top: 56px; min-width: 0; max-height: 75vh; overflow: auto; }
+  .dropdown { position: fixed; left: 16px; right: 16px; top: 56px; width: auto; max-width: none; min-width: 0; max-height: 75vh; overflow: auto; }
+  .dropdown button span { white-space: normal; }
   .topbar { gap: 8px; }
   .topbar label.dsname { display: none; }
   .topbar .spacer { display: none; }
@@ -237,17 +241,17 @@ table.res td.sig { color: var(--accent); font-weight: 600; }
 <div class="app">
   <header class="topbar">
     <div class="brand"><span class="plotmark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>VarStat</b></div>
-    <nav id="menubar" class="menubar" aria-label="Main menu"></nav>
+    <nav id="menubar" class="menubar" role="menubar" aria-label="Main menu" data-i18n-aria="Main menu"></nav>
     <span class="spacer"></span>
     <label class="dsname" for="lang" data-i18n="Language">Language</label>
-    <select id="lang" class="inp" style="padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface)"></select>
+    <select id="lang" class="inp" aria-label="Language" data-i18n-aria="Language" style="padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface)"></select>
   </header>
-  <nav class="tabs" aria-label="Views">
+  <nav class="tabs" aria-label="Views" data-i18n-aria="Views">
     <button data-t="data" data-i18n="Data">Data</button>
     <button data-t="report" data-i18n="Report">Report</button>
   </nav>
   <main class="panes" data-tab="data">
-    <section class="pane data-pane" aria-label="Data">
+    <section class="pane data-pane" aria-label="Data" data-i18n-aria="Data">
       <div class="pane-head">
         <h2 data-i18n="Data">Data</h2>
         <span class="meta"><span id="dsname"></span> · <span id="dsmeta"></span></span>
@@ -259,7 +263,7 @@ table.res td.sig { color: var(--accent); font-weight: 600; }
       <div class="grid-wrap" id="grid"></div>
       <div class="grid-foot"><span data-i18n="Click a column name to rename it or change its type. Drop a CSV, Excel or ODS file anywhere to open it.">Click a column name to rename it or change its type. Drop a CSV, Excel or ODS file anywhere to open it.</span></div>
     </section>
-    <section class="pane report-pane" aria-label="Report">
+    <section class="pane report-pane" aria-label="Report" data-i18n-aria="Report">
       <div class="pane-head">
         <h2 data-i18n="Report">Report</h2>
         <span class="tools">
@@ -323,7 +327,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 ;
 /* English long-form texts (keys) */
 I18N.add('en', {
- "help.models": "<p>List the sources of variation in the order they should be fitted. Sums of squares are sequential (type I), which is exact for balanced experiments. The last error is always computed by difference, so you never type it.</p>\n      <h4>Writing sources</h4>\n      <table><tr><td><code>Trt</code></td><td>main effect of a column</td></tr>\n      <tr><td><code>A*B</code></td><td>interaction (add <code>A</code> and <code>B</code> first)</td></tr>\n      <tr><td><code>Tree(Prov)</code>, <code>Tree(Prov*Species)</code></td><td>nested (hierarchical) effect; only one level of parentheses</td></tr>\n      <tr><td><code>error=Block*A</code></td><td>an intermediate error. Every effect listed before it (and after any earlier error) is tested against it.</td></tr>\n      <tr><td><code>[Name with spaces]</code></td><td>quote column names that contain spaces or symbols</td></tr></table>\n      <h4>Common designs</h4>\n      <table>\n      <tr><td>Completely randomized</td><td><code>Trt</code></td></tr>\n      <tr><td>Randomized blocks</td><td><code>Block</code>, <code>Trt</code></td></tr>\n      <tr><td>Latin square</td><td><code>Row</code>, <code>Column</code>, <code>Trt</code></td></tr>\n      <tr><td>Factorial in blocks</td><td><code>Block</code>, <code>A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot in blocks</td><td><code>Block</code>, <code>A</code>, <code>error=Block*A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot, completely randomized</td><td><code>A</code>, <code>error=Rep(A)</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot in time (blocks)</td><td><code>Block</code>, <code>A</code>, <code>error=Block*A</code>, <code>Time</code>, <code>error=Block*Time</code>, <code>A*Time</code></td></tr>\n      <tr><td>Samples within plots</td><td><code>Block</code>, <code>Trt</code>, <code>error=Block*Trt</code></td></tr></table>\n      <h4>When the whole plot holds a factorial</h4>\n      <p>If factors A and B are both on the whole plot, compute a new column with the A×B combinations (e.g. <em>Treatment</em>) and write <code>error=Block*Treatment</code>.</p>\n      <h4>Unfolding interactions and complex variances</h4>\n      <p>For an interaction you choose the factor to compare within each level of the others. With more than one error, comparisons of a whole-plot factor within sub-plot levels need a complex variance VC = [MS(error a) + b·MS(error b)] / k, whose degrees of freedom come from Satterthwaite’s formula. In a split plot with J blocks and b sub-plot levels, comparing A within B uses b − 1 for <em>b</em>, b for <em>k</em>, error a = 1 and error b = 2. VarStat fills these values in when you add a test.</p>\n      <h4>Tests available for each source</h4>\n      <p>Tukey, Student–Newman–Keuls, Bonferroni t, t (LSD), Scott–Knott, Waller–Duncan (k-ratio), contrasts (t, F and Scheffé) and regression on quantitative levels with 24 possible terms. Up to 7 tests per source. When the data are unbalanced against another source, as after a lost plot, adjusted means are compared, each pair with its own standard error. Otherwise, unequal replication uses the harmonic mean of the number of replicates.</p>",
+ "help.models": "<p>List the sources of variation in the order they should be fitted. Sums of squares are sequential (type I), which is exact for balanced experiments. For unbalanced single-error models with populated cells, VarStat also reports an exact type III sums-of-squares table (each source adjusted for all others). The last error is always computed by difference, so you never type it.</p>\n      <h4>Writing sources</h4>\n      <table><tr><td><code>Trt</code></td><td>main effect of a column</td></tr>\n      <tr><td><code>A*B</code></td><td>interaction (add <code>A</code> and <code>B</code> first)</td></tr>\n      <tr><td><code>Tree(Prov)</code>, <code>Tree(Prov*Species)</code></td><td>nested (hierarchical) effect; only one level of parentheses</td></tr>\n      <tr><td><code>error=Block*A</code></td><td>an intermediate error. Every effect listed before it (and after any earlier error) is tested against it.</td></tr>\n      <tr><td><code>[Name with spaces]</code></td><td>quote column names that contain spaces or symbols</td></tr></table>\n      <h4>Common designs</h4>\n      <table>\n      <tr><td>Completely randomized</td><td><code>Trt</code></td></tr>\n      <tr><td>Randomized blocks</td><td><code>Block</code>, <code>Trt</code></td></tr>\n      <tr><td>Latin square</td><td><code>Row</code>, <code>Column</code>, <code>Trt</code></td></tr>\n      <tr><td>Factorial in blocks</td><td><code>Block</code>, <code>A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot in blocks</td><td><code>Block</code>, <code>A</code>, <code>error=Block*A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot, completely randomized</td><td><code>A</code>, <code>error=Rep(A)</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot in time (blocks)</td><td><code>Block</code>, <code>A</code>, <code>error=Block*A</code>, <code>Time</code>, <code>error=Block*Time</code>, <code>A*Time</code></td></tr>\n      <tr><td>Samples within plots</td><td><code>Block</code>, <code>Trt</code>, <code>error=Block*Trt</code></td></tr></table>\n      <h4>When the whole plot holds a factorial</h4>\n      <p>If factors A and B are both on the whole plot, compute a new column with the A×B combinations (e.g. <em>Treatment</em>) and write <code>error=Block*Treatment</code>.</p>\n      <h4>Unfolding interactions and complex variances</h4>\n      <p>For an interaction you choose the factor to compare within each level of the others. With more than one error, comparisons of a whole-plot factor within sub-plot levels need a complex variance VC = [MS(error a) + b·MS(error b)] / k, whose degrees of freedom come from Satterthwaite’s formula. In a split plot with J blocks and b sub-plot levels, comparing A within B uses b − 1 for <em>b</em>, b for <em>k</em>, error a = 1 and error b = 2. VarStat fills these values in when you add a test.</p>\n      <h4>Tests available for each source</h4>\n      <p>Tukey, Student–Newman–Keuls, Bonferroni t, t (LSD), Scott–Knott, Waller–Duncan (k-ratio), contrasts (t, F and Scheffé) and regression on quantitative levels with 24 possible terms. Up to 7 tests per source. When the data are unbalanced against another source, as after a lost plot, adjusted means are compared, each pair with its own standard error. Otherwise, unequal replication uses the harmonic mean of the number of replicates.</p>",
  "help.about": "<p><b>VarStat</b> is a multilingual, cross-platform statistics workbench for designed experiments (English, Português, Español, Tagalog). It runs in any modern browser on macOS, Windows, Linux and ChromeOS, and as an installed app. Every calculation stays on your computer.</p>\n      <p>Its menus, model language and methods follow <b>Sisvar</b>, the program by Prof. Daniel Furtado Ferreira (DES/UFLA, Brazil). VarStat is an independent reimplementation, not affiliated with UFLA. If its methods support your work, the citations Sisvar's author recommends are:</p>\n      <ul><li>Ferreira, D. F. (2019). Sisvar: a computer analysis system to fixed effects split plot type designs. <i>Revista Brasileira de Biometria</i>, 37(4), 529–535.</li>\n      <li>Ferreira, D. F. (2014). Sisvar: a guide for its bootstrap procedures in multiple comparisons. <i>Ciência e Agrotecnologia</i>, 38(2), 109–112.</li>\n      <li>Ferreira, D. F. (2011). Sisvar: a computer statistical analysis system. <i>Ciência e Agrotecnologia</i>, 35(6), 1039–1042.</li></ul>\n      <p>Original Sisvar for Windows and Linux: <a href=\"https://des.ufla.br/~danielff/sisvar_windows11.html\" target=\"_blank\" rel=\"noopener\">des.ufla.br/~danielff</a></p>"
 });
 
@@ -1185,7 +1189,6 @@ I18N.add('pt', {
 "Pairwise tests": "Testes par a par",
 "Chart of means": "Gráfico de médias",
 "Std. dev.": "Desvio padrão",
-"Lower": "Inferior",
 "Dunnett test (vs. control)…": "Teste de Dunnett (vs. controle)…",
 "Kruskal–Wallis / Friedman…": "Kruskal–Wallis / Friedman…",
 "nonparametric": "não paramétrico",
@@ -1200,7 +1203,23 @@ I18N.add('pt', {
 "Spearman (ρ)": "Spearman (ρ)",
 "Numeric variables (select two or more)": "Variáveis numéricas (selecione duas ou mais)",
 "Mean ± CI": "Média ± IC",
-"help.models": "<p>Liste as fontes de variação (FV) na ordem em que devem ser ajustadas. As somas de quadrados são sequenciais (tipo I), exatas para experimentos balanceados. O último erro é sempre calculado por diferença (o <em>Fim</em> do Sisvar), portanto você nunca o digita.</p>\n<h4>Como escrever as FV</h4>\n<table><tr><td><code>Trat</code></td><td>efeito principal de uma coluna</td></tr>\n      <tr><td><code>A*B</code></td><td>interação (adicione <code>A</code> e <code>B</code> antes)</td></tr>\n      <tr><td><code>Arvore(Proc)</code>, <code>Arvore(Proc*Especie)</code></td><td>efeito hierárquico (aninhado); apenas um nível de parênteses</td></tr>\n      <tr><td><code>error=Bloco*A</code></td><td>um erro intermediário. Todo efeito listado antes dele (e depois de um erro anterior) é testado por ele.</td></tr>\n      <tr><td><code>[Nome com espaços]</code></td><td>use colchetes em nomes de colunas com espaços ou símbolos</td></tr></table>\n<h4>Delineamentos comuns</h4>\n<table>\n      <tr><td>Inteiramente casualizado (DIC)</td><td><code>Trat</code></td></tr>\n      <tr><td>Blocos casualizados (DBC)</td><td><code>Bloco</code>, <code>Trat</code></td></tr>\n      <tr><td>Quadrado latino</td><td><code>Linha</code>, <code>Coluna</code>, <code>Trat</code></td></tr>\n      <tr><td>Fatorial em blocos</td><td><code>Bloco</code>, <code>A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcela subdividida em blocos</td><td><code>Bloco</code>, <code>A</code>, <code>error=Bloco*A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcela subdividida no DIC</td><td><code>A</code>, <code>error=Rep(A)</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcela subdividida no tempo (blocos)</td><td><code>Bloco</code>, <code>A</code>, <code>error=Bloco*A</code>, <code>Tempo</code>, <code>error=Bloco*Tempo</code>, <code>A*Tempo</code></td></tr>\n      <tr><td>Amostras dentro de parcelas</td><td><code>Bloco</code>, <code>Trat</code>, <code>error=Bloco*Trat</code></td></tr></table>\n<h4>Quando a parcela contém um fatorial</h4>\n<p>Se os fatores A e B estão ambos na parcela, crie uma nova coluna com as combinações A×B (por exemplo, <em>Tratamento</em>) e escreva <code>error=Bloco*Tratamento</code>.</p>\n<h4>Desdobramento de interações e variâncias complexas</h4>\n<p>Numa interação você escolhe o fator a comparar dentro de cada nível dos demais. Com mais de um erro, comparar um fator da parcela dentro de níveis da subparcela exige uma variância complexa VC = [QM(erro a) + b·QM(erro b)] / k, com graus de liberdade pela fórmula de Satterthwaite. Numa parcela subdividida com J blocos e b níveis na subparcela, comparar A dentro de B usa b − 1 para <em>b</em>, b para <em>k</em>, erro a = 1 e erro b = 2. O VarStat preenche esses valores ao adicionar um teste.</p>\n<h4>Testes disponíveis para cada FV</h4>\n<p>Tukey, Student–Newman–Keuls, t de Bonferroni, t (LSD), Scott–Knott, Waller–Duncan (razão k), contrastes (t, F e Scheffé) e regressão nos níveis quantitativos com 24 termos possíveis. Até 7 testes por FV. Quando os dados não são balanceados em relação a outra FV, como depois de perder uma parcela, comparam-se médias ajustadas, cada par com o seu próprio erro padrão. Nos demais casos, repetições desiguais usam a média harmônica do número de repetições.</p>",
+"R² (%)": "R² (%)",
+"e.g. X1, X1^2, X2*X3, (X2*X3)^0.5": "ex.: X1, X1^2, X2*X3, (X2*X3)^0.5",
+"Type III sums of squares are not shown because the model contains duplicate or redundant terms ({0}).": "As somas de quadrados tipo III não são exibidas porque o modelo contém termos duplicados ou redundantes ({0}).",
+"Lower {0}% CI": "LI do IC {0}%",
+"Upper {0}% CI": "LS do IC {0}%",
+"{0} block × treatment cell(s) had duplicate observations and were averaged.": "{0} célula(s) bloco × tratamento tinham observações duplicadas e tiveram a média calculada.",
+"Lower (±SD)": "Inferior (±DP)",
+"Upper (±SD)": "Superior (±DP)",
+"Lower (±SE)": "Inferior (±EP)",
+"Upper (±SE)": "Superior (±EP)",
+"Treatment and block variables must be different.": "As variáveis de tratamento e de bloco devem ser diferentes.",
+"Main menu": "Menu principal",
+"Views": "Exibições",
+"VarStat report": "Relatório do VarStat",
+"chart": "gráfico",
+"PNG export failed": "Falha ao exportar PNG",
+"help.models": "<p>Liste as fontes de variação (FV) na ordem em que devem ser ajustadas. As somas de quadrados são sequenciais (tipo I), exatas para experimentos balanceados. Para modelos desbalanceados com um único erro e células preenchidas, o VarStat também exibe uma tabela exata de somas de quadrados tipo III (cada FV ajustada para todas as demais). O último erro é sempre calculado por diferença (o <em>Fim</em> do Sisvar), portanto você nunca o digita.</p>\n<h4>Como escrever as FV</h4>\n<table><tr><td><code>Trat</code></td><td>efeito principal de uma coluna</td></tr>\n      <tr><td><code>A*B</code></td><td>interação (adicione <code>A</code> e <code>B</code> antes)</td></tr>\n      <tr><td><code>Arvore(Proc)</code>, <code>Arvore(Proc*Especie)</code></td><td>efeito hierárquico (aninhado); apenas um nível de parênteses</td></tr>\n      <tr><td><code>error=Bloco*A</code></td><td>um erro intermediário. Todo efeito listado antes dele (e depois de um erro anterior) é testado por ele.</td></tr>\n      <tr><td><code>[Nome com espaços]</code></td><td>use colchetes em nomes de colunas com espaços ou símbolos</td></tr></table>\n<h4>Delineamentos comuns</h4>\n<table>\n      <tr><td>Inteiramente casualizado (DIC)</td><td><code>Trat</code></td></tr>\n      <tr><td>Blocos casualizados (DBC)</td><td><code>Bloco</code>, <code>Trat</code></td></tr>\n      <tr><td>Quadrado latino</td><td><code>Linha</code>, <code>Coluna</code>, <code>Trat</code></td></tr>\n      <tr><td>Fatorial em blocos</td><td><code>Bloco</code>, <code>A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcela subdividida em blocos</td><td><code>Bloco</code>, <code>A</code>, <code>error=Bloco*A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcela subdividida no DIC</td><td><code>A</code>, <code>error=Rep(A)</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcela subdividida no tempo (blocos)</td><td><code>Bloco</code>, <code>A</code>, <code>error=Bloco*A</code>, <code>Tempo</code>, <code>error=Bloco*Tempo</code>, <code>A*Tempo</code></td></tr>\n      <tr><td>Amostras dentro de parcelas</td><td><code>Bloco</code>, <code>Trat</code>, <code>error=Bloco*Trat</code></td></tr></table>\n<h4>Quando a parcela contém um fatorial</h4>\n<p>Se os fatores A e B estão ambos na parcela, crie uma nova coluna com as combinações A×B (por exemplo, <em>Tratamento</em>) e escreva <code>error=Bloco*Tratamento</code>.</p>\n<h4>Desdobramento de interações e variâncias complexas</h4>\n<p>Numa interação você escolhe o fator a comparar dentro de cada nível dos demais. Com mais de um erro, comparar um fator da parcela dentro de níveis da subparcela exige uma variância complexa VC = [QM(erro a) + b·QM(erro b)] / k, com graus de liberdade pela fórmula de Satterthwaite. Numa parcela subdividida com J blocos e b níveis na subparcela, comparar A dentro de B usa b − 1 para <em>b</em>, b para <em>k</em>, erro a = 1 e erro b = 2. O VarStat preenche esses valores ao adicionar um teste.</p>\n<h4>Testes disponíveis para cada FV</h4>\n<p>Tukey, Student–Newman–Keuls, t de Bonferroni, t (LSD), Scott–Knott, Waller–Duncan (razão k), contrastes (t, F e Scheffé) e regressão nos níveis quantitativos com 24 termos possíveis. Até 7 testes por FV. Quando os dados não são balanceados em relação a outra FV, como depois de perder uma parcela, comparam-se médias ajustadas, cada par com o seu próprio erro padrão. Nos demais casos, repetições desiguais usam a média harmônica do número de repetições.</p>",
 "help.about": "<p><b>VarStat</b> é um programa de estatística para experimentos, multiplataforma, que funciona em qualquer navegador moderno no macOS, Windows, Linux e ChromeOS, e também como aplicativo instalado. Todos os cálculos ficam no seu computador.</p>\n<p>Seus menus, linguagem de modelos e métodos seguem o <b>Sisvar</b>, programa do Prof. Daniel Furtado Ferreira (DES/UFLA). O VarStat é uma reimplementação independente, sem vínculo com a UFLA. Se os métodos apoiarem o seu trabalho, as citações recomendadas pelo autor do Sisvar são:</p>\n<ul><li>Ferreira, D. F. (2019). Sisvar: a computer analysis system to fixed effects split plot type designs. <i>Revista Brasileira de Biometria</i>, 37(4), 529–535.</li>\n      <li>Ferreira, D. F. (2014). Sisvar: a guide for its bootstrap procedures in multiple comparisons. <i>Ciência e Agrotecnologia</i>, 38(2), 109–112.</li>\n      <li>Ferreira, D. F. (2011). Sisvar: a computer statistical analysis system. <i>Ciência e Agrotecnologia</i>, 35(6), 1039–1042.</li></ul>\n<p>Sisvar original para Windows e Linux: <a href=\"https://des.ufla.br/~danielff/sisvar_windows11.html\" target=\"_blank\" rel=\"noopener\">des.ufla.br/~danielff</a></p>"
 });
 
@@ -2061,7 +2080,6 @@ I18N.add('es', {
 "Pairwise tests": "Pruebas por pares",
 "Chart of means": "Gráfico de medias",
 "Std. dev.": "Desv. est.",
-"Lower": "Inferior",
 "Dunnett test (vs. control)…": "Prueba de Dunnett (vs. control)…",
 "Kruskal–Wallis / Friedman…": "Kruskal–Wallis / Friedman…",
 "nonparametric": "no paramétrico",
@@ -2076,7 +2094,24 @@ I18N.add('es', {
 "Spearman (ρ)": "Spearman (ρ)",
 "Numeric variables (select two or more)": "Variables numéricas (seleccione dos o más)",
 "Mean ± CI": "Media ± IC",
-"help.models": "<p>Liste las fuentes de variación en el orden en que deben ajustarse. Las sumas de cuadrados son secuenciales (tipo I), exactas para experimentos balanceados. El último error siempre se calcula por diferencia, así que nunca lo escribe.</p>\n<h4>Cómo escribir las fuentes</h4>\n<table><tr><td><code>Trat</code></td><td>efecto principal de una columna</td></tr>\n      <tr><td><code>A*B</code></td><td>interacción (agregue antes <code>A</code> y <code>B</code>)</td></tr>\n      <tr><td><code>Arbol(Proc)</code>, <code>Arbol(Proc*Especie)</code></td><td>efecto anidado (jerárquico); solo un nivel de paréntesis</td></tr>\n      <tr><td><code>error=Bloque*A</code></td><td>un error intermedio. Cada efecto listado antes de él (y después de un error anterior) se prueba con él.</td></tr>\n      <tr><td><code>[Nombre con espacios]</code></td><td>use corchetes en nombres de columnas con espacios o símbolos</td></tr></table>\n<h4>Diseños comunes</h4>\n<table>\n      <tr><td>Completamente al azar (DCA)</td><td><code>Trat</code></td></tr>\n      <tr><td>Bloques completos al azar (DBCA)</td><td><code>Bloque</code>, <code>Trat</code></td></tr>\n      <tr><td>Cuadrado latino</td><td><code>Fila</code>, <code>Columna</code>, <code>Trat</code></td></tr>\n      <tr><td>Factorial en bloques</td><td><code>Bloque</code>, <code>A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcelas divididas en bloques</td><td><code>Bloque</code>, <code>A</code>, <code>error=Bloque*A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcelas divididas en DCA</td><td><code>A</code>, <code>error=Rep(A)</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcelas divididas en el tiempo (bloques)</td><td><code>Bloque</code>, <code>A</code>, <code>error=Bloque*A</code>, <code>Tiempo</code>, <code>error=Bloque*Tiempo</code>, <code>A*Tiempo</code></td></tr>\n      <tr><td>Muestras dentro de parcelas</td><td><code>Bloque</code>, <code>Trat</code>, <code>error=Bloque*Trat</code></td></tr></table>\n<h4>Cuando la parcela grande contiene un factorial</h4>\n<p>Si los factores A y B están ambos en la parcela grande, cree una columna nueva con las combinaciones A×B (por ejemplo, <em>Tratamiento</em>) y escriba <code>error=Bloque*Tratamiento</code>.</p>\n<h4>Desdoblamiento de interacciones y varianzas complejas</h4>\n<p>En una interacción usted elige el factor que se compara dentro de cada nivel de los demás. Con más de un error, comparar un factor de la parcela grande dentro de niveles de la subparcela requiere una varianza compleja VC = [CM(error a) + b·CM(error b)] / k, con grados de libertad por la fórmula de Satterthwaite. En parcelas divididas con J bloques y b niveles en la subparcela, comparar A dentro de B usa b − 1 para <em>b</em>, b para <em>k</em>, error a = 1 y error b = 2. VarStat llena estos valores al agregar una prueba.</p>\n<h4>Pruebas disponibles para cada fuente</h4>\n<p>Tukey, Student–Newman–Keuls, t de Bonferroni, t (DMS), Scott–Knott, Waller–Duncan (razón k), contrastes (t, F y Scheffé) y regresión en niveles cuantitativos con 24 términos posibles. Hasta 7 pruebas por fuente. Cuando los datos no están balanceados respecto a otra fuente, como al perder una parcela, se comparan medias ajustadas, cada par con su propio error estándar. En los demás casos, las repeticiones desiguales usan la media armónica del número de repeticiones.</p>",
+"F": "F",
+"R² (%)": "R² (%)",
+"e.g. X1, X1^2, X2*X3, (X2*X3)^0.5": "p. ej. X1, X1^2, X2*X3, (X2*X3)^0.5",
+"Type III sums of squares are not shown because the model contains duplicate or redundant terms ({0}).": "No se muestran las sumas de cuadrados tipo III porque el modelo contiene términos duplicados o redundantes ({0}).",
+"Lower {0}% CI": "LI del IC {0}%",
+"Upper {0}% CI": "LS del IC {0}%",
+"{0} block × treatment cell(s) had duplicate observations and were averaged.": "{0} celda(s) bloque × tratamiento tenían observaciones duplicadas y se promediaron.",
+"Lower (±SD)": "Inferior (±DE)",
+"Upper (±SD)": "Superior (±DE)",
+"Lower (±SE)": "Inferior (±EE)",
+"Upper (±SE)": "Superior (±EE)",
+"Treatment and block variables must be different.": "Las variables de tratamiento y de bloque deben ser diferentes.",
+"Main menu": "Menú principal",
+"Views": "Vistas",
+"VarStat report": "Informe de VarStat",
+"chart": "gráfico",
+"PNG export failed": "Error al exportar PNG",
+"help.models": "<p>Liste las fuentes de variación en el orden en que deben ajustarse. Las sumas de cuadrados son secuenciales (tipo I), exactas para experimentos balanceados. Para modelos desbalanceados con un solo error y celdas con datos, VarStat también muestra una tabla exacta de sumas de cuadrados tipo III (cada fuente ajustada por todas las demás). El último error siempre se calcula por diferencia, así que nunca lo escribe.</p>\n<h4>Cómo escribir las fuentes</h4>\n<table><tr><td><code>Trat</code></td><td>efecto principal de una columna</td></tr>\n      <tr><td><code>A*B</code></td><td>interacción (agregue antes <code>A</code> y <code>B</code>)</td></tr>\n      <tr><td><code>Arbol(Proc)</code>, <code>Arbol(Proc*Especie)</code></td><td>efecto anidado (jerárquico); solo un nivel de paréntesis</td></tr>\n      <tr><td><code>error=Bloque*A</code></td><td>un error intermedio. Cada efecto listado antes de él (y después de un error anterior) se prueba con él.</td></tr>\n      <tr><td><code>[Nombre con espacios]</code></td><td>use corchetes en nombres de columnas con espacios o símbolos</td></tr></table>\n<h4>Diseños comunes</h4>\n<table>\n      <tr><td>Completamente al azar (DCA)</td><td><code>Trat</code></td></tr>\n      <tr><td>Bloques completos al azar (DBCA)</td><td><code>Bloque</code>, <code>Trat</code></td></tr>\n      <tr><td>Cuadrado latino</td><td><code>Fila</code>, <code>Columna</code>, <code>Trat</code></td></tr>\n      <tr><td>Factorial en bloques</td><td><code>Bloque</code>, <code>A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcelas divididas en bloques</td><td><code>Bloque</code>, <code>A</code>, <code>error=Bloque*A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcelas divididas en DCA</td><td><code>A</code>, <code>error=Rep(A)</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Parcelas divididas en el tiempo (bloques)</td><td><code>Bloque</code>, <code>A</code>, <code>error=Bloque*A</code>, <code>Tiempo</code>, <code>error=Bloque*Tiempo</code>, <code>A*Tiempo</code></td></tr>\n      <tr><td>Muestras dentro de parcelas</td><td><code>Bloque</code>, <code>Trat</code>, <code>error=Bloque*Trat</code></td></tr></table>\n<h4>Cuando la parcela grande contiene un factorial</h4>\n<p>Si los factores A y B están ambos en la parcela grande, cree una columna nueva con las combinaciones A×B (por ejemplo, <em>Tratamiento</em>) y escriba <code>error=Bloque*Tratamiento</code>.</p>\n<h4>Desdoblamiento de interacciones y varianzas complejas</h4>\n<p>En una interacción usted elige el factor que se compara dentro de cada nivel de los demás. Con más de un error, comparar un factor de la parcela grande dentro de niveles de la subparcela requiere una varianza compleja VC = [CM(error a) + b·CM(error b)] / k, con grados de libertad por la fórmula de Satterthwaite. En parcelas divididas con J bloques y b niveles en la subparcela, comparar A dentro de B usa b − 1 para <em>b</em>, b para <em>k</em>, error a = 1 y error b = 2. VarStat llena estos valores al agregar una prueba.</p>\n<h4>Pruebas disponibles para cada fuente</h4>\n<p>Tukey, Student–Newman–Keuls, t de Bonferroni, t (DMS), Scott–Knott, Waller–Duncan (razón k), contrastes (t, F y Scheffé) y regresión en niveles cuantitativos con 24 términos posibles. Hasta 7 pruebas por fuente. Cuando los datos no están balanceados respecto a otra fuente, como al perder una parcela, se comparan medias ajustadas, cada par con su propio error estándar. En los demás casos, las repeticiones desiguales usan la media armónica del número de repeticiones.</p>",
 "help.about": "<p><b>VarStat</b> es un programa de estadística para experimentos, multiplataforma: funciona en cualquier navegador moderno en macOS, Windows, Linux y ChromeOS, y también como aplicación instalada. Todos los cálculos se quedan en su computadora.</p>\n<p>Sus menús, lenguaje de modelos y métodos siguen a <b>Sisvar</b>, el programa del Prof. Daniel Furtado Ferreira (DES/UFLA, Brasil). VarStat es una reimplementación independiente, sin vínculo con la UFLA. Si los métodos apoyan su trabajo, las citas que recomienda el autor de Sisvar son:</p>\n<ul><li>Ferreira, D. F. (2019). Sisvar: a computer analysis system to fixed effects split plot type designs. <i>Revista Brasileira de Biometria</i>, 37(4), 529–535.</li>\n      <li>Ferreira, D. F. (2014). Sisvar: a guide for its bootstrap procedures in multiple comparisons. <i>Ciência e Agrotecnologia</i>, 38(2), 109–112.</li>\n      <li>Ferreira, D. F. (2011). Sisvar: a computer statistical analysis system. <i>Ciência e Agrotecnologia</i>, 35(6), 1039–1042.</li></ul>\n<p>Sisvar original para Windows y Linux: <a href=\"https://des.ufla.br/~danielff/sisvar_windows11.html\" target=\"_blank\" rel=\"noopener\">des.ufla.br/~danielff</a></p>"
 });
 
@@ -2110,7 +2145,7 @@ I18N.add('tl', {
 "Deviation from regression": "Paglihis mula sa regression",
 "Complex variance: error number out of range (the analysis has {0} errors).": "Complex variance: lampas sa saklaw ang numero ng error (may {0} error ang pagsusuri).",
 "transformation: {0}": "transpormasyon: {0}",
-"Response variable: {0}": "Response variable: {0}",
+"Response variable: {0}": "Response na variable: {0}",
 "Corrected total": "Kabuuang naitama (corrected total)",
 "Analysis of variance": "Pagsusuri ng varyans (ANOVA)",
 "Source of variation": "Pinagmulan ng baryasyon",
@@ -2126,12 +2161,12 @@ I18N.add('tl', {
 "{0} ({1}) has zero degrees of freedom — check the model.": "Walang degrees of freedom ang {0} ({1}) — suriin ang modelo.",
 "{0} for source {1}": "{0} para sa pinagmulang {1}",
 "significance level {0}": "antas ng kahalagahan {0}",
-"Complex variance": "Complex variance",
+"Complex variance": "Complex na varyans",
 "Unfolding {0} within each level of {1} (source {2})": "Paghihimay ng {0} sa bawat antas ng {1} (pinagmulang {2})",
-"Complex variance VC = [MS({0}) + b·MS({1})] / k": "Complex variance VC = [MS({0}) + b·MS({1})] / k",
+"Complex variance VC = [MS({0}) + b·MS({1})] / k": "Complex na varyans VC = [MS({0}) + b·MS({1})] / k",
 "MS {0} (DF {1})": "MS {0} (DF {1})",
 "Satterthwaite degrees of freedom (exact)": "Satterthwaite degrees of freedom (eksakto)",
-"Degrees of freedom used (rounded)": "Degrees of freedom na ginamit (bilugan)",
+"Degrees of freedom used (rounded)": "Mga degree of freedom na ginamit (bilugan)",
 "{0} within {1}": "{0} sa loob ng {1}",
 "Analysis of variance of the unfolding of {0}": "Pagsusuri ng varyans ng paghihimay ng {0}",
 "Contrast coefficients": "Mga koepisyent ng contrast",
@@ -2146,8 +2181,8 @@ I18N.add('tl', {
 "Scheffé F": "Scheffé F",
 "Pr (Scheffé)": "Pr (Scheffé)",
 "Coefficients of {0} do not sum to zero.": "Hindi nagiging zero ang kabuuan ng mga koepisyent ng {0}.",
-"Error mean square": "Error mean square",
-"Error degrees of freedom": "Degrees of freedom ng error",
+"Error mean square": "Mean square ng error",
+"Error degrees of freedom": "Mga degree of freedom ng error",
 "Regression analysis of variance (sequential sums of squares)": "Pagsusuri ng varyans ng regression (sunud-sunod na sum of squares)",
 "Model {0}": "Modelo {0}",
 "Parameter": "Parameter",
@@ -2160,7 +2195,7 @@ I18N.add('tl', {
 "Observed and fitted means": "Naobserba at tinantiyang mean",
 "Observed mean": "Naobserbang mean",
 "Fitted (model {0})": "Tinantiya (modelo {0})",
-"Error mean square ({0})": "Error mean square ({0})",
+"Error mean square ({0})": "Mean square ng error ({0})",
 "Harmonic mean of the number of replicates (r)": "Harmonic mean ng bilang ng replicate (r)",
 "Standard error of a mean": "Standard error ng isang mean",
 "Adjusted means could not be calculated: {0}.": "Hindi makalkula ang mga adjusted mean: {0}.",
@@ -2175,7 +2210,7 @@ I18N.add('tl', {
 "largest": "pinakamalaki",
 "Standard error of a difference": "Standard error ng isang pagkakaiba",
 "Plain average": "Simpleng average",
-"Adjusted mean": "Adjusted mean",
+"Adjusted mean": "Naka-adjust na mean",
 "Adjusted mean (original scale)": "Adjusted mean (orihinal na sukat)",
 "This test needs one standard error for all the means, so it uses the average one.": "Kailangan ng test na ito ng iisang standard error para sa lahat ng mean, kaya ang average na standard error ang ginamit.",
 "Each pair is compared with its own standard error.": "Inihahambing ang bawat pares gamit ang sarili nitong standard error.",
@@ -2200,7 +2235,7 @@ I18N.add('tl', {
 "Range": "Saklaw (range)",
 "Standard deviation": "Standard deviation",
 "Standard error of the mean": "Standard error ng mean",
-"Coefficient of variation (%)": "Coefficient of variation (%)",
+"Coefficient of variation (%)": "Koepisyent ng baryasyon (%)",
 "First quartile": "Unang quartile",
 "Third quartile": "Ikatlong quartile",
 "Uncorrected sum of squares": "Hindi naitamang sum of squares",
@@ -2227,7 +2262,7 @@ I18N.add('tl', {
 "Mode (grouped data, Czuber)": "Mode (grupong datos, Czuber)",
 "Frequency polygon": "Polygon ng dalas",
 "Normal curve": "Normal curve",
-"Histogram — {0}": "Histogram — {0}",
+"Histogram — {0}": "Histograma — {0}",
 "Shapiro–Wilk normality test": "Shapiro–Wilk test ng normalidad",
 "Pr < W": "Pr < W",
 "Conclusion at α = {0}": "Konklusyon sa α = {0}",
@@ -2249,22 +2284,22 @@ I18N.add('tl', {
 "Sample mean": "Mean ng sample",
 "Bootstrap mean": "Bootstrap mean",
 "Bias": "Bias",
-"Bootstrap standard error": "Bootstrap standard error",
-"Percentile interval ({0}%)": "Percentile interval ({0}%)",
-"Bias-corrected percentile interval ({0}%)": "Bias-corrected percentile interval ({0}%)",
+"Bootstrap standard error": "Standard error ng bootstrap",
+"Percentile interval ({0}%)": "Interval ng percentile ({0}%)",
+"Bias-corrected percentile interval ({0}%)": "Interval ng percentile na may pagwawasto ng bias ({0}%)",
 "Shapiro–Wilk normality test — {0}": "Shapiro–Wilk test ng normalidad — {0}",
 "Small p-values indicate departure from normality. p-values use Royston’s (1995) approximation.": "Ang maliliit na p-value ay nagpapakitang lumilihis sa normal ang datos. Gumagamit ang p-value ng approximation ni Royston (1995).",
 "Shapiro–Wilk coefficients a(i) for n = {0}": "Mga koepisyent a(i) ng Shapiro–Wilk para sa n = {0}",
 "W = (Σ a(i)·x(i))² / Σ(x − x̄)², with x(i) the ordered sample.": "W = (Σ a(i)·x(i))² / Σ(x − x̄)², kung saan ang x(i) ay ang nakaayos na sample.",
 "Shapiro–Wilk probability": "Probabilidad ng Shapiro–Wilk",
-"Kernel density estimate — {0}": "Kernel density estimate — {0}",
+"Kernel density estimate — {0}": "Tantiya ng kernel density — {0}",
 "Kernel": "Kernel",
-"Bandwidth h": "Bandwidth h",
+"Bandwidth h": "Lapad ng band (h)",
 "Bandwidth rule": "Patakaran sa bandwidth",
 "chosen manually": "pinili nang mano-mano",
 "Points evaluated": "Mga puntong kinalkula",
 "Kernel density — {0}": "Kernel density — {0}",
-"Density f(x)": "Density f(x)",
+"Density f(x)": "Densidad f(x)",
 "Bandwidth options": "Mga opsyon sa bandwidth",
 "Rule": "Patakaran",
 "Probability calculation — {0}": "Pagkalkula ng probabilidad — {0}",
@@ -2277,7 +2312,7 @@ I18N.add('tl', {
 "P (probability of success)": "P (probabilidad ng tagumpay)",
 "Mean k": "Mean k",
 "Complete probability distribution": "Buong distribusyon ng probabilidad",
-"Degrees of freedom": "Degrees of freedom",
+"Degrees of freedom": "Mga degree of freedom",
 "Noncentrality": "Noncentrality",
 "Numerator DF (v1)": "DF ng numerator (v1)",
 "Denominator DF (v2)": "DF ng denominator (v2)",
@@ -2300,7 +2335,7 @@ I18N.add('tl', {
 "Method": "Paraan",
 "Difference between two population means μ1 − μ2": "Pagkakaiba ng dalawang mean ng populasyon μ1 − μ2",
 "Equality of variances (F test)": "Pagkakapantay ng mga varyans (F test)",
-"p-value (two-sided)": "p-value (two-sided)",
+"p-value (two-sided)": "p-value (dalawang-panig)",
 "{0} interval for σ1²/σ2²": "{0} interval para sa σ1²/σ2²",
 "Assumption": "Pagpapalagay",
 "Equal variances (pooled)": "Magkapantay na varyans (pooled)",
@@ -2320,7 +2355,7 @@ I18N.add('tl', {
 "Recommended: {0}.": "Inirerekomenda: {0}.",
 "pooled t test (variances do not differ)": "pooled t test (hindi magkaiba ang mga varyans)",
 "Satterthwaite t test (variances differ)": "Satterthwaite t test (magkaiba ang mga varyans)",
-"Multiple linear regression": "Multiple linear regression",
+"Multiple linear regression": "Maramihang linear regression",
 "Model: {0}": "Modelo: {0}",
 "error": "error",
 "Source": "Pinagmulan",
@@ -2328,8 +2363,8 @@ I18N.add('tl', {
 "Root MSE": "Root MSE",
 "Mean of Y": "Mean ng Y",
 "Observations used": "Mga obserbasyong ginamit",
-"Lower {0}%": "Mababa {0}%",
-"Upper": "Mataas",
+"Lower {0}%": "Mababang hangganan ({0}%)",
+"Upper": "Mataas na hangganan",
 "Standardized": "Standardized",
 "Parameter estimates": "Mga tantiya ng parameter",
 "Type I (sequential) sums of squares": "Type I (sunud-sunod) na sum of squares",
@@ -2385,15 +2420,15 @@ I18N.add('tl', {
 "Adjusted p (bootstrap)": "Inayos na p (bootstrap)",
 "Significant": "Makabuluhan",
 "Method: within-group residuals are pooled and resampled with replacement under the complete null hypothesis; the bootstrap quantile of each statistic replaces its tabulated critical value. Resampling uses a fixed seed, so results are reproducible.": "Paraan: pinagsasama ang mga residual sa loob ng bawat grupo at nire-resample nang may pagbabalik sa ilalim ng kumpletong null hypothesis; pinapalitan ng bootstrap quantile ng bawat estadistika ang naka-tabulang kritikal na halaga nito. Nakapirmi ang seed ng resampling kaya nauulit ang mga resulta.",
-"Completely randomized design (CRD)": "Completely randomized design (CRD)",
-"Randomized complete block design (RCBD)": "Randomized complete block design (RCBD)",
-"Square lattice design": "Square lattice design",
+"Completely randomized design (CRD)": "Disenyong ganap na randomized (CRD)",
+"Randomized complete block design (RCBD)": "Disenyong randomized complete block (RCBD)",
+"Square lattice design": "Disenyong square lattice",
 "Design": "Disenyo",
 "Treatments": "Mga treatment",
 "Plots": "Mga plot",
 "Block size k": "Laki ng block k",
 "Replicates": "Mga replicate",
-"Balanced lattice": "Balanced lattice",
+"Balanced lattice": "Balanseng lattice",
 "yes (k + 1 replicates)": "oo (k + 1 replicate)",
 "no (partially balanced)": "hindi (partially balanced)",
 "Blocks": "Mga block",
@@ -2532,7 +2567,7 @@ I18N.add('tl', {
 "ANOVA": "ANOVA",
 "Experimental plans…": "Mga plano ng eksperimento…",
 "randomize": "randomize",
-"Kernel density estimation…": "Kernel density estimation…",
+"Kernel density estimation…": "Pagtantiya ng kernel density…",
 "Descriptive statistics…": "Deskriptibong estadistika…",
 "Shapiro–Wilk…": "Shapiro–Wilk…",
 "normality": "normalidad",
@@ -2540,7 +2575,7 @@ I18N.add('tl', {
 "Estimation…": "Pagtantiya…",
 "intervals": "interval",
 "Hypothesis tests…": "Pagsubok ng hipotesis…",
-"Linear regression…": "Linear regression…",
+"Linear regression…": "Linear na regression…",
 "Model selection…": "Pagpili ng modelo…",
 "stepwise": "stepwise",
 "Multiple comparisons (bootstrap)…": "Maramihang paghahambing (bootstrap)…",
@@ -2555,7 +2590,7 @@ I18N.add('tl', {
 "Writing ANOVA models": "Pagsulat ng mga modelo ng ANOVA",
 "Undo": "I-undo",
 "Model: {0} (randomized complete blocks). Opened automatically as an example; remove it with the Remove button.": "Modelo: {0} (randomized complete blocks). Awtomatikong binuksan bilang halimbawa; alisin ito gamit ang button na Alisin.",
-"two-sided (≠)": "two-sided (≠)",
+"two-sided (≠)": "dalawang-panig (≠)",
 "greater than (>)": "mas malaki sa (>)",
 "less than (<)": "mas maliit sa (<)",
 "Tukey test": "Tukey test",
@@ -2652,9 +2687,9 @@ I18N.add('tl', {
 "Shapiro–Wilk needs at least 3 values.": "Kailangan ng Shapiro–Wilk ang kahit 3 halaga.",
 "Manual h": "Mano-manong h",
 "The variable needs at least two numeric values.": "Kailangan ng variable ang kahit dalawang numeric na halaga.",
-"Kernel density estimation": "Kernel density estimation",
+"Kernel density estimation": "Pagtantiya ng kernel density",
 "Points": "Mga punto",
-"Smoothing parameter (h)": "Smoothing parameter (h)",
+"Smoothing parameter (h)": "Parameter ng pagpapakinis (h)",
 "Add to report": "Idagdag sa ulat",
 "Show the complete distribution": "Ipakita ang buong distribusyon",
 "Probability: P(X > c) for a given c": "Probabilidad: P(X > c) para sa ibinigay na c",
@@ -2668,7 +2703,7 @@ I18N.add('tl', {
 "optional": "opsyonal",
 "Proportion": "Proporsyon",
 "Difference between two means": "Pagkakaiba ng dalawang mean",
-"Coefficient of variation": "Coefficient of variation",
+"Coefficient of variation": "Koepisyent ng baryasyon",
 "Type summary values": "I-type ang mga buod na halaga",
 "Compute from the data": "Kalkulahin mula sa datos",
 "Classification variable (2 levels)": "Classification variable (2 antas)",
@@ -2696,14 +2731,14 @@ I18N.add('tl', {
 "Type II sums of squares": "Type II na sum of squares",
 "Predicted values and residuals (with diagnostics)": "Mga hinulaang halaga at residual (may diagnostics)",
 "Standardized coefficients": "Standardized na koepisyent",
-"Linear regression": "Linear regression",
+"Linear regression": "Linear na regression",
 "Response variables (Y)": "Mga response variable (Y)",
 "α for confidence intervals": "α para sa confidence interval",
 "Fit": "I-akma",
 "Add at least one regressor.": "Magdagdag ng kahit isang regressor.",
 "Select a response variable.": "Pumili ng response variable.",
 "Model selection": "Pagpili ng modelo",
-"Response variable (Y)": "Response variable (Y)",
+"Response variable (Y)": "Response na variable (Y)",
 "Candidate regressors": "Mga kandidatong regressor",
 "Select model": "Piliin ang modelo",
 "Add candidate regressors.": "Magdagdag ng mga kandidatong regressor.",
@@ -2727,8 +2762,8 @@ I18N.add('tl', {
 "None: no split plot.": "Wala: walang split plot.",
 "Block size k (k² treatments)": "Laki ng block k (k² treatment)",
 "Replicates r (≤ k + 1)": "Mga replicate r (≤ k + 1)",
-"Completely randomized (CRD)": "Completely randomized (CRD)",
-"Randomized complete blocks (RCBD)": "Randomized complete blocks (RCBD)",
+"Completely randomized (CRD)": "Ganap na randomized (CRD)",
+"Randomized complete blocks (RCBD)": "Mga randomized complete block (RCBD)",
 "Square lattice": "Square lattice",
 "Give the number of replicates and at least one factor.": "Ibigay ang bilang ng replicate at kahit isang factor.",
 "Experimental plans": "Mga plano ng eksperimento",
@@ -2742,7 +2777,7 @@ I18N.add('tl', {
 "Epanechnikov: K(u) = 3(1 − u²)/4·I(|u| ≤ 1)": "Epanechnikov: K(u) = 3(1 − u²)/4·I(|u| ≤ 1)",
 "Quartic: K(u) = 15(1 − u²)²/16·I(|u| ≤ 1)": "Quartic: K(u) = 15(1 − u²)²/16·I(|u| ≤ 1)",
 "Gaussian: K(u) = exp(−u²/2)/√(2π)": "Gaussian: K(u) = exp(−u²/2)/√(2π)",
-"h4 = 0.79 · R · n^(−1/5) (R = interquartile range)": "h4 = 0.79 · R · n^(−1/5) (R = interquartile range)",
+"h4 = 0.79 · R · n^(−1/5) (R = interquartile range)": "h4 = 0.79 · R · n^(−1/5) (R = interquartile na saklaw)",
 "Language": "Wika",
 "Open file…": "Buksan ang file…",
 "Examples": "Mga halimbawa",
@@ -2754,13 +2789,13 @@ I18N.add('tl', {
 "Split plot in time": "Split plot sa paglipas ng panahon",
 "Two groups": "Dalawang grupo",
 "Regression on doses": "Regression sa mga dosis",
-"Randomized blocks": "Randomized blocks",
+"Randomized blocks": "Mga randomized na block",
 "Factorial": "Factorial",
 "Latin square": "Latin square",
 "Factorial in blocks": "Factorial sa mga block",
-"Nested / augmented": "Nested / augmented",
+"Nested / augmented": "Nested / pinalawak",
 "Fisher's iris measurements for 3 species. Try Descriptive statistics by variety or bootstrap comparisons.": "Mga sukat ng iris ni Fisher para sa 3 species. Subukan ang Deskriptibong estadistika ayon sa variety o bootstrap na paghahambing.",
-"Completely randomized": "Completely randomized",
+"Completely randomized": "Ganap na randomized",
 "Normality": "Normalidad",
 "backward": "backward",
 "forward": "forward",
@@ -2818,7 +2853,7 @@ I18N.add('tl', {
 "no non-zero differences": "walang di-serong pagkakaiba",
 "Bandwidth h must be positive.": "Ang bandwidth h ay dapat positibo.",
 "Require n ≥ 1 and 0 ≤ y ≤ n.": "Kailangan ng n ≥ 1 at 0 ≤ y ≤ n.",
-"Normal approximation (Wald)": "Normal approximation (Wald)",
+"Normal approximation (Wald)": "Normal na approximation (Wald)",
 "Wilson score": "Wilson score",
 "Pratt approximation": "Pratt approximation",
 "Exact (F distribution, Clopper–Pearson)": "Eksakto (F distribution, Clopper–Pearson)",
@@ -2887,18 +2922,18 @@ I18N.add('tl', {
 "Redid: {0}": "Na-redo: {0}",
 "Nothing to undo.": "Walang mai-undo.",
 "Nothing to redo.": "Walang mai-redo.",
-"edit cell": "i-edit ang cell",
-"edit variable": "i-edit ang variable",
-"delete variable": "burahin ang variable",
-"compute variable": "magkalkula ng variable",
-"add variable": "magdagdag ng variable",
-"add rows": "magdagdag ng row",
-"delete rows": "magbura ng row",
+"edit cell": "pag-edit ng cell",
+"edit variable": "pag-edit ng variable",
+"delete variable": "pagbura ng variable",
+"compute variable": "pagkalkula ng variable",
+"add variable": "pagdagdag ng variable",
+"add rows": "pagdagdag ng mga row",
+"delete rows": "pagbura ng mga row",
 "Type III sums of squares are not shown because some factor combinations have no data (aliased effects).": "Hindi ipinapakita ang mga Type III sum of squares dahil walang datos ang ilang kombinasyon ng factor (aliased na epekto).",
 "Type III sums of squares (each source adjusted for all others)": "Mga Type III sum of squares (naka-adjust ang bawat pinagmulan para sa lahat ng iba)",
 "Dunnett test requires at least 2 groups.": "Kailangan ng Dunnett test ng hindi bababa sa 2 grupo.",
 "Kruskal–Wallis test requires at least 2 groups.": "Kailangan ng Kruskal–Wallis test ng hindi bababa sa 2 grupo.",
-"Each group must contain at least one observation.": "Ang bawat grupo ay dapat may hindi bababa sa isang observation.",
+"Each group must contain at least one observation.": "Ang bawat grupo ay dapat may hindi bababa sa isang obserbasyon.",
 "Friedman test requires at least 2 treatments.": "Kailangan ng Friedman test ng hindi bababa sa 2 treatment.",
 "Friedman test requires at least 2 complete blocks.": "Kailangan ng Friedman test ng hindi bababa sa 2 kumpletong block.",
 "Select at least two numeric variables.": "Pumili ng hindi bababa sa dalawang numeric na variable.",
@@ -2908,7 +2943,7 @@ I18N.add('tl', {
 "Dunnett test (comparisons with a control)": "Dunnett test (paghahambing sa control)",
 "Control mean": "Mean ng control",
 "Control n": "n ng control",
-"Critical |t| (Dunnett)": "Critical |t| (Dunnett)",
+"Critical |t| (Dunnett)": "Kritikal na |t| (Dunnett)",
 "Adjusted p": "Inayos na p",
 "Means — {0}": "Mga mean — {0}",
 "Kruskal–Wallis test": "Kruskal–Wallis test",
@@ -2917,8 +2952,8 @@ I18N.add('tl', {
 "Reject H0 (groups differ)": "Tanggihan ang H0 (magkaiba ang mga grupo)",
 "Do not reject H0": "Huwag tanggihan ang H0",
 "Group ranks": "Mga rank ng grupo",
-"Mean rank": "Mean rank",
-"Dunn pairwise comparisons (Bonferroni)": "Dunn pairwise comparisons (Bonferroni)",
+"Mean rank": "Average na rank",
+"Dunn pairwise comparisons (Bonferroni)": "Mga pairwise na paghahambing ni Dunn (Bonferroni)",
 "Pair": "Pares",
 "Rank difference": "Pagkakaiba ng rank",
 "Friedman test": "Friedman test",
@@ -2929,30 +2964,46 @@ I18N.add('tl', {
 "Incomplete blocks left out": "Mga hindi kumpletong block na inalis",
 "Treatment ranks": "Mga rank ng treatment",
 "Rank sum": "Kabuuan ng rank",
-"Pairwise rank comparisons (Bonferroni)": "Pairwise na paghahambing ng rank (Bonferroni)",
-"Mean rank difference": "Pagkakaiba ng mean rank",
+"Pairwise rank comparisons (Bonferroni)": "Mga pairwise na paghahambing ng rank (Bonferroni)",
+"Mean rank difference": "Pagkakaiba ng average na rank",
 "Spearman rank correlation (ρ)": "Spearman rank correlation (ρ)",
 "Pearson correlation (r)": "Pearson correlation (r)",
-"Correlation matrix": "Correlation matrix",
+"Correlation matrix": "Matrix ng korelasyon",
 "Pairwise tests": "Mga pairwise test",
 "Chart of means": "Chart ng mga mean",
-"Std. dev.": "Std. dev.",
-"Lower": "Mababa",
-"Dunnett test (vs. control)…": "Dunnett test (vs. control)…",
+"Std. dev.": "Standard deviation",
+"Dunnett test (vs. control)…": "Dunnett test (laban sa control)…",
 "Kruskal–Wallis / Friedman…": "Kruskal–Wallis / Friedman…",
 "nonparametric": "nonparametric",
-"Correlation matrix…": "Correlation matrix…",
+"Correlation matrix…": "Matrix ng korelasyon…",
 "Chart of means…": "Chart ng mga mean…",
 "Block variable": "Block variable",
 "Kruskal–Wallis (independent groups)": "Kruskal–Wallis (independent na grupo)",
-"Friedman (randomized blocks)": "Friedman (randomized blocks)",
+"Friedman (randomized blocks)": "Friedman (mga randomized na block)",
 "Nonparametric tests": "Mga nonparametric test",
 "Treatment variable": "Treatment variable",
 "Pearson (r)": "Pearson (r)",
 "Spearman (ρ)": "Spearman (ρ)",
 "Numeric variables (select two or more)": "Mga numeric na variable (pumili ng dalawa o higit pa)",
 "Mean ± CI": "Mean ± CI",
-"help.models": "<p>Ilista ang mga pinagmulan ng baryasyon ayon sa pagkakasunod kung paano sila iaakma. Sunud-sunod (type I) ang sum of squares, na eksakto para sa balanced na eksperimento. Laging kinakalkula sa pamamagitan ng pagkakaiba ang huling error, kaya hindi mo na ito ita-type.</p>\n<h4>Pagsulat ng mga pinagmulan</h4>\n<table><tr><td><code>Trt</code></td><td>pangunahing epekto ng isang column</td></tr>\n      <tr><td><code>A*B</code></td><td>interaksyon (idagdag muna ang <code>A</code> at <code>B</code>)</td></tr>\n      <tr><td><code>Puno(Prov)</code>, <code>Puno(Prov*Species)</code></td><td>nested (hierarchical) na epekto; isang antas lang ng panaklong</td></tr>\n      <tr><td><code>error=Block*A</code></td><td>isang intermediate na error. Sinusubok gamit ito ang bawat epektong nakalista bago nito (at pagkatapos ng naunang error).</td></tr>\n      <tr><td><code>[Pangalan na may espasyo]</code></td><td>lagyan ng square bracket ang pangalan ng column na may espasyo o simbolo</td></tr></table>\n<h4>Karaniwang disenyo</h4>\n<table>\n      <tr><td>Completely randomized (CRD)</td><td><code>Trt</code></td></tr>\n      <tr><td>Randomized complete blocks (RCBD)</td><td><code>Block</code>, <code>Trt</code></td></tr>\n      <tr><td>Latin square</td><td><code>Row</code>, <code>Column</code>, <code>Trt</code></td></tr>\n      <tr><td>Factorial sa mga block</td><td><code>Block</code>, <code>A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot sa mga block</td><td><code>Block</code>, <code>A</code>, <code>error=Block*A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot, completely randomized</td><td><code>A</code>, <code>error=Rep(A)</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot sa paglipas ng panahon (mga block)</td><td><code>Block</code>, <code>A</code>, <code>error=Block*A</code>, <code>Panahon</code>, <code>error=Block*Panahon</code>, <code>A*Panahon</code></td></tr>\n      <tr><td>Mga sample sa loob ng plot</td><td><code>Block</code>, <code>Trt</code>, <code>error=Block*Trt</code></td></tr></table>\n<h4>Kapag factorial ang laman ng main plot</h4>\n<p>Kung parehong nasa main plot ang factor A at B, gumawa ng bagong column ng mga kombinasyong A×B (hal. <em>Treatment</em>) at isulat ang <code>error=Block*Treatment</code>.</p>\n<h4>Paghihimay ng interaksyon at complex variance</h4>\n<p>Sa isang interaksyon, pipiliin mo ang factor na ihahambing sa bawat antas ng iba pa. Kapag higit sa isa ang error, ang paghahambing ng main-plot factor sa mga antas ng subplot ay nangangailangan ng complex variance VC = [MS(error a) + b·MS(error b)] / k, na ang degrees of freedom ay mula sa formula ni Satterthwaite. Sa split plot na may J block at b antas sa subplot, ang paghahambing ng A sa loob ng B ay gumagamit ng b − 1 para sa <em>b</em>, b para sa <em>k</em>, error a = 1 at error b = 2. Ang VarStat ang naglalagay ng mga value na ito kapag nagdagdag ka ng test.</p>\n<h4>Mga pagsubok para sa bawat pinagmulan</h4>\n<p>Tukey, Student–Newman–Keuls, Bonferroni t, t (LSD), Scott–Knott, Waller–Duncan (k-ratio), mga contrast (t, F at Scheffé) at regression sa mga quantitative na antas na may 24 na posibleng term. Hanggang 7 pagsubok bawat pinagmulan. Kapag hindi balanse ang datos kaugnay ng ibang pinagmulan, gaya ng kapag may nawalang plot, mga adjusted mean ang inihahambing, bawat pares gamit ang sarili nitong standard error. Kung hindi, harmonic mean ng bilang ng replicate ang gamit kapag hindi pantay ang mga ito.</p>",
+"F": "F",
+"R² (%)": "R² (%)",
+"e.g. X1, X1^2, X2*X3, (X2*X3)^0.5": "hal. X1, X1^2, X2*X3, (X2*X3)^0.5",
+"Type III sums of squares are not shown because the model contains duplicate or redundant terms ({0}).": "Hindi ipinapakita ang mga Type III sum of squares dahil may mga duplicate o redundant na term ang modelo ({0}).",
+"Lower {0}% CI": "Mababang hangganan ({0}% CI)",
+"Upper {0}% CI": "Mataas na hangganan ({0}% CI)",
+"{0} block × treatment cell(s) had duplicate observations and were averaged.": "May mga duplicate na obserbasyon ang {0} cell ng block × treatment at kinuha ang average ng mga ito.",
+"Lower (±SD)": "Mababang hangganan (±SD)",
+"Upper (±SD)": "Mataas na hangganan (±SD)",
+"Lower (±SE)": "Mababang hangganan (±SE)",
+"Upper (±SE)": "Mataas na hangganan (±SE)",
+"Treatment and block variables must be different.": "Dapat magkaiba ang mga variable ng treatment at block.",
+"Main menu": "Pangunahing menu",
+"Views": "Mga view",
+"VarStat report": "Ulat ng VarStat",
+"chart": "chart",
+"PNG export failed": "Nabigo ang pag-export ng PNG",
+"help.models": "<p>Ilista ang mga pinagmulan ng baryasyon ayon sa pagkakasunod kung paano sila iaakma. Sunud-sunod (type I) ang sum of squares, na eksakto para sa balanced na eksperimento. Para sa mga hindi balanseng modelo na may iisang error at may datos ang mga cell, nagpapakita rin ang VarStat ng eksaktong talahanayan ng Type III sum of squares (naka-adjust ang bawat pinagmulan para sa lahat ng iba). Laging kinakalkula sa pamamagitan ng pagkakaiba ang huling error, kaya hindi mo na ito ita-type.</p>\n<h4>Pagsulat ng mga pinagmulan</h4>\n<table><tr><td><code>Trt</code></td><td>pangunahing epekto ng isang column</td></tr>\n      <tr><td><code>A*B</code></td><td>interaksyon (idagdag muna ang <code>A</code> at <code>B</code>)</td></tr>\n      <tr><td><code>Puno(Prov)</code>, <code>Puno(Prov*Species)</code></td><td>nested (hierarchical) na epekto; isang antas lang ng panaklong</td></tr>\n      <tr><td><code>error=Block*A</code></td><td>isang intermediate na error. Sinusubok gamit ito ang bawat epektong nakalista bago nito (at pagkatapos ng naunang error).</td></tr>\n      <tr><td><code>[Pangalan na may espasyo]</code></td><td>lagyan ng square bracket ang pangalan ng column na may espasyo o simbolo</td></tr></table>\n<h4>Karaniwang disenyo</h4>\n<table>\n      <tr><td>Completely randomized (CRD)</td><td><code>Trt</code></td></tr>\n      <tr><td>Randomized complete blocks (RCBD)</td><td><code>Block</code>, <code>Trt</code></td></tr>\n      <tr><td>Latin square</td><td><code>Row</code>, <code>Column</code>, <code>Trt</code></td></tr>\n      <tr><td>Factorial sa mga block</td><td><code>Block</code>, <code>A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot sa mga block</td><td><code>Block</code>, <code>A</code>, <code>error=Block*A</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot, completely randomized</td><td><code>A</code>, <code>error=Rep(A)</code>, <code>B</code>, <code>A*B</code></td></tr>\n      <tr><td>Split plot sa paglipas ng panahon (mga block)</td><td><code>Block</code>, <code>A</code>, <code>error=Block*A</code>, <code>Panahon</code>, <code>error=Block*Panahon</code>, <code>A*Panahon</code></td></tr>\n      <tr><td>Mga sample sa loob ng plot</td><td><code>Block</code>, <code>Trt</code>, <code>error=Block*Trt</code></td></tr></table>\n<h4>Kapag factorial ang laman ng main plot</h4>\n<p>Kung parehong nasa main plot ang factor A at B, gumawa ng bagong column ng mga kombinasyong A×B (hal. <em>Treatment</em>) at isulat ang <code>error=Block*Treatment</code>.</p>\n<h4>Paghihimay ng interaksyon at complex variance</h4>\n<p>Sa isang interaksyon, pipiliin mo ang factor na ihahambing sa bawat antas ng iba pa. Kapag higit sa isa ang error, ang paghahambing ng main-plot factor sa mga antas ng subplot ay nangangailangan ng complex variance VC = [MS(error a) + b·MS(error b)] / k, na ang degrees of freedom ay mula sa formula ni Satterthwaite. Sa split plot na may J block at b antas sa subplot, ang paghahambing ng A sa loob ng B ay gumagamit ng b − 1 para sa <em>b</em>, b para sa <em>k</em>, error a = 1 at error b = 2. Ang VarStat ang naglalagay ng mga value na ito kapag nagdagdag ka ng test.</p>\n<h4>Mga pagsubok para sa bawat pinagmulan</h4>\n<p>Tukey, Student–Newman–Keuls, Bonferroni t, t (LSD), Scott–Knott, Waller–Duncan (k-ratio), mga contrast (t, F at Scheffé) at regression sa mga quantitative na antas na may 24 na posibleng term. Hanggang 7 pagsubok bawat pinagmulan. Kapag hindi balanse ang datos kaugnay ng ibang pinagmulan, gaya ng kapag may nawalang plot, mga adjusted mean ang inihahambing, bawat pares gamit ang sarili nitong standard error. Kung hindi, harmonic mean ng bilang ng replicate ang gamit kapag hindi pantay ang mga ito.</p>",
 "help.about": "<p>Ang <b>VarStat</b> ay programa sa estadistika para sa mga eksperimento na gumagana sa anumang modernong browser sa macOS, Windows, Linux at ChromeOS, at bilang naka-install na app. Nananatili sa iyong computer ang lahat ng kalkulasyon.</p>\n<p>Sinusundan ng mga menu, wika ng modelo at pamamaraan nito ang <b>Sisvar</b>, ang programa ni Prof. Daniel Furtado Ferreira (DES/UFLA, Brazil). Ang VarStat ay hiwalay na muling pagpapatupad at hindi kaanib ng UFLA. Kung nakatulong ang mga pamamaraan sa iyong gawain, ito ang mga sangguniang inirerekomenda ng may-akda ng Sisvar:</p>\n<ul><li>Ferreira, D. F. (2019). Sisvar: a computer analysis system to fixed effects split plot type designs. <i>Revista Brasileira de Biometria</i>, 37(4), 529–535.</li>\n      <li>Ferreira, D. F. (2014). Sisvar: a guide for its bootstrap procedures in multiple comparisons. <i>Ciência e Agrotecnologia</i>, 38(2), 109–112.</li>\n      <li>Ferreira, D. F. (2011). Sisvar: a computer statistical analysis system. <i>Ciência e Agrotecnologia</i>, 35(6), 1039–1042.</li></ul>\n<p>Orihinal na Sisvar para sa Windows at Linux: <a href=\"https://des.ufla.br/~danielff/sisvar_windows11.html\" target=\"_blank\" rel=\"noopener\">des.ufla.br/~danielff</a></p>"
 });
 
@@ -4913,7 +4964,12 @@ I18N.add('tl', {
     blocks.push(...modelWarnings(data, fit));
     if (fit.errorList.length === 1 && fit.residual.df > 0 && unbalancedPairs(fit).length) {
       const t3 = type3SS(fit);
-      if (t3.aliased) blocks.push({ type: 'note', text: T('Type III sums of squares are not shown because some factor combinations have no data (aliased effects).') });
+      if (t3.aliased) {
+        const red = redundantTerms(fit);
+        blocks.push({ type: 'note', text: red.length
+          ? T('Type III sums of squares are not shown because the model contains duplicate or redundant terms ({0}).', listSome(red, 4))
+          : T('Type III sums of squares are not shown because some factor combinations have no data (aliased effects).') });
+      }
       else {
         const rows3 = t3.rows.map((r) => [r.label, r.df, r.ss, r.ms, r.F, r.p]);
         rows3.push([fit.residual.label, fit.residual.df, fit.residual.ss, fit.residual.ms, '', '']);
@@ -5172,6 +5228,25 @@ I18N.add('tl', {
     }
     return out;
   }
+  // Detect duplicate or structurally overlapping terms whose sum-to-zero contrast columns are redundant
+  function redundantTerms(fit) {
+    const seen = new Set();
+    const out = [];
+    for (const r of fit.rows) {
+      const t = r.term;
+      const facSet = new Set(t.factors);
+      const win = [...new Set(t.within)].filter((f) => !facSet.has(f));
+      if (t.factors.length !== facSet.size || t.within.some((f) => facSet.has(f))) { if (!out.includes(r.label)) out.push(r.label); continue; }
+      if (win.length > 10) continue;
+      const keys = [];
+      for (let mask = 0; mask < (1 << win.length); mask++) {
+        keys.push([...facSet, ...win.filter((_, j) => mask & (1 << j))].sort().join('\u0001'));
+      }
+      if (keys.some((k) => seen.has(k)) && !out.includes(r.label)) out.push(r.label);
+      keys.forEach((k) => seen.add(k));
+    }
+    return out;
+  }
   function type3SS(fit) {
     const n = fit.n, yc = Array.from(fit.y, (v) => v - fit.ybar);
     const blocks = fit.rows.map((r) => termContrastCols(fit, r.term));
@@ -5197,7 +5272,7 @@ I18N.add('tl', {
     return { aliased: fullRank < p, rows };
   }
 
-  const Anova = { parseModel, parseTerm, makeTerm, fitModel, cellStats, compareMeans, scottKnottGroups, wallerT, contrasts, regressionOnLevels, complexVariance, unfoldRule, mergedCodes, mergedCodesWarning, type3SS, analyze, levelsOf, naturalCompare, isMissing, TRANSFORMS, REG_TERMS, TEST_NAMES };
+  const Anova = { parseModel, parseTerm, makeTerm, fitModel, cellStats, compareMeans, scottKnottGroups, wallerT, contrasts, regressionOnLevels, complexVariance, unfoldRule, mergedCodes, mergedCodesWarning, redundantTerms, type3SS, analyze, levelsOf, naturalCompare, isMissing, TRANSFORMS, REG_TERMS, TEST_NAMES };
   root.Anova = Anova;
   if (typeof module !== 'undefined' && module.exports) module.exports = Anova;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
@@ -5701,7 +5776,7 @@ I18N.add('tl', {
     return { k, N, df, H, tieCorr, p, alpha, groups: groupRows, pairs };
   }
 
-  // ---------------- Friedman + Nemenyi post-hoc ----------------
+  // ---------------- Friedman + pairwise rank post-hoc (tie-adjusted Bonferroni) ----------------
   function friedman(trts, matrix, alpha = 0.05) {
     const k = trts.length;
     if (k < 2) throw new Error(T('Friedman test requires at least 2 treatments.'));
@@ -5725,13 +5800,13 @@ I18N.add('tl', {
     const trtRows = trts.map((label, j) => ({
       label, rankSum: rankSums[j], meanRank: rankSums[j] / b, median: medianOf(complete.map((r) => r[j])),
     }));
-    const se = Math.sqrt((k * (k + 1)) / (6 * b));
+    const se = Math.sqrt(((k * (k + 1)) / (6 * b)) * Math.max(0, tieCorr));
     const m = (k * (k - 1)) / 2;
     const pairs = [];
     for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) {
       const diffMeanRank = trtRows[i].meanRank - trtRows[j].meanRank;
-      const z = se > 0 ? diffMeanRank / se : 0;
-      const pv = 2 * D.pnorm(-Math.abs(z));
+      const z = se > 0 ? diffMeanRank / se : (diffMeanRank === 0 ? 0 : Math.sign(diffMeanRank) * Infinity);
+      const pv = se > 0 ? 2 * D.pnorm(-Math.abs(z)) : (diffMeanRank === 0 ? 1 : 0);
       const pAdj = Math.min(1, pv * m);
       pairs.push({ a: trts[i], b: trts[j], diffMeanRank, z, p: pv, pAdj, significant: pAdj < alpha });
     }
@@ -5780,20 +5855,23 @@ I18N.add('tl', {
   // ---------------- Means chart summary ----------------
   function meansSummary(groups, bar = 'se', alpha = 0.05) {
     const points = groups.map((g) => {
-      const n = g.values.length, mean = L.mean(g.values);
-      let sd = NaN, se = NaN, half = 0;
+      const n = g.values.length, mean = n ? L.mean(g.values) : NaN;
+      let sd = NaN, se = NaN, lo = NaN, hi = NaN;
       if (n > 1) {
         let ss = 0; for (const v of g.values) ss += (v - mean) ** 2;
         sd = Math.sqrt(ss / (n - 1)); se = sd / Math.sqrt(n);
-        half = bar === 'sd' ? sd : bar === 'ci' ? D.qt(1 - alpha / 2, n - 1) * se : se;
+        const half = bar === 'sd' ? sd : bar === 'ci' ? D.qt(1 - alpha / 2, n - 1) * se : se;
+        lo = mean - half; hi = mean + half;
       }
-      return { label: g.label, n, mean, sd, se, lo: mean - half, hi: mean + half };
+      return { label: g.label, n, mean, sd, se, lo, hi };
     });
     return { points, bar, alpha };
   }
 
   // ---------------- Report builders ----------------
   const col = (ds, name) => ds.columns.find((c) => c.name === name);
+  const pctLabel = (alpha) => +(100 * (1 - alpha)).toFixed(2);
+  const barLabelOf = (bar, alpha) => bar === 'sd' ? T('Mean ± SD') : bar === 'ci' ? T('Mean ± {0}% CI', pctLabel(alpha)) : T('Mean ± SE');
   function groupsOf(ds, classVar, yVar) {
     const cv = col(ds, classVar), yc = col(ds, yVar);
     return A.levelsOf(cv.values).map((l) => ({
@@ -5803,7 +5881,7 @@ I18N.add('tl', {
   }
   function meansChartBlock(title, xLabel, yLabel, ms) {
     const xs = ms.points.map((_, i) => i + 1);
-    const barLabel = ms.bar === 'sd' ? T('Mean ± SD') : ms.bar === 'ci' ? T('Mean ± {0}% CI', +(100 * (1 - ms.alpha)).toFixed(2)) : T('Mean ± SE');
+    const barLabel = barLabelOf(ms.bar, ms.alpha);
     return {
       type: 'chart',
       spec: {
@@ -5819,13 +5897,14 @@ I18N.add('tl', {
     };
   }
   function dunnettReport(ds, classVar, responses, control, alpha = 0.05) {
-    const blocks = [{ type: 'heading', level: 2, text: T('Dunnett test (comparisons with a control)') }];
+    const blocks = [];
+    const cl = pctLabel(alpha);
     for (const y of responses) {
       const groups = groupsOf(ds, classVar, y);
       const r = dunnett(groups, control, alpha);
-      blocks.push({ type: 'heading', level: 3, text: T('{0} by {1}', y, classVar) });
+      blocks.push({ type: 'heading', level: 2, text: T('{0} by {1}', y, classVar) });
       blocks.push({ type: 'kv', rows: [[T('Control'), r.control], [T('Control mean'), r.controlMean], [T('Control n'), r.controlN], [T('Error mean square'), r.mse], [T('Error DF'), r.dfE], [T('Critical |t| (Dunnett)'), r.dCrit], [T('Significance level'), r.alpha]] });
-      blocks.push({ type: 'table', columns: [T('Treatment'), 'n', T('Mean'), T('Difference from control'), T('Std. error'), 't', T('Lower CI'), T('Upper CI'), T('Adjusted p'), T('Significant')],
+      blocks.push({ type: 'table', alpha, sigCols: [8], columns: [T('Treatment'), 'n', T('Mean'), T('Difference from control'), T('Std. error'), 't', T('Lower {0}% CI', cl), T('Upper {0}% CI', cl), T('Adjusted p'), T('Significant')],
         kinds: ['text', 'int', 'num', 'num', 'num', 'num', 'num', 'num', 'p', 'text'],
         rows: r.comparisons.map((c) => [c.label, c.n, c.mean, c.diff, c.se, c.t, c.ciLow, c.ciHigh, c.pAdj, c.significant ? T('yes') : T('no')]) });
       blocks.push(meansChartBlock(T('Means — {0}', y), classVar, y, meansSummary(groups, 'se', alpha)));
@@ -5833,22 +5912,23 @@ I18N.add('tl', {
     return blocks;
   }
   function kruskalReport(ds, classVar, responses, alpha = 0.05) {
-    const blocks = [{ type: 'heading', level: 2, text: T('Kruskal–Wallis test') }];
+    const blocks = [];
     for (const y of responses) {
       const r = kruskalWallis(groupsOf(ds, classVar, y), alpha);
-      blocks.push({ type: 'heading', level: 3, text: T('{0} by {1}', y, classVar) });
+      blocks.push({ type: 'heading', level: 2, text: T('{0} by {1}', y, classVar) });
       blocks.push({ type: 'kv', rows: [[T('H (tie-corrected)'), r.H], [T('DF'), r.df], [T('p-value'), r.p, 'p'], [T('Tie correction'), r.tieCorr], [T('Conclusion at α = {0}', alpha), r.p < alpha ? T('Reject H0 (groups differ)') : T('Do not reject H0')]] });
       blocks.push({ type: 'table', title: T('Group ranks'), columns: [T('Level'), 'n', T('Median'), T('Mean rank')], kinds: ['text', 'int', 'num', 'num'], rows: r.groups.map((g) => [g.label, g.n, g.median, g.meanRank]) });
-      if (r.pairs.length) blocks.push({ type: 'table', title: T('Dunn pairwise comparisons (Bonferroni)'), columns: [T('Pair'), T('Rank difference'), 'Z', T('p-value'), T('Adjusted p'), T('Significant')], kinds: ['text', 'num', 'num', 'p', 'p', 'text'], rows: r.pairs.map((p) => [`${p.a} − ${p.b}`, p.diffRank, p.z, p.p, p.pAdj, p.significant ? T('yes') : T('no')]) });
+      if (r.pairs.length) blocks.push({ type: 'table', alpha, noSigCols: [3], sigCols: [4], title: T('Dunn pairwise comparisons (Bonferroni)'), columns: [T('Pair'), T('Rank difference'), 'Z', T('p-value'), T('Adjusted p'), T('Significant')], kinds: ['text', 'num', 'num', 'p', 'p', 'text'], rows: r.pairs.map((p) => [`${p.a} − ${p.b}`, p.diffRank, p.z, p.p, p.pAdj, p.significant ? T('yes') : T('no')]) });
     }
     return blocks;
   }
   function friedmanReport(ds, blockVar, trtVar, responses, alpha = 0.05) {
-    const blocks = [{ type: 'heading', level: 2, text: T('Friedman test') }];
+    const blocks = [];
     const bc = col(ds, blockVar), tc = col(ds, trtVar);
     const blvs = A.levelsOf(bc.values), tlvs = A.levelsOf(tc.values).map(String);
     for (const y of responses) {
       const yc = col(ds, y);
+      let dupCells = 0;
       const matrix = blvs.map((bl) => {
         const row = new Array(tlvs.length).fill(NaN);
         const counts = new Array(tlvs.length).fill(0);
@@ -5858,15 +5938,17 @@ I18N.add('tl', {
           const v = yc.values[i];
           if (tj >= 0 && typeof v === 'number' && isFinite(v)) { row[tj] = (counts[tj] ? row[tj] : 0) + v; counts[tj]++; }
         }
+        if (counts.every((c) => c > 0)) for (const c of counts) if (c > 1) dupCells++;
         return row.map((s, j) => (counts[j] ? s / counts[j] : NaN));
       });
       const r = friedman(tlvs, matrix, alpha);
-      blocks.push({ type: 'heading', level: 3, text: T('{0} by {1} (blocks: {2})', y, trtVar, blockVar) });
+      blocks.push({ type: 'heading', level: 2, text: T('{0} by {1} (blocks: {2})', y, trtVar, blockVar) });
       const kv = [[T('χ² (tie-corrected)'), r.chi2], [T('DF'), r.df], [T('Complete blocks'), r.b], [T('p-value'), r.p, 'p'], [T('Conclusion at α = {0}', alpha), r.p < alpha ? T('Reject H0 (treatments differ)') : T('Do not reject H0')]];
       if (r.dropped) kv.push([T('Incomplete blocks left out'), r.dropped]);
       blocks.push({ type: 'kv', rows: kv });
+      if (dupCells) blocks.push({ type: 'note', text: T('{0} block × treatment cell(s) had duplicate observations and were averaged.', dupCells) });
       blocks.push({ type: 'table', title: T('Treatment ranks'), columns: [T('Level'), T('Rank sum'), T('Mean rank'), T('Median')], kinds: ['text', 'num', 'num', 'num'], rows: r.trts.map((t) => [t.label, t.rankSum, t.meanRank, t.median]) });
-      if (r.pairs.length) blocks.push({ type: 'table', title: T('Pairwise rank comparisons (Bonferroni)'), columns: [T('Pair'), T('Mean rank difference'), 'Z', T('p-value'), T('Adjusted p'), T('Significant')], kinds: ['text', 'num', 'num', 'p', 'p', 'text'], rows: r.pairs.map((p) => [`${p.a} − ${p.b}`, p.diffMeanRank, p.z, p.p, p.pAdj, p.significant ? T('yes') : T('no')]) });
+      if (r.pairs.length) blocks.push({ type: 'table', alpha, noSigCols: [3], sigCols: [4], title: T('Pairwise rank comparisons (Bonferroni)'), columns: [T('Pair'), T('Mean rank difference'), 'Z', T('p-value'), T('Adjusted p'), T('Significant')], kinds: ['text', 'num', 'num', 'p', 'p', 'text'], rows: r.pairs.map((p) => [`${p.a} − ${p.b}`, p.diffMeanRank, p.z, p.p, p.pAdj, p.significant ? T('yes') : T('no')]) });
     }
     return blocks;
   }
@@ -5881,11 +5963,13 @@ I18N.add('tl', {
     ];
   }
   function meansChartReport(ds, classVar, responses, bar = 'se', alpha = 0.05) {
-    const blocks = [{ type: 'heading', level: 2, text: T('Chart of means') }];
+    const blocks = [];
+    const cl = pctLabel(alpha), barLabel = barLabelOf(bar, alpha);
+    const [loLbl, hiLbl] = bar === 'sd' ? [T('Lower (±SD)'), T('Upper (±SD)')] : bar === 'ci' ? [T('Lower {0}% CI', cl), T('Upper {0}% CI', cl)] : [T('Lower (±SE)'), T('Upper (±SE)')];
     for (const y of responses) {
       const ms = meansSummary(groupsOf(ds, classVar, y), bar, alpha);
-      blocks.push({ type: 'heading', level: 3, text: T('{0} by {1}', y, classVar) });
-      blocks.push({ type: 'table', columns: [T('Level'), 'n', T('Mean'), T('Std. dev.'), T('Std. error'), T('Lower'), T('Upper')], kinds: ['text', 'int', 'num', 'num', 'num', 'num', 'num'], rows: ms.points.map((p) => [p.label, p.n, p.mean, p.sd, p.se, p.lo, p.hi]) });
+      blocks.push({ type: 'heading', level: 2, text: T('{0} by {1}', y, classVar) });
+      blocks.push({ type: 'table', title: barLabel, columns: [T('Level'), 'n', T('Mean'), T('Std. dev.'), T('Std. error'), loLbl, hiLbl], kinds: ['text', 'int', 'num', 'num', 'num', 'num', 'num'], rows: ms.points.map((p) => [p.label, p.n, p.mean, p.sd, p.se, p.lo, p.hi]) });
       blocks.push(meansChartBlock(T('Means — {0}', y), classVar, y, ms));
     }
     return blocks;
@@ -6638,9 +6722,9 @@ I18N.add('tl', {
     const hv = hChoice === 'manual' ? h : bw[hChoice || 'h2'].v;
     const k = S.kde(x, kernel, hv, npts);
     return [{ type: 'heading', level: 2, text: T('Kernel density estimate — {0}', name) },
-      { type: 'kv', rows: [[T('Kernel'), k.label], [T('Bandwidth h'), hv], [T('Bandwidth rule'), hChoice === 'manual' ? T('chosen manually') : bw[hChoice || 'h2'].label], ['n', x.length], [T('Points evaluated'), npts]] },
+      { type: 'kv', rows: [[T('Kernel'), T(k.label)], [T('Bandwidth h'), hv], [T('Bandwidth rule'), hChoice === 'manual' ? T('chosen manually') : T(bw[hChoice || 'h2'].label)], ['n', x.length], [T('Points evaluated'), npts]] },
       { type: 'chart', spec: { title: T('Kernel density — {0}', name), xLabel: name, yLabel: T('Density f(x)'), layers: [{ type: 'line', x: k.x, y: k.y }] } },
-      { type: 'table', title: T('Bandwidth options'), columns: [T('Rule'), 'h'], kinds: ['text', 'num'], rows: Object.values(bw).map((b) => [b.label, b.v]), compact: true }];
+      { type: 'table', title: T('Bandwidth options'), columns: [T('Rule'), 'h'], kinds: ['text', 'num'], rows: Object.values(bw).map((b) => [T(b.label), b.v]), compact: true }];
   }
 
   // ---------------- probability calculator ----------------
@@ -6765,7 +6849,7 @@ I18N.add('tl', {
       if (opts.method === 'scottknott') head.push([T('Number of groups'), r.groups]);
       blocks.push({ type: 'kv', rows: head });
       if (opts.method === 'snk') blocks.push({ type: 'table', title: T('Bootstrap critical ranges'), columns: [T('Means in range (p)'), T('Critical q'), T('MSD')], kinds: ['int', 'num', 'num'], rows: r.crits.slice(2).map((c, i) => [i + 2, c, r.dmsP[i + 2]]), compact: true });
-      if (opts.method === 'control') blocks.push({ type: 'table', columns: [T('Treatment'), T('Difference from control'), T('Std. error'), 't', T('Adjusted p (bootstrap)'), T('Significant')], kinds: ['text', 'num', 'num', 'num', 'p', 'text'], rows: r.comparisons.map((c) => [c.label, c.diff, c.se, c.t, c.pAdj, c.significant ? T('yes') : T('no')]) });
+      if (opts.method === 'control') blocks.push({ type: 'table', alpha: r.alpha, sigCols: [4], columns: [T('Treatment'), T('Difference from control'), T('Std. error'), 't', T('Adjusted p (bootstrap)'), T('Significant')], kinds: ['text', 'num', 'num', 'num', 'p', 'text'], rows: r.comparisons.map((c) => [c.label, c.diff, c.se, c.t, c.pAdj, c.significant ? T('yes') : T('no')]) });
       else { blocks.push({ type: 'table', columns: [T('Level'), 'n', T('Mean'), T('Groups')], kinds: ['text', 'int', 'num', 'text'], rows: r.rows.map((x) => [x.label, x.n, x.mean, x.letters]), groupsCol: 3 }); blocks.push({ type: 'note', text: T('Means followed by the same letter do not differ significantly.') }); }
     }
     blocks.push({ type: 'note', text: T('Method: within-group residuals are pooled and resampled with replacement under the complete null hypothesis; the bootstrap quantile of each statistic replaces its tabulated critical value. Resampling uses a fixed seed, so results are reproducible.') });
@@ -6812,19 +6896,28 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
   const tickLabel = (v, step) => { const d = Math.max(0, -Math.floor(Math.log10(step) + 1e-9)); return v.toFixed(Math.min(d, 8)); };
 
   /* spec: { title, xLabel, yLabel, layers: [{type:'bars', bars:[{x0,x1,y}]}, {type:'line', x:[], y:[], dash, cls}, {type:'points', x:[], y:[]}], xDomain?, yDomain? } */
+  const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+  function truncateLabel(s, max) {
+    const str = String(s);
+    if (str.length <= max) return str;
+    return str.slice(0, max - 1).trimEnd() + '…';
+  }
   function render(spec, opts = {}) {
-    const W = opts.width || 640, H = opts.height || 380;
-    const m = { l: 64, r: 20, t: spec.title ? 40 : 18, b: 52 };
+    const W = opts.width || 640, baseH = opts.height || 380;
+    const legendCount = spec.legend && spec.legend.length ? spec.legend.length : 0;
+    const legendH = legendCount ? legendCount * 18 + 8 : 0;
+    const topBase = spec.title ? 40 : 16;
+    const m = { l: 64, r: 20, t: topBase + legendH, b: 52 };
     let xMin = Infinity, xMax = -Infinity, yMin = Infinity, yMax = -Infinity;
     let hasDataY = false;
-    const updX = (v) => { if (isFinite(v)) { if (v < xMin) xMin = v; if (v > xMax) xMax = v; } };
-    const updY = (v) => { if (isFinite(v)) { hasDataY = true; if (v < yMin) yMin = v; if (v > yMax) yMax = v; } };
+    const updX = (v) => { if (isNum(v)) { if (v < xMin) xMin = v; if (v > xMax) xMax = v; } };
+    const updY = (v) => { if (isNum(v)) { hasDataY = true; if (v < yMin) yMin = v; if (v > yMax) yMax = v; } };
     for (const L of spec.layers) {
       if (L.type === 'bars') L.bars.forEach((b) => { updX(b.x0); updX(b.x1); updY(b.y); });
-      else if (L.type === 'errorbars') { for (let i = 0; i < L.x.length; i++) if (isFinite(L.x[i])) { updX(L.x[i]); updY(L.lo[i]); updY(L.hi[i]); } }
-      else { for (let i = 0; i < L.x.length; i++) if (isFinite(L.x[i]) && isFinite(L.y[i])) { updX(L.x[i]); updY(L.y[i]); } }
+      else if (L.type === 'errorbars') { if (L.lo && L.hi) for (let i = 0; i < L.x.length; i++) if (isNum(L.x[i])) { updX(L.x[i]); updY(L.lo[i]); updY(L.hi[i]); } }
+      else { for (let i = 0; i < L.x.length; i++) if (isNum(L.x[i]) && isNum(L.y[i])) { updX(L.x[i]); updY(L.y[i]); } }
     }
-    if (!isFinite(xMin)) { xMin = 0; xMax = 1; }
+    if (!isNum(xMin)) { xMin = 0; xMax = 1; }
     if (!hasDataY) { yMin = 0; yMax = 1; }
     let [x0, x1] = spec.xDomain || [xMin, xMax];
     let [y0, y1] = spec.yDomain || [spec.yNoZero ? yMin : Math.min(0, yMin), spec.yNoZero ? yMax : Math.max(0, yMax)];
@@ -6832,7 +6925,65 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     if (y1 === y0) { y1 = y0 + 1; }
     const padY = (y1 - y0) * 0.06; if (!spec.yDomain) { y1 += padY; if (spec.yNoZero) y0 -= padY; }
     const xt = niceTicks(x0, x1), yt = niceTicks(y0, y1, 5);
-    const X = (v) => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r);
+    const xTicks = (spec.xLabels || xt.ticks.filter((t) => t >= x0 - 1e-12 && t <= x1 + 1e-12).map((t) => [t, tickLabel(t, xt.step)]))
+      .map(([t, lab]) => [t, String(lab)]);
+    const cw = 7.4;
+    const maxYTickChars = yt.ticks.filter((t) => t >= y0 - 1e-12 && t <= y1 + 1e-12).reduce((mx, t) => Math.max(mx, tickLabel(t, yt.step).length), 0);
+    m.l = Math.max(m.l, Math.ceil(maxYTickChars * cw + (spec.yLabel ? 42 : 16)));
+    const xAt = (v, ml, mr) => ml + (v - x0) / (x1 - x0) * (W - ml - mr);
+    const sortedTicks = xTicks.slice().sort((a, b) => a[0] - b[0]);
+    let rotateDeg = 0;
+    let maxChars = Infinity;
+    let flatFits = true;
+    for (let i = 0; i < sortedTicks.length; i++) {
+      const [t, lab] = sortedTicks[i];
+      const cx = xAt(t, m.l, m.r), w = lab.length * cw;
+      if (cx - w / 2 < 4 || cx + w / 2 > W - 4) { flatFits = false; break; }
+      if (i > 0) {
+        const [pt, plab] = sortedTicks[i - 1];
+        const px = xAt(pt, m.l, m.r), pw = plab.length * cw;
+        if (px + pw / 2 + 8 > cx - w / 2) { flatFits = false; break; }
+      }
+    }
+    const tickEntries = xTicks.map(([t, full]) => ({ t, full, disp: full }));
+    if (!flatFits && sortedTicks.length) {
+      maxChars = 22;
+      tickEntries.forEach((e) => { e.disp = truncateLabel(e.full, maxChars); });
+      const calcMinGap = (ml, mr) => {
+        let g = W - ml - mr;
+        for (let i = 1; i < sortedTicks.length; i++) {
+          const d = xAt(sortedTicks[i][0], ml, mr) - xAt(sortedTicks[i - 1][0], ml, mr);
+          if (d < g) g = d;
+        }
+        return g;
+      };
+      const minGap0 = calcMinGap(m.l, m.r);
+      rotateDeg = minGap0 < 26 ? 60 : minGap0 < 72 ? 45 : 35;
+      const rad = rotateDeg * Math.PI / 180;
+      const cosA = Math.cos(rad), sinA = Math.sin(rad);
+      for (let pass = 0; pass < 2; pass++) {
+        let maxLeftOver = 0, maxRightOver = 0;
+        for (const e of tickEntries) {
+          const cx = xAt(e.t, m.l, m.r);
+          const w = e.disp.length * cw;
+          const left = cx - (w * cosA + 6 * sinA);
+          const right = cx + 6 * sinA;
+          if (left < 10) maxLeftOver = Math.max(maxLeftOver, 10 - left);
+          if (right > W - 10) maxRightOver = Math.max(maxRightOver, right - (W - 10));
+        }
+        if (maxLeftOver > 0 && m.l < W * 0.35) m.l = Math.min(Math.round(W * 0.35), Math.ceil(m.l + maxLeftOver));
+        if (maxRightOver > 0 && m.r < W * 0.2) m.r = Math.min(Math.round(W * 0.2), Math.ceil(m.r + maxRightOver));
+      }
+      let maxDrop = 0;
+      for (const e of tickEntries) {
+        const w = e.disp.length * cw;
+        const drop = w * sinA + 12 * cosA;
+        if (drop > maxDrop) maxDrop = drop;
+      }
+      m.b = Math.max(m.b, Math.ceil(14 + maxDrop + (spec.xLabel ? 26 : 12)));
+    }
+    const H = baseH + legendH + Math.max(0, m.b - 52);
+    const X = (v) => xAt(v, m.l, m.r);
     const Y = (v) => H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
     const parts = [];
     parts.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="var(--chart-bg)"/>`);
@@ -6841,38 +6992,46 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
       parts.push(`<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--grid)" stroke-width="1"/>`);
       parts.push(`<text x="${m.l - 8}" y="${Y(t) + 4}" text-anchor="end" class="c-tick" fill="var(--muted)">${tickLabel(t, yt.step)}</text>`);
     });
-    const xTicks = spec.xLabels || xt.ticks.filter((t) => t >= x0 - 1e-12 && t <= x1 + 1e-12).map((t) => [t, tickLabel(t, xt.step)]);
-    xTicks.forEach(([t, lab]) => {
-      parts.push(`<line x1="${X(t)}" x2="${X(t)}" y1="${H - m.b}" y2="${H - m.b + 5}" stroke="var(--muted)"/>`);
-      parts.push(`<text x="${X(t)}" y="${H - m.b + 19}" text-anchor="middle" class="c-tick" fill="var(--muted)">${esc(lab)}</text>`);
+    tickEntries.forEach(({ t, full, disp }) => {
+      const tx = X(t), ty = H - m.b;
+      parts.push(`<line x1="${tx}" x2="${tx}" y1="${ty}" y2="${ty + 5}" stroke="var(--muted)"/>`);
+      const titleEl = disp !== full ? `<title>${esc(full)}</title>` : '';
+      if (rotateDeg) {
+        parts.push(`<text transform="translate(${tx} ${ty + 14}) rotate(-${rotateDeg})" text-anchor="end" dy="0.32em" class="c-tick" fill="var(--muted)">${titleEl}${esc(disp)}</text>`);
+      } else {
+        parts.push(`<text x="${tx}" y="${ty + 19}" text-anchor="middle" class="c-tick" fill="var(--muted)">${titleEl}${esc(disp)}</text>`);
+      }
     });
     parts.push(`<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" stroke="var(--ink)" stroke-width="1"/>`);
     parts.push(`<line x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H - m.b}" stroke="var(--ink)" stroke-width="1"/>`);
     const clip = `vs-clip-${++clipSeq}`;
     parts.push(`<defs><clipPath id="${clip}"><rect x="${m.l}" y="${m.t - 2}" width="${W - m.l - m.r}" height="${H - m.t - m.b + 2}"/></clipPath></defs><g clip-path="url(#${clip})">`);
     for (const L of spec.layers) {
-      if (L.type === 'bars') L.bars.forEach((b) => { if (isFinite(b.x0) && isFinite(b.x1) && isFinite(b.y)) parts.push(`<rect x="${X(b.x0) + 0.5}" y="${Y(b.y)}" width="${Math.max(0, X(b.x1) - X(b.x0) - 1)}" height="${Math.max(0, Y(y0 > 0 ? y0 : 0) - Y(b.y))}" fill="var(--bar)" stroke="var(--bar-edge)" stroke-width="1"/>`); });
+      if (L.type === 'bars') L.bars.forEach((b) => { if (isNum(b.x0) && isNum(b.x1) && isNum(b.y)) parts.push(`<rect x="${X(b.x0) + 0.5}" y="${Y(b.y)}" width="${Math.max(0, X(b.x1) - X(b.x0) - 1)}" height="${Math.max(0, Y(y0 > 0 ? y0 : 0) - Y(b.y))}" fill="var(--bar)" stroke="var(--bar-edge)" stroke-width="1"/>`); });
       if (L.type === 'line') {
-        const pts = L.x.map((x, i) => [x, L.y[i]]).filter((p) => isFinite(p[0]) && isFinite(p[1]));
+        const pts = L.x.map((x, i) => [x, L.y[i]]).filter((p) => isNum(p[0]) && isNum(p[1]));
         if (pts.length) parts.push(`<polyline fill="none" stroke="${L.color || 'var(--accent)'}" stroke-width="${L.width || 2.25}" ${L.dash ? 'stroke-dasharray="6 4"' : ''} stroke-linejoin="round" points="${pts.map((p) => X(p[0]).toFixed(2) + ',' + Y(p[1]).toFixed(2)).join(' ')}"/>`);
       }
-      if (L.type === 'errorbars') L.x.forEach((x, i) => { if (isFinite(x) && isFinite(L.lo[i]) && isFinite(L.hi[i])) { const cx = X(x), y1 = Y(L.lo[i]), y2 = Y(L.hi[i]), col = L.color || 'var(--accent)'; parts.push(`<line x1="${cx}" x2="${cx}" y1="${y1}" y2="${y2}" stroke="${col}" stroke-width="1.75"/><line x1="${cx - 6}" x2="${cx + 6}" y1="${y1}" y2="${y1}" stroke="${col}" stroke-width="1.75"/><line x1="${cx - 6}" x2="${cx + 6}" y1="${y2}" y2="${y2}" stroke="${col}" stroke-width="1.75"/>`); } });
-      if (L.type === 'points') L.x.forEach((x, i) => { if (isFinite(x) && isFinite(L.y[i])) parts.push(`<circle cx="${X(x)}" cy="${Y(L.y[i])}" r="4.5" fill="var(--chart-bg)" stroke="${L.color || 'var(--ink)'}" stroke-width="2"/>`); });
+      if (L.type === 'errorbars' && L.lo && L.hi) L.x.forEach((x, i) => { if (isNum(x) && isNum(L.lo[i]) && isNum(L.hi[i])) { const cx = X(x), y1 = Y(L.lo[i]), y2 = Y(L.hi[i]), col = L.color || 'var(--accent)'; parts.push(`<line x1="${cx}" x2="${cx}" y1="${y1}" y2="${y2}" stroke="${col}" stroke-width="1.75"/><line x1="${cx - 6}" x2="${cx + 6}" y1="${y1}" y2="${y1}" stroke="${col}" stroke-width="1.75"/><line x1="${cx - 6}" x2="${cx + 6}" y1="${y2}" y2="${y2}" stroke="${col}" stroke-width="1.75"/>`); } });
+      if (L.type === 'points') L.x.forEach((x, i) => { if (isNum(x) && isNum(L.y[i])) parts.push(`<circle cx="${X(x)}" cy="${Y(L.y[i])}" r="4.5" fill="var(--chart-bg)" stroke="${L.color || 'var(--ink)'}" stroke-width="2"/>`); });
     }
     parts.push('</g>');
     if (spec.xLabel) parts.push(`<text x="${(m.l + W - m.r) / 2}" y="${H - 12}" text-anchor="middle" class="c-label" fill="var(--ink)">${esc(spec.xLabel)}</text>`);
     if (spec.yLabel) parts.push(`<text transform="translate(16 ${(m.t + H - m.b) / 2}) rotate(-90)" text-anchor="middle" class="c-label" fill="var(--ink)">${esc(spec.yLabel)}</text>`);
-    if (spec.legend && spec.legend.length) {
-      let lx = W - m.r - 8, ly = m.t + 6;
+    if (legendCount) {
+      const lx = W - m.r, ly = topBase + 6;
+      parts.push('<g class="c-legend">');
       spec.legend.slice().reverse().forEach((g, i) => {
         parts.push(`<g transform="translate(${lx} ${ly + i * 18})"><text x="-22" y="4" text-anchor="end" class="c-tick" fill="var(--ink)">${esc(g.label)}</text><line x1="-18" x2="0" y1="0" y2="0" stroke="${g.color || 'var(--accent)'}" stroke-width="2.5" ${g.dash ? 'stroke-dasharray="6 4"' : ''}/></g>`);
       });
+      parts.push('</g>');
     }
-    return `<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(spec.title || 'chart')}" class="chart-svg">${parts.join('')}</svg>`;
+    return `<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(spec.title || (typeof T === 'function' ? T('chart') : 'chart'))}" class="chart-svg">${parts.join('')}</svg>`;
   }
 
   // Export a standalone SVG string with concrete colors (light palette by default for HTML/Word/print)
   function standalone(svgEl, { light = true } = {}) {
+    if (!svgEl) return '';
     const cs = light ? null : getComputedStyle(svgEl);
     const vars = Object.keys(LIGHT_VARS);
     let s = svgEl.outerHTML;
@@ -6883,15 +7042,22 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
   }
   function toPNG(svgEl, scale = 2) {
     return new Promise((resolve, reject) => {
+      const fail = () => reject(new Error(typeof T === 'function' ? T('PNG export failed') : 'PNG export failed'));
+      if (!svgEl) return fail();
+      const vb = svgEl.viewBox && svgEl.viewBox.baseVal;
+      const w = (vb && vb.width) || svgEl.clientWidth || 640;
+      const h = (vb && vb.height) || svgEl.clientHeight || 380;
+      if (!(w > 0 && h > 0)) return fail();
       const s = standalone(svgEl);
       const img = new Image();
-      const vb = svgEl.viewBox.baseVal;
       img.onload = () => {
-        const c = document.createElement('canvas'); c.width = vb.width * scale; c.height = vb.height * scale;
-        const ctx = c.getContext('2d'); ctx.scale(scale, scale); ctx.drawImage(img, 0, 0);
-        c.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG export failed'))), 'image/png');
+        const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * scale)); c.height = Math.max(1, Math.round(h * scale));
+        const ctx = c.getContext('2d');
+        if (!ctx) return fail();
+        ctx.scale(scale, scale); ctx.drawImage(img, 0, 0, w, h);
+        c.toBlob((b) => (b ? resolve(b) : fail()), 'image/png');
       };
-      img.onerror = () => reject(new Error('PNG export failed'));
+      img.onerror = fail;
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
     });
   }
@@ -6930,7 +7096,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
   let persistWarned = false;
   function persist() {
     try { localStorage.setItem(STORE, JSON.stringify({ ds: S.ds, dsName: S.dsName, report: S.report.slice(-60), settings: S.settings })); persistWarned = false; }
-    catch (e) { if (!persistWarned) { persistWarned = true; toast(T('Could not save session in browser storage (storage may be full).')); } }
+    catch (e) { if (!persistWarned) { persistWarned = true; toast(T('Could not save session in browser storage (storage may be full).'), { alert: true }); } }
   }
   function restore() {
     try { const raw = localStorage.getItem(STORE); if (!raw) return false; const o = JSON.parse(raw); if (!o || !o.ds || !Array.isArray(o.ds.columns)) return false; Object.assign(S, { ds: o.ds, dsName: o.dsName || T('Untitled'), report: Array.isArray(o.report) ? o.report : [], settings: { ...S.settings, ...(o.settings || {}) } }); return true; } catch (e) { return false; }
@@ -6955,14 +7121,21 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
   }
 
   // ---------- toast / busy ----------
-  let toastTimer;
-  function toast(msg) { let t = $('.toast'); if (!t) { t = h('div', { class: 'toast', role: 'status' }); document.body.append(t); } t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), Math.min(15000, Math.max(3200, 70 * msg.length))); }
+  let toastTimer, activeToastGuard = null;
+  function toast(msg, opts) {
+    let t = $('.toast');
+    if (!t) { t = h('div', { class: 'toast', role: 'status' }); document.body.append(t); }
+    activeToastGuard = null;
+    t.setAttribute('role', opts && opts.alert ? 'alert' : 'status');
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), Math.min(15000, Math.max(3200, 70 * msg.length)));
+  }
   function busy(label, fn) {
     const b = h('div', { class: 'busy' }, h('div', null, label || T('Computing…')));
     document.body.append(b);
     return new Promise((res) => setTimeout(() => { try { res(fn()); } catch (e) { console.error(e); showError(e); res(null); } finally { b.remove(); } }, 30));
   }
-  function showError(e) { toast((e && e.message) || String(e)); }
+  function showError(e) { toast((e && e.message) || String(e), { alert: true }); }
 
   // ---------- saving files ----------
   async function saveFile(filename, data, mime) {
@@ -7005,18 +7178,40 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
 
   // ---------- data undo / redo ----------
   const MAX_UNDO = 50;
-  let undoStack = [], redoStack = [];
+  let undoStack = [], redoStack = [], historyVersion = 0;
+  function syncMenuStates() {
+    document.querySelectorAll('#menubar .dropdown button[role="menuitem"]').forEach((b) => {
+      if (b._isDisabled) {
+        const dis = !!b._isDisabled();
+        b.disabled = dis;
+        b.setAttribute('aria-disabled', dis ? 'true' : 'false');
+      }
+    });
+    if (activeToastGuard) activeToastGuard();
+  }
   function pushUndo(label) {
     undoStack.push({ ds: snapshot(), dsName: S.dsName, label });
     if (undoStack.length > MAX_UNDO) undoStack.shift();
     redoStack = [];
+    historyVersion++;
+    syncMenuStates();
   }
   function applyHistory(from, to, fmtMsg, emptyMsg) {
     if (!from.length) { toast(emptyMsg); return false; }
+    const wrap = $('#grid');
+    const st = wrap ? wrap.scrollTop : 0, sl = wrap ? wrap.scrollLeft : 0;
+    const ae = document.activeElement;
+    const focused = ae && ae.tagName === 'INPUT' && ae.dataset.r !== undefined && wrap && wrap.contains(ae) ? [ae.dataset.r, ae.dataset.c] : null;
     const item = from.pop();
     to.push({ ds: snapshot(), dsName: S.dsName, label: item.label });
     S.ds = item.ds; S.dsName = item.dsName;
-    renderGrid(); persist();
+    historyVersion++;
+    renderGrid(); persist(); syncMenuStates();
+    if (wrap) { wrap.scrollTop = st; wrap.scrollLeft = sl; }
+    if (focused) {
+      const nx = document.querySelector(`#grid input[data-r="${focused[0]}"][data-c="${focused[1]}"]`);
+      if (nx) nx.focus({ preventScroll: true });
+    }
     toast(fmtMsg(item.label));
     return true;
   }
@@ -7026,9 +7221,9 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
   // ---------- data loading ----------
   function setDataset(ds, name, { silent } = {}) {
     S.ds = { columns: ds.columns }; S.dsName = name || T('Untitled'); S.dsToken++;
-    undoStack = []; redoStack = [];
+    undoStack = []; redoStack = []; historyVersion++;
     renderLimit = MAX_RENDER;
-    renderGrid(); persist();
+    renderGrid(); persist(); syncMenuStates();
     if (silent) return;
     const notes = [T('Opened {0}: {1} variables, {2} rows', S.dsName, S.ds.columns.length, nRows())];
     if (ds.filledCells) notes.push(T('Empty cells filled from merged cells: {0}.', ds.filledCells));
@@ -7043,8 +7238,9 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     return new Promise((resolve) => {
       let chosen = names[0], settled = false;
       const done = (val) => { if (!settled) { settled = true; resolve(val); } };
-      const lb = listbox(names.map((n) => ({ value: n, label: n })), { selected: [chosen], onActivate: (v, dbl) => { chosen = v; if (dbl) { done(chosen); dlg.close(); } } });
-      const dlg = dialog({ title: T('Choose a worksheet'), narrow: true, body: [h('p', { class: 'note', style: { margin: 0 } }, T('This workbook contains multiple sheets. Choose one to open.')), lb],
+      const noteId = nid('lbl');
+      const lb = listbox(names.map((n) => ({ value: n, label: n })), { selected: [chosen], labelledBy: noteId, onActivate: (v, dbl) => { chosen = v; if (dbl) { done(chosen); dlg.close(); } } });
+      const dlg = dialog({ title: T('Choose a worksheet'), narrow: true, body: [h('p', { id: noteId, class: 'note', style: { margin: 0 } }, T('This workbook contains multiple sheets. Choose one to open.')), lb],
         actions: [{ label: T('Cancel'), onClick: (close) => { done(null); close(); } }, { label: T('Open'), primary: true, onClick: (close) => { done(chosen); close(); } }],
         onClose: () => done(null) });
     });
@@ -7099,8 +7295,19 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     if (!S.ds.columns.length) { wrap.append(h('div', { class: 'report-empty', style: { margin: '16px' } }, T('No data yet. Use File → Open data file, open an example, or paste from a spreadsheet.'))); return; }
     const n = nRows();
     const thead = h('thead', null, h('tr', null, h('th', { class: 'corner' }, '#'), S.ds.columns.map((c, j) => h('th', null,
-      h('div', { class: 'colh', title: T('Click to rename, change type or delete'), onclick: () => columnDialog(j) }, h('span', { class: 'typetag' + (c.type === 'text' ? ' t' : '') }, c.type === 'text' ? T('T') : T('N')), c.name)))));
+      h('div', {
+        class: 'colh',
+        role: 'button',
+        tabindex: '0',
+        title: T('Click to rename, change type or delete'),
+        onclick: () => columnDialog(j),
+        onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); columnDialog(j); } },
+      }, h('span', { class: 'typetag' + (c.type === 'text' ? ' t' : '') }, c.type === 'text' ? T('T') : T('N')), c.name)))));
     const tbody = h('tbody');
+    tbody.addEventListener('focusin', (e) => {
+      const inpEl = e.target;
+      if (inpEl && inpEl.tagName === 'INPUT' && inpEl.dataset.r !== undefined) inpEl.dataset.initial = inpEl.value;
+    });
     tbody.addEventListener('change', (e) => {
       const inpEl = e.target;
       if (inpEl && inpEl.tagName === 'INPUT' && inpEl.dataset.r !== undefined) editCell(+inpEl.dataset.r, +inpEl.dataset.c, inpEl);
@@ -7137,17 +7344,19 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     if (raw === '') nextVal = null;
     else if (c.type === 'numeric') {
       const val = Data.parseCellNumber(raw, preferDC);
-      if (!isFinite(val)) { toast(T('"{0}" is not a number. Change {1} to a text variable to enter labels.', raw, c.name)); inp.value = c.values[i] ?? ''; return; }
+      if (!isFinite(val)) { toast(T('"{0}" is not a number. Change {1} to a text variable to enter labels.', raw, c.name), { alert: true }); inp.value = c.values[i] ?? ''; inp.dataset.initial = inp.value; return; }
       nextVal = val;
     } else nextVal = raw;
     const prevVal = i < c.values.length ? (c.values[i] === undefined ? null : c.values[i]) : null;
     const prevText = c.texts ? (c.texts[i] === undefined ? null : c.texts[i]) : null;
     const nextText = c.texts ? (raw === '' ? null : raw) : null;
-    if (Object.is(prevVal, nextVal) && prevText === nextText) return;
+    if (Object.is(prevVal, nextVal) && prevText === nextText) { inp.dataset.initial = inp.value; return; }
     pushUndo(T('edit cell'));
     while (c.values.length <= i) c.values.push(null);
     c.values[i] = nextVal;
     if (c.texts) c.texts[i] = nextText;
+    inp.defaultValue = inp.value;
+    inp.dataset.initial = inp.value;
     inp.parentElement.classList.toggle('missing', raw === '');
     persist();
   }
@@ -7155,7 +7364,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
   // ---------- report ----------
   function addEntry(title, blocks, opts = {}) {
     const entry = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title, time: new Date().toISOString(), blocks, example: !!opts.example, source: S.dsName };
-    S.report.push(entry); persist(); renderReport(entry.id); switchTab('report');
+    S.report.push(entry); if (activeToastGuard) activeToastGuard(); persist(); renderReport(entry.id); switchTab('report');
     return entry;
   }
   const snapshot = () => ({ columns: S.ds.columns.map((c) => ({ name: c.name, type: c.type, values: c.values.slice(), ...(c.texts ? { texts: c.texts.slice() } : {}), ...(c.copied ? { copied: c.copied.slice() } : {}) })) });
@@ -7205,11 +7414,29 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
       }
       case 'table': {
         const kinds = b.kinds || [];
+        const cols = b.columns || [];
+        const alpha = typeof b.alpha === 'number' && Number.isFinite(b.alpha) ? b.alpha : 0.05;
+        const sigAllow = Array.isArray(b.sigCols) ? new Set(b.sigCols) : null;
+        const sigSkip = Array.isArray(b.noSigCols) ? new Set(b.noSigCols) : null;
+        const hasAdjP = cols.some((c, i) => kinds[i] === 'p' && c === T('Adjusted p'));
+        const sigTextCol = cols.findIndex((c) => c === T('Significant'));
+        const isSigCell = (r, v, ci, k) => {
+          if (k !== 'p' || typeof v !== 'number' || !Number.isFinite(v)) return false;
+          if (sigAllow && !sigAllow.has(ci)) return false;
+          if (sigSkip && sigSkip.has(ci)) return false;
+          if (!sigAllow && !sigSkip && hasAdjP && cols[ci] === T('p-value')) return false;
+          if (sigTextCol >= 0) {
+            const sv = r[sigTextCol];
+            if (sv === T('no') || sv === false) return false;
+            if (sv === T('yes') || sv === true) return true;
+          }
+          return v < alpha;
+        };
         const t = h('table', { class: 'res' }, b.title ? h('caption', null, b.title) : null,
-          h('thead', null, h('tr', null, b.columns.map((c) => h('th', null, c)))),
+          h('thead', null, h('tr', null, cols.map((c, ci) => h('th', { class: ci === b.groupsCol ? 'grp' : undefined }, c)))),
           h('tbody', null, b.rows.map((r, ri) => h('tr', { class: b.emphasizeLast && ri === b.rows.length - 1 ? 'em' : '' }, r.map((v, ci) => {
             const k = kinds[ci] || (typeof v === 'number' ? 'num' : 'text');
-            const cls = ci === b.groupsCol ? 'grp' : (k === 'text' || typeof v === 'string' && ci === 0) ? 'txt' : (k === 'p' && typeof v === 'number' && v < 0.05 ? 'sig' : '');
+            const cls = ci === b.groupsCol ? 'grp' : (k === 'text' || typeof v === 'string' && ci === 0) ? 'txt' : (isSigCell(r, v, ci, k) ? 'sig' : '');
             return h('td', { class: cls }, fmt(v, k));
           })))));
         return h('div', { class: 'tbl-wrap' }, t);
@@ -7247,7 +7474,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
       h('div', { class: 'chart-tools' },
         h('button', { class: 'btn sm', onclick: () => { edit.hidden = !edit.hidden; } }, T('Edit labels')),
         h('button', { class: 'btn sm', onclick: () => saveFile(name() + '.svg', Charts.standalone(svg()), 'image/svg+xml') }, T('Save SVG')),
-        h('button', { class: 'btn sm', onclick: async () => { try { saveFile(name() + '.png', await Charts.toPNG(svg())); } catch (e) { showError(e); } } }, T('Save PNG'))),
+        h('button', { class: 'btn sm', onclick: async () => { try { await saveFile(name() + '.png', await Charts.toPNG(svg())); } catch (e) { showError(e); } } }, T('Save PNG'))),
       edit);
   }
   // plain-text & HTML export of entries
@@ -7275,15 +7502,27 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     return clone.outerHTML;
   }
   function reportDocument() {
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const title = esc(T('VarStat report'));
     const parts = S.report.map((e) => entryHTML(e, document.getElementById('e-' + e.id)));
-    const css = `body{font-family:Helvetica,Arial,sans-serif;font-size:13px;color:#18261f;max-width:960px;margin:24px auto;padding:0 16px}h1{font-size:19px;border-bottom:1px solid #999;padding-bottom:4px}h2{font-size:16px}h3,h4,h5{font-size:14px}.entry{margin-bottom:28px}.stamp{color:#666;font-size:11px;margin-left:8px}table{border-collapse:collapse;margin:6px 0}caption{text-align:left;font-weight:bold;padding-bottom:4px}th{border-top:1.5px solid #000;border-bottom:1px solid #000;padding:4px 9px;text-align:right}th:first-child,td:first-child{text-align:left}td{padding:3px 9px;text-align:right;border-bottom:1px solid #ddd;font-family:Menlo,Consolas,monospace;font-size:12px}tr:last-child td{border-bottom:1.5px solid #000}td.txt{font-family:inherit;text-align:left}td.grp{font-weight:bold;text-align:left}.kv{display:grid;grid-template-columns:max-content max-content;gap:2px 16px}.kv.two{grid-template-columns:1fr 1fr}.kv.two>div{display:flex;justify-content:space-between;gap:10px}.v{font-family:Menlo,Consolas,monospace}.note{color:#555}.warning{background:#f8ebd2;padding:5px 9px}.example-tag{font-size:10px;color:#8a5300;margin-left:6px}svg{max-width:100%;height:auto}`;
-    return `<!doctype html><html><head><meta charset="utf-8"><title>VarStat report</title><style>${css}</style></head><body><p style="color:#666">VarStat report · ${new Date().toLocaleString()}</p>${parts.join('\n')}</body></html>`;
+    const css = `body{font-family:Helvetica,Arial,sans-serif;font-size:13px;color:#18261f;max-width:960px;margin:24px auto;padding:0 16px}h1{font-size:19px;border-bottom:1px solid #999;padding-bottom:4px}h2{font-size:16px}h3,h4,h5{font-size:14px}.entry{margin-bottom:28px}.stamp{color:#666;font-size:11px;margin-left:8px}table{border-collapse:collapse;margin:6px 0}caption{text-align:left;font-weight:bold;padding-bottom:4px}th{border-top:1.5px solid #000;border-bottom:1px solid #000;padding:4px 9px;text-align:right}th:first-child,td:first-child,th.grp{text-align:left}td{padding:3px 9px;text-align:right;border-bottom:1px solid #ddd;font-family:Menlo,Consolas,monospace;font-size:12px}tr:last-child td{border-bottom:1.5px solid #000}td.txt{font-family:inherit;text-align:left}td.grp{font-weight:bold;text-align:left}.kv{display:grid;grid-template-columns:max-content max-content;gap:2px 16px}.kv.two{grid-template-columns:1fr 1fr}.kv.two>div{display:flex;justify-content:space-between;gap:10px}.v{font-family:Menlo,Consolas,monospace}.note{color:#555}.warning{background:#f8ebd2;padding:5px 9px}.example-tag{font-size:10px;color:#8a5300;margin-left:6px}svg{max-width:100%;height:auto}`;
+    return `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title><style>${css}</style></head><body><p style="color:#666">${title} · ${esc(new Date().toLocaleString())}</p>${parts.join('\n')}</body></html>`;
   }
 
   // ---------- tabs ----------
   function switchTab(t) { S.tab = t; $('.panes').dataset.tab = t; document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t)); }
 
   // ---------- generic dialog ----------
+  function wireListboxLabels(root) {
+    root.querySelectorAll('.listbox:not([aria-labelledby]):not([aria-label])').forEach((lb) => {
+      const fld = lb.closest('.field');
+      const lbl = fld && fld.querySelector(':scope > .lbl, :scope > label');
+      if (lbl) {
+        if (!lbl.id) lbl.id = nid('lbl');
+        lb.setAttribute('aria-labelledby', lbl.id);
+      }
+    });
+  }
   const dialogStack = [];
   function dialog({ title, body, actions = [], narrow, onClose }) {
     const prevFocus = document.activeElement;
@@ -7313,6 +7552,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     const dlg = h('div', { class: 'dialog' + (narrow ? ' narrow' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
       h('div', { class: 'dlg-head' }, h('h3', null, title), h('button', { class: 'btn ghost x', onclick: close, 'aria-label': T('Close') }, '✕')),
       h('div', { class: 'dlg-body' }, body), foot);
+    wireListboxLabels(dlg);
     const scrim = h('div', { class: 'scrim', onmousedown: (e) => { if (e.target === scrim) close(); } }, dlg);
     const entry = { dlg, close };
     dialogStack.push(entry);
@@ -7323,11 +7563,11 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     return { close, setActions, body: dlg.querySelector('.dlg-body'), foot };
   }
   // listbox widget: items [{value,label,meta,disabled}], multi selection
-  function listbox(items, { multi = false, selected = [], onChange, onActivate, empty = T('Nothing to show') } = {}) {
+  function listbox(items, { multi = false, selected = [], onChange, onActivate, empty = T('Nothing to show'), labelledBy, label } = {}) {
     const sel = new Set(selected);
     let activeIdx = items.findIndex((it) => !it.disabled && sel.has(it.value));
     if (activeIdx < 0) activeIdx = items.findIndex((it) => !it.disabled);
-    const box = h('div', { class: 'listbox', role: 'listbox', 'aria-multiselectable': multi ? 'true' : 'false', tabindex: '0' });
+    const box = h('div', { class: 'listbox', role: 'listbox', 'aria-multiselectable': multi ? 'true' : 'false', 'aria-labelledby': labelledBy || undefined, 'aria-label': label || undefined, tabindex: '0' });
     const toggleItem = (idx, dbl = false) => {
       const it = items[idx];
       if (!it || it.disabled) return;
@@ -7478,7 +7718,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     const items = (window.EXAMPLES || []).map((e) => ({ value: e.file, label: e.file, meta: T(e.design) }));
     let chosen = null;
     const desc = h('div', { class: 'callout' }, T('Pick an example to see what it contains.'));
-    const lb = listbox(items, { onActivate: (v, dbl) => { chosen = v; const e = window.EXAMPLES.find((x) => x.file === v); desc.textContent = T(e.desc); if (dbl) go(); } });
+    const lb = listbox(items, { label: T('Open an example dataset'), onActivate: (v, dbl) => { chosen = v; const e = window.EXAMPLES.find((x) => x.file === v); desc.textContent = T(e.desc); if (dbl) go(); } });
     let dlgRef;
     const go = () => { const e = window.EXAMPLES.find((x) => x.file === chosen); if (!e) return toast(T('Choose an example.')); setDataset(Data.parseDelimited(e.csv), e.file); dlgRef.close(); switchTab('data'); };
     dlgRef = dialog({ title: T('Open an example dataset'), body: [h('p', { class: 'note', style: { margin: 0 } }, T('Sample datasets made for VarStat from simulated data, plus Fisher’s iris data.')), h('div', { class: 'cols2' }, lb, desc)], actions: [{ label: T('Open'), primary: true, onClick: go }] });
@@ -7508,8 +7748,8 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
       [T('Save data as CSV'), '', () => requireData() && exportCSV(), 'CmdOrCtrl+S'],
       [T('Save data as Excel (.xlsx)'), '', () => requireData() && exportXLSX()],
       '-', T('Edit data'),
-      [T('Undo data edit'), '', undoData],
-      [T('Redo data edit'), '', redoData],
+      [T('Undo data edit'), 'Ctrl+Z', undoData, null, { disabled: () => !undoStack.length }],
+      [T('Redo data edit'), 'Ctrl+Shift+Z', redoData, null, { disabled: () => !redoStack.length }],
       [T('Compute new variable…'), '', computeDialog],
       [T('Add empty variable…'), '', addVariableDialog],
       [T('Add rows…'), '', addRowsDialog],
@@ -7549,11 +7789,31 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
   ];
   function toastUndo(msg, undo) {
     toast(msg);
-    const t = $('.toast'); const b = h('button', { class: 'btn sm', style: { marginLeft: '12px' }, onclick: () => { undo(); t.hidden = true; } }, T('Undo')); t.append(b);
+    const t = $('.toast');
+    const isDataUndo = undo === undoData;
+    const expectedTop = isDataUndo ? undoStack[undoStack.length - 1] : null;
+    const expectedVer = isDataUndo ? historyVersion : null;
+    const expectedReport = !isDataUndo ? S.report : null;
+    const isStale = () => (isDataUndo ? (!expectedTop || historyVersion !== expectedVer || undoStack[undoStack.length - 1] !== expectedTop) : (S.report !== expectedReport || S.report.length !== 0));
+    const b = h('button', {
+      class: 'btn sm',
+      style: { marginLeft: '12px' },
+      onclick: () => {
+        if (b.disabled || b.getAttribute('aria-disabled') === 'true' || isStale()) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); return; }
+        activeToastGuard = null;
+        undo();
+        t.hidden = true;
+      },
+    }, T('Undo'));
+    activeToastGuard = () => {
+      if (isStale()) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); }
+    };
+    t.append(b);
   }
   function applyStaticText() {
     document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = T(el.dataset.i18n); });
     document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = T(el.dataset.i18nTitle); });
+    document.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', T(el.dataset.i18nAria)); });
     document.documentElement.lang = { en: 'en', pt: 'pt-BR', es: 'es', tl: 'tl' }[I18N.lang] || 'en';
   }
   function syncNativeMenus() {
@@ -7586,18 +7846,29 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
       for (const it of items) {
         if (it === '-') dd.append(h('hr'));
         else if (typeof it === 'string') dd.append(h('div', { class: 'sub-label' }, it));
-        else dd.append(h('button', { role: 'menuitem', onclick: () => { closeMenus(); it[2](); } }, h('span', null, it[0]), it[1] ? h('small', null, it[1]) : null));
+        else {
+          const opts = it[4];
+          const btn = h('button', { role: 'menuitem', onclick: () => { if (btn.disabled || btn.getAttribute('aria-disabled') === 'true') return; closeMenus(); it[2](); } }, h('span', null, it[0]), it[1] ? h('small', null, it[1]) : null);
+          if (opts && opts.disabled) {
+            btn._isDisabled = opts.disabled;
+            const dis = !!opts.disabled();
+            btn.disabled = dis;
+            btn.setAttribute('aria-disabled', dis ? 'true' : 'false');
+          }
+          dd.append(btn);
+        }
       }
-      const trigger = h('button', { 'aria-haspopup': 'true', 'aria-expanded': 'false', onclick: (e) => { e.stopPropagation(); const open = m.classList.contains('open'); closeMenus(); if (!open) { m.classList.add('open'); trigger.setAttribute('aria-expanded', 'true'); } }, onmouseenter: () => { if (document.querySelector('.menu.open') && !m.classList.contains('open')) { closeMenus(); m.classList.add('open'); trigger.setAttribute('aria-expanded', 'true'); } } }, name);
+      const openMenu = (menuEl, trigEl) => { closeMenus(); syncMenuStates(); menuEl.classList.add('open'); trigEl.setAttribute('aria-expanded', 'true'); };
+      const trigger = h('button', { 'aria-haspopup': 'true', 'aria-expanded': 'false', onclick: (e) => { e.stopPropagation(); const open = m.classList.contains('open'); closeMenus(); if (!open) openMenu(m, trigger); }, onmouseenter: () => { if (document.querySelector('.menu.open') && !m.classList.contains('open')) openMenu(m, trigger); } }, name);
       const m = h('div', { class: 'menu' }, trigger, dd);
       m.addEventListener('keydown', (e) => {
         const menus = [...bar.querySelectorAll('.menu')];
         const mi = menus.indexOf(m);
-        const menuItems = [...dd.querySelectorAll('button[role="menuitem"]')];
+        const menuItems = [...dd.querySelectorAll('button[role="menuitem"]:not([disabled]):not([aria-disabled="true"])')];
         const fi = menuItems.indexOf(document.activeElement);
-        if (e.key === 'ArrowRight') { e.preventDefault(); const nx = menus[(mi + 1) % menus.length]; closeMenus(); nx.classList.add('open'); nx.querySelector('button').setAttribute('aria-expanded', 'true'); nx.querySelector('button').focus(); }
-        else if (e.key === 'ArrowLeft') { e.preventDefault(); const pv = menus[(mi - 1 + menus.length) % menus.length]; closeMenus(); pv.classList.add('open'); pv.querySelector('button').setAttribute('aria-expanded', 'true'); pv.querySelector('button').focus(); }
-        else if (e.key === 'ArrowDown') { e.preventDefault(); if (!m.classList.contains('open')) { closeMenus(); m.classList.add('open'); trigger.setAttribute('aria-expanded', 'true'); } if (menuItems.length) menuItems[(fi + 1) % menuItems.length].focus(); }
+        if (e.key === 'ArrowRight') { e.preventDefault(); const nx = menus[(mi + 1) % menus.length]; const nb = nx.querySelector('button'); openMenu(nx, nb); nb.focus(); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); const pv = menus[(mi - 1 + menus.length) % menus.length]; const pb = pv.querySelector('button'); openMenu(pv, pb); pb.focus(); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); if (!m.classList.contains('open')) openMenu(m, trigger); const enabled = [...dd.querySelectorAll('button[role="menuitem"]:not([disabled]):not([aria-disabled="true"])')]; if (enabled.length) enabled[(enabled.indexOf(document.activeElement) + 1) % enabled.length].focus(); }
         else if (e.key === 'ArrowUp') { e.preventDefault(); if (m.classList.contains('open') && menuItems.length) menuItems[fi <= 0 ? menuItems.length - 1 : fi - 1].focus(); }
       });
       bar.append(m);
@@ -7645,11 +7916,19 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     document.addEventListener('dragover', (e) => e.preventDefault());
     document.addEventListener('drop', async (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) { try { await openFile(f); } catch (er) { showError(er); } } });
     document.addEventListener('keydown', (e) => {
-      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z' || dialogStack.length) return;
+      const key = e.key.toLowerCase();
+      if (e.altKey || dialogStack.length) return;
+      const isUndo = (e.metaKey || e.ctrlKey) && !e.shiftKey && key === 'z';
+      const isRedo = ((e.metaKey || e.ctrlKey) && e.shiftKey && key === 'z') || (e.ctrlKey && !e.metaKey && !e.shiftKey && key === 'y');
+      if (!isUndo && !isRedo) return;
       const el = document.activeElement;
-      if (el && (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable)) return;
+      if (el && (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable)) {
+        const isGridInp = el.tagName === 'INPUT' && el.dataset.r !== undefined && !!el.closest('#grid');
+        const initial = el.dataset.initial !== undefined ? el.dataset.initial : el.defaultValue;
+        if (!isGridInp || el.value !== initial) return;
+      }
       e.preventDefault();
-      if (e.shiftKey) redoData(); else undoData();
+      if (isRedo) redoData(); else undoData();
     });
     if (restored) { Reports.setDecimals(S.settings.decimals); renderGrid(); renderReport(); }
     else { renderGrid(); renderReport(); seedExample(); }
@@ -7799,11 +8078,11 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
           extra.append(h('span', { class: 'lbl' }, T('Terms of the regression model (fitted in this order)')), grid);
         }
         if (op.test === 'contrasts') extra.append(contrastEditor(op, factor()));
-        if (op.test === 'wallerduncan') { const kr = inp({ value: String(op.kratio || 100), style: { maxWidth: '120px' } }); kr.addEventListener('input', () => { op.kratio = num(kr); }); extra.append(field(T('k-ratio (100 ≈ 5%, 500 ≈ 1%, 50 ≈ 10%)'), kr)); }
+        if (op.test === 'wallerduncan') { const kr = inp({ value: String(op.kratio || 100), inputmode: 'decimal', style: { maxWidth: '120px' } }); kr.addEventListener('input', () => { op.kratio = num(kr); }); extra.append(field(T('k-ratio (100 ≈ 5%, 500 ≈ 1%, 50 ≈ 10%)'), kr)); }
         if (multi && nErr > 1) {
           if (op.complex.auto) op.complex = complexFor(ti, op.unfold); // the model or the factor may have changed
           const cx = chk(T('Use a complex variance (Satterthwaite)'), op.complex.use);
-          const fb = inp({ value: String(op.complex.b) }), fk = inp({ value: String(op.complex.k) }), fa = inp({ value: String(op.complex.ea) }), fe = inp({ value: String(op.complex.eb) });
+          const fb = inp({ value: String(op.complex.b), inputmode: 'decimal' }), fk = inp({ value: String(op.complex.k), inputmode: 'decimal' }), fa = inp({ value: String(op.complex.ea), inputmode: 'numeric' }), fe = inp({ value: String(op.complex.eb), inputmode: 'numeric' });
           const upd = () => { op.complex = { use: cx.c.checked, b: num(fb), k: num(fk), ea: Math.round(num(fa)), eb: Math.round(num(fe)) }; grid.hidden = !cx.c.checked; };
           [fb, fk, fa, fe].forEach((x) => x.addEventListener('input', upd)); cx.c.addEventListener('change', upd);
           const grid = h('div', { class: 'row' }, field('b', fb), field('k', fk), field(T('Error a (number)'), fa), field(T('Error b (number)'), fe));
@@ -7893,16 +8172,16 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     const vars = listbox(varItems((c) => c.type === 'numeric'), { multi: true });
     const typed = h('textarea', { id: nid('t'), placeholder: T('Type or paste the sample values, separated by spaces or new lines') });
     const by = sel([['', T('(none)')], ...colNames().map((n) => [n, n])], '');
-    const from = inp({ placeholder: '1' }), to = inp({ placeholder: String(App.nRows() || '') });
-    const alpha = inp({ value: '0.05' });
+    const from = inp({ placeholder: '1', inputmode: 'numeric' }), to = inp({ placeholder: String(App.nRows() || ''), inputmode: 'numeric' });
+    const alpha = inp({ value: '0.05', inputmode: 'decimal' });
     const o = {
       freq: chk(T('Frequency distribution'), true), hist: chk(T('Histogram and frequency polygon'), true), normal: chk(T('Overlay the normal curve'), true),
       normality: chk(T('Normality test (Shapiro–Wilk)'), true), pct: chk(T('Percentiles'), false), mean: chk(T('Hypothesis test for the mean'), false), boot: chk(T('Bootstrap estimation of the mean'), false),
     };
-    const fm = sel([['scott', T('Scott (1979)')], ['empirical', T('Empirical (√n)')], ['manual', T('Choose the number of classes')]], 'scott'), kman = inp({ value: '7' });
+    const fm = sel([['scott', T('Scott (1979)')], ['empirical', T('Empirical (√n)')], ['manual', T('Choose the number of classes')]], 'scott'), kman = inp({ value: '7', inputmode: 'numeric' });
     const pm = sel([[1, T('Method 1 — weighted average at X(np)')], [2, T('Method 2 — observation closest to X(np)')], [3, T('Method 3 — empirical distribution')], [4, T('Method 4 — weighted average at X((n+1)p)')], [5, T('Method 5 — empirical distribution with averaging')]], 5);
     const ps = sel([[5, T('Every 5%')], [2.5, T('Every 2.5%')], [1, T('Every 1%')]], 5);
-    const mu0 = inp({ value: '0' }), alt = sel(ALTS(), 'two'), tw = chk(T('Wilcoxon signed-rank test'), true), ts = chk(T('Sign test'), true), B = inp({ value: '2000' });
+    const mu0 = inp({ value: '0', inputmode: 'decimal' }), alt = sel(ALTS(), 'two'), tw = chk(T('Wilcoxon signed-rank test'), true), ts = chk(T('Sign test'), true), B = inp({ value: '2000', inputmode: 'numeric' });
     const fileBox = h('div', { class: 'cols2' }, h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Variables (select one or more)')), vars), h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, field(T('Analyse separately by'), by), h('div', { class: 'row' }, field(T('From row'), from), field(T('To row'), to))));
     const typedBox = field(T('Sample values'), typed);
     const src = radioGroup(nid('src'), [['file', T('Variables in the file')], ['typed', T('Type the values')]], mode, (v) => { mode = v; fileBox.hidden = v !== 'file'; typedBox.hidden = v !== 'typed'; });
@@ -7947,7 +8226,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     let mode = 'sample';
     const v = sel(varItems((c) => c.type === 'numeric').map((x) => [x.value, x.label]), '');
     const typed = h('textarea', { id: nid('t'), placeholder: T('Or type the sample values here') });
-    const n1 = inp({ value: '20' }), W = inp({ value: '0.95' }), n2 = inp({ value: '20' });
+    const n1 = inp({ value: '20', inputmode: 'numeric' }), W = inp({ value: '0.95', inputmode: 'decimal' }), n2 = inp({ value: '20', inputmode: 'numeric' });
     const p1 = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, field(T('Variable'), v), field(T('Sample values (optional, replaces the variable)'), typed));
     const p2 = field(T('Sample size n (3 to 5000)'), n1), p3 = h('div', { class: 'row' }, field('W', W), field('n', n2));
     const show = () => { p1.hidden = mode !== 'sample'; p2.hidden = mode !== 'coef'; p3.hidden = mode !== 'prob'; };
@@ -7974,7 +8253,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     const items = varItems((c) => c.type === 'numeric');
     const v = sel(items.map((x) => [x.value, x.label]), items[0] && items[0].value);
     const k = sel(Object.entries(window.Desc.KERNELS).map(([key, K]) => [key, T(K.label)]), 'gaussian');
-    const hc = sel([], 'h2'), hm = inp({ value: '1' }), np = inp({ value: '300' });
+    const hc = sel([], 'h2'), hm = inp({ value: '1', inputmode: 'decimal' }), np = inp({ value: '300', inputmode: 'numeric' });
     const preview = h('div', { class: 'chart' });
     const xs = () => (col(v.value) ? window.Data.numericValues(col(v.value)) : []);
     const fillH = () => { const x = xs(); hc.innerHTML = ''; if (x.length < 2) return; const bw = window.Desc.bandwidths(x); Object.entries(bw).forEach(([key, b]) => hc.append(h('option', { value: key }, `${T(b.label)} = ${App.fmt(b.v)}`))); hc.append(h('option', { value: 'manual' }, T('Manual h'))); hc.value = 'h2'; };
@@ -7997,7 +8276,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
   // =====================================================================
   function probability() {
     let dist = 'norm', mode = 'prob';
-    const F = { n: inp({ value: '10' }), P: inp({ value: '0.5' }), k: inp({ value: '3' }), y: inp({ value: '4' }), mean: inp({ value: '0' }), variance: inp({ value: '1' }), df: inp({ value: '10' }), ncp: inp({ value: '0' }), v1: inp({ value: '3' }), v2: inp({ value: '12' }), x: inp({ value: '1.96' }), p: inp({ value: '0.05' }) };
+    const F = { n: inp({ value: '10', inputmode: 'numeric' }), P: inp({ value: '0.5', inputmode: 'decimal' }), k: inp({ value: '3', inputmode: 'decimal' }), y: inp({ value: '4', inputmode: 'numeric' }), mean: inp({ value: '0', inputmode: 'decimal' }), variance: inp({ value: '1', inputmode: 'decimal' }), df: inp({ value: '10', inputmode: 'decimal' }), ncp: inp({ value: '0', inputmode: 'decimal' }), v1: inp({ value: '3', inputmode: 'decimal' }), v2: inp({ value: '12', inputmode: 'decimal' }), x: inp({ value: '1.96', inputmode: 'decimal' }), p: inp({ value: '0.05', inputmode: 'decimal' }) };
     const full = chk(T('Show the complete distribution'), false);
     const fields = h('div', { class: 'row' }), out = h('div', { class: 'result-live', 'aria-live': 'polite' });
     const modeG = h('div');
@@ -8029,10 +8308,10 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
   function statForm(kind) {
     const isTest = kind === 'test';
     let param = 'mean', src = 'keyboard';
-    const F = { mean: inp({ value: '10' }), sd: inp({ value: '2' }), n: inp({ value: '20' }), N: inp({ placeholder: T('optional') }), variance: inp({ value: '4' }), cv: inp({ value: '20' }), y: inp({ value: '8' }),
-      m1: inp({ value: '12' }), s1: inp({ value: '2' }), n1: inp({ value: '10' }), m2: inp({ value: '10' }), s2: inp({ value: '2.5' }), n2: inp({ value: '12' }),
-      mu0: inp({ value: '9' }), p0: inp({ value: '0.5' }), sigma2: inp({ value: '3' }), delta0: inp({ value: '0' }) };
-    const alpha = inp({ value: '0.05' }), alt = sel(ALTS(), 'two');
+    const F = { mean: inp({ value: '10', inputmode: 'decimal' }), sd: inp({ value: '2', inputmode: 'decimal' }), n: inp({ value: '20', inputmode: 'numeric' }), N: inp({ placeholder: T('optional'), inputmode: 'numeric' }), variance: inp({ value: '4', inputmode: 'decimal' }), cv: inp({ value: '20', inputmode: 'decimal' }), y: inp({ value: '8', inputmode: 'numeric' }),
+      m1: inp({ value: '12', inputmode: 'decimal' }), s1: inp({ value: '2', inputmode: 'decimal' }), n1: inp({ value: '10', inputmode: 'numeric' }), m2: inp({ value: '10', inputmode: 'decimal' }), s2: inp({ value: '2.5', inputmode: 'decimal' }), n2: inp({ value: '12', inputmode: 'numeric' }),
+      mu0: inp({ value: '9', inputmode: 'decimal' }), p0: inp({ value: '0.5', inputmode: 'decimal' }), sigma2: inp({ value: '3', inputmode: 'decimal' }), delta0: inp({ value: '0', inputmode: 'decimal' }) };
+    const alpha = inp({ value: '0.05', inputmode: 'decimal' }), alt = sel(ALTS(), 'two');
     const numVars = varItems((c) => c.type === 'numeric');
     const v = sel(numVars.map((x) => [x.value, x.label]), numVars[0] && numVars[0].value);
     const cls = sel(colNames().map((n) => [n, n]), (S.ds.columns.find((c) => c.type === 'text') || {}).name);
@@ -8115,7 +8394,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     const terms = saved.terms.slice();
     const ys = listbox(varItems((c) => c.type === 'numeric'), { multi: true, selected: saved.y.filter((n) => col(n)) });
     const o = { type1: chk(T('Type I sums of squares'), true), type2: chk(T('Type II sums of squares'), true), partialR2: chk(T('Partial and semipartial R²'), false), xtx: chk("X'X", false), xtxi: chk("(X'X)⁻¹", false), predicted: chk(T('Predicted values and residuals (with diagnostics)'), false), standardized: chk(T('Standardized coefficients'), false) };
-    const alpha = inp({ value: '0.05' });
+    const alpha = inp({ value: '0.05', inputmode: 'decimal' });
     const builder = termBuilder(terms);
     dialog({ title: T('Linear regression'), body: [builder, h('div', { class: 'cols2' }, h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Response variables (Y)')), ys), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Options')), h('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } }, ...Object.values(o).map((x) => x.el), field(T('α for confidence intervals'), alpha))))],
       actions: [{ label: T('Fit'), primary: true, onClick: (close) => {
@@ -8138,7 +8417,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     const y = sel(items.map((x) => [x.value, x.label]), (saved.y && col(saved.y) ? saved.y : (items[0] && items[0].value)));
     let method = 'stepwise';
     const mg = radioGroup(nid('m'), [['backward', T('Backward')], ['forward', T('Forward')], ['stepwise', T('Stepwise')]], method, (m) => { method = m; });
-    const ain = inp({ value: '0.15' }), aout = inp({ value: '0.15' });
+    const ain = inp({ value: '0.15', inputmode: 'decimal' }), aout = inp({ value: '0.15', inputmode: 'decimal' });
     const builder = termBuilder(terms);
     dialog({ title: T('Model selection'), body: [field(T('Response variable (Y)'), y), h('span', { class: 'lbl' }, T('Candidate regressors')), builder, h('div', { class: 'row' }, h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Method')), mg), field(T('Significance level to enter'), ain), field(T('Significance level to stay'), aout))],
       actions: [{ label: T('Select model'), primary: true, onClick: (close) => {
@@ -8165,7 +8444,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     cls.addEventListener('change', fillCtrl); fillCtrl();
     const ctrlF = field(T('Control treatment'), ctrl); ctrlF.hidden = true;
     const mg = radioGroup(nid('bm'), [['tukey', 'Tukey'], ['snk', 'SNK'], ['scottknott', 'Scott–Knott'], ['control', T('Comparisons with a control')]], method, (m) => { method = m; ctrlF.hidden = m !== 'control'; });
-    const B = inp({ value: '2000' }), alpha = inp({ value: '0.05' });
+    const B = inp({ value: '2000', inputmode: 'numeric' }), alpha = inp({ value: '0.05', inputmode: 'decimal' });
     dialog({ title: T('Multiple comparisons by bootstrap'), body: [h('div', { class: 'cols2' }, h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, field(T('Classification variable (treatments)'), cls), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Procedure')), mg), ctrlF), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Dependent variables')), ys)), h('div', { class: 'row' }, field(T('Bootstrap resamples'), B), field(T('Nominal significance level'), alpha))],
       actions: [{ label: T('Analyse'), primary: true, onClick: (close) => {
         try {
@@ -8180,7 +8459,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
   // =====================================================================
   function plans() {
     let design = 'rcbd';
-    const reps = inp({ value: '4' }), first = inp({ value: '1' }), k = inp({ value: '3' }), lreps = inp({ value: '2' }), lfirst = inp({ value: '1' });
+    const reps = inp({ value: '4', inputmode: 'numeric' }), first = inp({ value: '1', inputmode: 'numeric' }), k = inp({ value: '3', inputmode: 'numeric' }), lreps = inp({ value: '2', inputmode: 'numeric' }), lfirst = inp({ value: '1', inputmode: 'numeric' });
     const plotF = [{ name: 'Trt', levels: 4 }], subF = [];
     const factorEditor = (arr, label, emptyText) => {
       const wrap = h('div', { class: 'field' });
@@ -8228,7 +8507,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     if (!requireData()) return;
     const cls = sel(colNames().map((n) => [n, n]), (S.ds.columns.find((c) => c.type === 'text') || S.ds.columns[0]).name);
     const ys = listbox(varItems((c) => c.type === 'numeric'), { multi: true });
-    const ctrl = sel([], ''), alpha = inp({ value: '0.05' });
+    const ctrl = sel([], ''), alpha = inp({ value: '0.05', inputmode: 'decimal' });
     const fillCtrl = () => { ctrl.innerHTML = ''; const c = col(cls.value); if (c) A.levelsOf(c.values).forEach((l) => ctrl.append(h('option', { value: String(l) }, String(l)))); };
     cls.addEventListener('change', fillCtrl); fillCtrl();
     dialog({ title: T('Dunnett test (comparisons with a control)'), body: [h('div', { class: 'cols2' }, h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, field(T('Classification variable (treatments)'), cls), field(T('Control treatment'), ctrl), field(T('Significance level (α)'), alpha)), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Dependent variables')), ys))],
@@ -8244,15 +8523,17 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     if (!requireData()) return;
     let method = 'kruskal';
     const defCls = (S.ds.columns.find((c) => c.type === 'text') || S.ds.columns[0]).name;
+    const defBlk = (S.ds.columns.find((c) => c.type === 'text' && c.name !== defCls) || S.ds.columns.find((c) => c.name !== defCls) || S.ds.columns[0]).name;
     const trt = sel(colNames().map((n) => [n, n]), defCls);
-    const blk = sel(colNames().map((n) => [n, n]), defCls);
+    const blk = sel(colNames().map((n) => [n, n]), defBlk);
     const blkF = field(T('Block variable'), blk); blkF.hidden = true;
     const mg = radioGroup(nid('np'), [['kruskal', T('Kruskal–Wallis (independent groups)')], ['friedman', T('Friedman (randomized blocks)')]], method, (m) => { method = m; blkF.hidden = m !== 'friedman'; });
     const ys = listbox(varItems((c) => c.type === 'numeric'), { multi: true });
-    const alpha = inp({ value: '0.05' });
+    const alpha = inp({ value: '0.05', inputmode: 'decimal' });
     dialog({ title: T('Nonparametric tests'), body: [h('div', { class: 'cols2' }, h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, mg, field(T('Treatment variable'), trt), blkF, field(T('Significance level (α)'), alpha)), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Dependent variables')), ys))],
       actions: [{ label: T('Analyse'), primary: true, onClick: (close) => {
         try {
+          if (method === 'friedman' && trt.value === blk.value) throw new Error(T('Treatment and block variables must be different.'));
           const y = ys.getSelected().filter((n) => n !== trt.value && (method !== 'friedman' || n !== blk.value));
           if (!y.length) return toast(T('Select at least one dependent variable.'));
           const al = validAlpha(num(alpha)), ds = App.snapshot(), tv = trt.value, bv = blk.value, mm = method;
@@ -8285,12 +8566,12 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     const ys = listbox(varItems((c) => c.type === 'numeric'), { multi: true });
     let bar = 'se';
     const mg = radioGroup(nid('mc'), [['se', T('Mean ± SE')], ['sd', T('Mean ± SD')], ['ci', T('Mean ± CI')]], bar, (m) => { bar = m; alphaF.hidden = m !== 'ci'; });
-    const alpha = inp({ value: '0.05' }), alphaF = field(T('Significance level (α)'), alpha); alphaF.hidden = true;
+    const alpha = inp({ value: '0.05', inputmode: 'decimal' }), alphaF = field(T('Significance level (α)'), alpha); alphaF.hidden = true;
     dialog({ title: T('Chart of means'), body: [h('div', { class: 'cols2' }, h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, field(T('Classification variable (treatments)'), cls), mg, alphaF), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Dependent variables')), ys))],
       actions: [{ label: T('Add to report'), primary: true, onClick: (close) => {
         try {
           const y = ys.getSelected().filter((n) => n !== cls.value); if (!y.length) return toast(T('Select at least one dependent variable.'));
-          const al = validAlpha(num(alpha)), ds = App.snapshot(), cv = cls.value, bb = bar;
+          const al = bar === 'ci' ? validAlpha(num(alpha)) : 0.05, ds = App.snapshot(), cv = cls.value, bb = bar;
           busy(T('Computing…'), () => { try { App.record('Chart of means', () => window.Extra.meansChartReport(ds, cv, y, bb, al)); close(); } catch (e) { showError(e); } });
         } catch (e) { showError(e); }
       } }] });

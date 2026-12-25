@@ -127,9 +127,9 @@
     const hv = hChoice === 'manual' ? h : bw[hChoice || 'h2'].v;
     const k = S.kde(x, kernel, hv, npts);
     return [{ type: 'heading', level: 2, text: T('Kernel density estimate — {0}', name) },
-      { type: 'kv', rows: [[T('Kernel'), k.label], [T('Bandwidth h'), hv], [T('Bandwidth rule'), hChoice === 'manual' ? T('chosen manually') : bw[hChoice || 'h2'].label], ['n', x.length], [T('Points evaluated'), npts]] },
+      { type: 'kv', rows: [[T('Kernel'), T(k.label)], [T('Bandwidth h'), hv], [T('Bandwidth rule'), hChoice === 'manual' ? T('chosen manually') : T(bw[hChoice || 'h2'].label)], ['n', x.length], [T('Points evaluated'), npts]] },
       { type: 'chart', spec: { title: T('Kernel density — {0}', name), xLabel: name, yLabel: T('Density f(x)'), layers: [{ type: 'line', x: k.x, y: k.y }] } },
-      { type: 'table', title: T('Bandwidth options'), columns: [T('Rule'), 'h'], kinds: ['text', 'num'], rows: Object.values(bw).map((b) => [b.label, b.v]), compact: true }];
+      { type: 'table', title: T('Bandwidth options'), columns: [T('Rule'), 'h'], kinds: ['text', 'num'], rows: Object.values(bw).map((b) => [T(b.label), b.v]), compact: true }];
   }
 
   // ---------------- probability calculator ----------------
@@ -254,7 +254,7 @@
       if (opts.method === 'scottknott') head.push([T('Number of groups'), r.groups]);
       blocks.push({ type: 'kv', rows: head });
       if (opts.method === 'snk') blocks.push({ type: 'table', title: T('Bootstrap critical ranges'), columns: [T('Means in range (p)'), T('Critical q'), T('MSD')], kinds: ['int', 'num', 'num'], rows: r.crits.slice(2).map((c, i) => [i + 2, c, r.dmsP[i + 2]]), compact: true });
-      if (opts.method === 'control') blocks.push({ type: 'table', columns: [T('Treatment'), T('Difference from control'), T('Std. error'), 't', T('Adjusted p (bootstrap)'), T('Significant')], kinds: ['text', 'num', 'num', 'num', 'p', 'text'], rows: r.comparisons.map((c) => [c.label, c.diff, c.se, c.t, c.pAdj, c.significant ? T('yes') : T('no')]) });
+      if (opts.method === 'control') blocks.push({ type: 'table', alpha: r.alpha, sigCols: [4], columns: [T('Treatment'), T('Difference from control'), T('Std. error'), 't', T('Adjusted p (bootstrap)'), T('Significant')], kinds: ['text', 'num', 'num', 'num', 'p', 'text'], rows: r.comparisons.map((c) => [c.label, c.diff, c.se, c.t, c.pAdj, c.significant ? T('yes') : T('no')]) });
       else { blocks.push({ type: 'table', columns: [T('Level'), 'n', T('Mean'), T('Groups')], kinds: ['text', 'int', 'num', 'text'], rows: r.rows.map((x) => [x.label, x.n, x.mean, x.letters]), groupsCol: 3 }); blocks.push({ type: 'note', text: T('Means followed by the same letter do not differ significantly.') }); }
     }
     blocks.push({ type: 'note', text: T('Method: within-group residuals are pooled and resampled with replacement under the complete null hypothesis; the bootstrap quantile of each statistic replaces its tabulated critical value. Resampling uses a fixed seed, so results are reproducible.') });

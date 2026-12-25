@@ -537,7 +537,12 @@
     blocks.push(...modelWarnings(data, fit));
     if (fit.errorList.length === 1 && fit.residual.df > 0 && unbalancedPairs(fit).length) {
       const t3 = type3SS(fit);
-      if (t3.aliased) blocks.push({ type: 'note', text: T('Type III sums of squares are not shown because some factor combinations have no data (aliased effects).') });
+      if (t3.aliased) {
+        const red = redundantTerms(fit);
+        blocks.push({ type: 'note', text: red.length
+          ? T('Type III sums of squares are not shown because the model contains duplicate or redundant terms ({0}).', listSome(red, 4))
+          : T('Type III sums of squares are not shown because some factor combinations have no data (aliased effects).') });
+      }
       else {
         const rows3 = t3.rows.map((r) => [r.label, r.df, r.ss, r.ms, r.F, r.p]);
         rows3.push([fit.residual.label, fit.residual.df, fit.residual.ss, fit.residual.ms, '', '']);
@@ -796,6 +801,25 @@
     }
     return out;
   }
+  // Detect duplicate or structurally overlapping terms whose sum-to-zero contrast columns are redundant
+  function redundantTerms(fit) {
+    const seen = new Set();
+    const out = [];
+    for (const r of fit.rows) {
+      const t = r.term;
+      const facSet = new Set(t.factors);
+      const win = [...new Set(t.within)].filter((f) => !facSet.has(f));
+      if (t.factors.length !== facSet.size || t.within.some((f) => facSet.has(f))) { if (!out.includes(r.label)) out.push(r.label); continue; }
+      if (win.length > 10) continue;
+      const keys = [];
+      for (let mask = 0; mask < (1 << win.length); mask++) {
+        keys.push([...facSet, ...win.filter((_, j) => mask & (1 << j))].sort().join('\u0001'));
+      }
+      if (keys.some((k) => seen.has(k)) && !out.includes(r.label)) out.push(r.label);
+      keys.forEach((k) => seen.add(k));
+    }
+    return out;
+  }
   function type3SS(fit) {
     const n = fit.n, yc = Array.from(fit.y, (v) => v - fit.ybar);
     const blocks = fit.rows.map((r) => termContrastCols(fit, r.term));
@@ -821,7 +845,7 @@
     return { aliased: fullRank < p, rows };
   }
 
-  const Anova = { parseModel, parseTerm, makeTerm, fitModel, cellStats, compareMeans, scottKnottGroups, wallerT, contrasts, regressionOnLevels, complexVariance, unfoldRule, mergedCodes, mergedCodesWarning, type3SS, analyze, levelsOf, naturalCompare, isMissing, TRANSFORMS, REG_TERMS, TEST_NAMES };
+  const Anova = { parseModel, parseTerm, makeTerm, fitModel, cellStats, compareMeans, scottKnottGroups, wallerT, contrasts, regressionOnLevels, complexVariance, unfoldRule, mergedCodes, mergedCodesWarning, redundantTerms, type3SS, analyze, levelsOf, naturalCompare, isMissing, TRANSFORMS, REG_TERMS, TEST_NAMES };
   root.Anova = Anova;
   if (typeof module !== 'undefined' && module.exports) module.exports = Anova;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

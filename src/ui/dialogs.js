@@ -130,11 +130,11 @@
           extra.append(h('span', { class: 'lbl' }, T('Terms of the regression model (fitted in this order)')), grid);
         }
         if (op.test === 'contrasts') extra.append(contrastEditor(op, factor()));
-        if (op.test === 'wallerduncan') { const kr = inp({ value: String(op.kratio || 100), style: { maxWidth: '120px' } }); kr.addEventListener('input', () => { op.kratio = num(kr); }); extra.append(field(T('k-ratio (100 ≈ 5%, 500 ≈ 1%, 50 ≈ 10%)'), kr)); }
+        if (op.test === 'wallerduncan') { const kr = inp({ value: String(op.kratio || 100), inputmode: 'decimal', style: { maxWidth: '120px' } }); kr.addEventListener('input', () => { op.kratio = num(kr); }); extra.append(field(T('k-ratio (100 ≈ 5%, 500 ≈ 1%, 50 ≈ 10%)'), kr)); }
         if (multi && nErr > 1) {
           if (op.complex.auto) op.complex = complexFor(ti, op.unfold); // the model or the factor may have changed
           const cx = chk(T('Use a complex variance (Satterthwaite)'), op.complex.use);
-          const fb = inp({ value: String(op.complex.b) }), fk = inp({ value: String(op.complex.k) }), fa = inp({ value: String(op.complex.ea) }), fe = inp({ value: String(op.complex.eb) });
+          const fb = inp({ value: String(op.complex.b), inputmode: 'decimal' }), fk = inp({ value: String(op.complex.k), inputmode: 'decimal' }), fa = inp({ value: String(op.complex.ea), inputmode: 'numeric' }), fe = inp({ value: String(op.complex.eb), inputmode: 'numeric' });
           const upd = () => { op.complex = { use: cx.c.checked, b: num(fb), k: num(fk), ea: Math.round(num(fa)), eb: Math.round(num(fe)) }; grid.hidden = !cx.c.checked; };
           [fb, fk, fa, fe].forEach((x) => x.addEventListener('input', upd)); cx.c.addEventListener('change', upd);
           const grid = h('div', { class: 'row' }, field('b', fb), field('k', fk), field(T('Error a (number)'), fa), field(T('Error b (number)'), fe));
@@ -224,16 +224,16 @@
     const vars = listbox(varItems((c) => c.type === 'numeric'), { multi: true });
     const typed = h('textarea', { id: nid('t'), placeholder: T('Type or paste the sample values, separated by spaces or new lines') });
     const by = sel([['', T('(none)')], ...colNames().map((n) => [n, n])], '');
-    const from = inp({ placeholder: '1' }), to = inp({ placeholder: String(App.nRows() || '') });
-    const alpha = inp({ value: '0.05' });
+    const from = inp({ placeholder: '1', inputmode: 'numeric' }), to = inp({ placeholder: String(App.nRows() || ''), inputmode: 'numeric' });
+    const alpha = inp({ value: '0.05', inputmode: 'decimal' });
     const o = {
       freq: chk(T('Frequency distribution'), true), hist: chk(T('Histogram and frequency polygon'), true), normal: chk(T('Overlay the normal curve'), true),
       normality: chk(T('Normality test (Shapiro–Wilk)'), true), pct: chk(T('Percentiles'), false), mean: chk(T('Hypothesis test for the mean'), false), boot: chk(T('Bootstrap estimation of the mean'), false),
     };
-    const fm = sel([['scott', T('Scott (1979)')], ['empirical', T('Empirical (√n)')], ['manual', T('Choose the number of classes')]], 'scott'), kman = inp({ value: '7' });
+    const fm = sel([['scott', T('Scott (1979)')], ['empirical', T('Empirical (√n)')], ['manual', T('Choose the number of classes')]], 'scott'), kman = inp({ value: '7', inputmode: 'numeric' });
     const pm = sel([[1, T('Method 1 — weighted average at X(np)')], [2, T('Method 2 — observation closest to X(np)')], [3, T('Method 3 — empirical distribution')], [4, T('Method 4 — weighted average at X((n+1)p)')], [5, T('Method 5 — empirical distribution with averaging')]], 5);
     const ps = sel([[5, T('Every 5%')], [2.5, T('Every 2.5%')], [1, T('Every 1%')]], 5);
-    const mu0 = inp({ value: '0' }), alt = sel(ALTS(), 'two'), tw = chk(T('Wilcoxon signed-rank test'), true), ts = chk(T('Sign test'), true), B = inp({ value: '2000' });
+    const mu0 = inp({ value: '0', inputmode: 'decimal' }), alt = sel(ALTS(), 'two'), tw = chk(T('Wilcoxon signed-rank test'), true), ts = chk(T('Sign test'), true), B = inp({ value: '2000', inputmode: 'numeric' });
     const fileBox = h('div', { class: 'cols2' }, h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Variables (select one or more)')), vars), h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, field(T('Analyse separately by'), by), h('div', { class: 'row' }, field(T('From row'), from), field(T('To row'), to))));
     const typedBox = field(T('Sample values'), typed);
     const src = radioGroup(nid('src'), [['file', T('Variables in the file')], ['typed', T('Type the values')]], mode, (v) => { mode = v; fileBox.hidden = v !== 'file'; typedBox.hidden = v !== 'typed'; });
@@ -278,7 +278,7 @@
     let mode = 'sample';
     const v = sel(varItems((c) => c.type === 'numeric').map((x) => [x.value, x.label]), '');
     const typed = h('textarea', { id: nid('t'), placeholder: T('Or type the sample values here') });
-    const n1 = inp({ value: '20' }), W = inp({ value: '0.95' }), n2 = inp({ value: '20' });
+    const n1 = inp({ value: '20', inputmode: 'numeric' }), W = inp({ value: '0.95', inputmode: 'decimal' }), n2 = inp({ value: '20', inputmode: 'numeric' });
     const p1 = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, field(T('Variable'), v), field(T('Sample values (optional, replaces the variable)'), typed));
     const p2 = field(T('Sample size n (3 to 5000)'), n1), p3 = h('div', { class: 'row' }, field('W', W), field('n', n2));
     const show = () => { p1.hidden = mode !== 'sample'; p2.hidden = mode !== 'coef'; p3.hidden = mode !== 'prob'; };
@@ -305,7 +305,7 @@
     const items = varItems((c) => c.type === 'numeric');
     const v = sel(items.map((x) => [x.value, x.label]), items[0] && items[0].value);
     const k = sel(Object.entries(window.Desc.KERNELS).map(([key, K]) => [key, T(K.label)]), 'gaussian');
-    const hc = sel([], 'h2'), hm = inp({ value: '1' }), np = inp({ value: '300' });
+    const hc = sel([], 'h2'), hm = inp({ value: '1', inputmode: 'decimal' }), np = inp({ value: '300', inputmode: 'numeric' });
     const preview = h('div', { class: 'chart' });
     const xs = () => (col(v.value) ? window.Data.numericValues(col(v.value)) : []);
     const fillH = () => { const x = xs(); hc.innerHTML = ''; if (x.length < 2) return; const bw = window.Desc.bandwidths(x); Object.entries(bw).forEach(([key, b]) => hc.append(h('option', { value: key }, `${T(b.label)} = ${App.fmt(b.v)}`))); hc.append(h('option', { value: 'manual' }, T('Manual h'))); hc.value = 'h2'; };
@@ -328,7 +328,7 @@
   // =====================================================================
   function probability() {
     let dist = 'norm', mode = 'prob';
-    const F = { n: inp({ value: '10' }), P: inp({ value: '0.5' }), k: inp({ value: '3' }), y: inp({ value: '4' }), mean: inp({ value: '0' }), variance: inp({ value: '1' }), df: inp({ value: '10' }), ncp: inp({ value: '0' }), v1: inp({ value: '3' }), v2: inp({ value: '12' }), x: inp({ value: '1.96' }), p: inp({ value: '0.05' }) };
+    const F = { n: inp({ value: '10', inputmode: 'numeric' }), P: inp({ value: '0.5', inputmode: 'decimal' }), k: inp({ value: '3', inputmode: 'decimal' }), y: inp({ value: '4', inputmode: 'numeric' }), mean: inp({ value: '0', inputmode: 'decimal' }), variance: inp({ value: '1', inputmode: 'decimal' }), df: inp({ value: '10', inputmode: 'decimal' }), ncp: inp({ value: '0', inputmode: 'decimal' }), v1: inp({ value: '3', inputmode: 'decimal' }), v2: inp({ value: '12', inputmode: 'decimal' }), x: inp({ value: '1.96', inputmode: 'decimal' }), p: inp({ value: '0.05', inputmode: 'decimal' }) };
     const full = chk(T('Show the complete distribution'), false);
     const fields = h('div', { class: 'row' }), out = h('div', { class: 'result-live', 'aria-live': 'polite' });
     const modeG = h('div');
@@ -360,10 +360,10 @@
   function statForm(kind) {
     const isTest = kind === 'test';
     let param = 'mean', src = 'keyboard';
-    const F = { mean: inp({ value: '10' }), sd: inp({ value: '2' }), n: inp({ value: '20' }), N: inp({ placeholder: T('optional') }), variance: inp({ value: '4' }), cv: inp({ value: '20' }), y: inp({ value: '8' }),
-      m1: inp({ value: '12' }), s1: inp({ value: '2' }), n1: inp({ value: '10' }), m2: inp({ value: '10' }), s2: inp({ value: '2.5' }), n2: inp({ value: '12' }),
-      mu0: inp({ value: '9' }), p0: inp({ value: '0.5' }), sigma2: inp({ value: '3' }), delta0: inp({ value: '0' }) };
-    const alpha = inp({ value: '0.05' }), alt = sel(ALTS(), 'two');
+    const F = { mean: inp({ value: '10', inputmode: 'decimal' }), sd: inp({ value: '2', inputmode: 'decimal' }), n: inp({ value: '20', inputmode: 'numeric' }), N: inp({ placeholder: T('optional'), inputmode: 'numeric' }), variance: inp({ value: '4', inputmode: 'decimal' }), cv: inp({ value: '20', inputmode: 'decimal' }), y: inp({ value: '8', inputmode: 'numeric' }),
+      m1: inp({ value: '12', inputmode: 'decimal' }), s1: inp({ value: '2', inputmode: 'decimal' }), n1: inp({ value: '10', inputmode: 'numeric' }), m2: inp({ value: '10', inputmode: 'decimal' }), s2: inp({ value: '2.5', inputmode: 'decimal' }), n2: inp({ value: '12', inputmode: 'numeric' }),
+      mu0: inp({ value: '9', inputmode: 'decimal' }), p0: inp({ value: '0.5', inputmode: 'decimal' }), sigma2: inp({ value: '3', inputmode: 'decimal' }), delta0: inp({ value: '0', inputmode: 'decimal' }) };
+    const alpha = inp({ value: '0.05', inputmode: 'decimal' }), alt = sel(ALTS(), 'two');
     const numVars = varItems((c) => c.type === 'numeric');
     const v = sel(numVars.map((x) => [x.value, x.label]), numVars[0] && numVars[0].value);
     const cls = sel(colNames().map((n) => [n, n]), (S.ds.columns.find((c) => c.type === 'text') || {}).name);
@@ -446,7 +446,7 @@
     const terms = saved.terms.slice();
     const ys = listbox(varItems((c) => c.type === 'numeric'), { multi: true, selected: saved.y.filter((n) => col(n)) });
     const o = { type1: chk(T('Type I sums of squares'), true), type2: chk(T('Type II sums of squares'), true), partialR2: chk(T('Partial and semipartial R²'), false), xtx: chk("X'X", false), xtxi: chk("(X'X)⁻¹", false), predicted: chk(T('Predicted values and residuals (with diagnostics)'), false), standardized: chk(T('Standardized coefficients'), false) };
-    const alpha = inp({ value: '0.05' });
+    const alpha = inp({ value: '0.05', inputmode: 'decimal' });
     const builder = termBuilder(terms);
     dialog({ title: T('Linear regression'), body: [builder, h('div', { class: 'cols2' }, h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Response variables (Y)')), ys), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Options')), h('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } }, ...Object.values(o).map((x) => x.el), field(T('α for confidence intervals'), alpha))))],
       actions: [{ label: T('Fit'), primary: true, onClick: (close) => {
@@ -469,7 +469,7 @@
     const y = sel(items.map((x) => [x.value, x.label]), (saved.y && col(saved.y) ? saved.y : (items[0] && items[0].value)));
     let method = 'stepwise';
     const mg = radioGroup(nid('m'), [['backward', T('Backward')], ['forward', T('Forward')], ['stepwise', T('Stepwise')]], method, (m) => { method = m; });
-    const ain = inp({ value: '0.15' }), aout = inp({ value: '0.15' });
+    const ain = inp({ value: '0.15', inputmode: 'decimal' }), aout = inp({ value: '0.15', inputmode: 'decimal' });
     const builder = termBuilder(terms);
     dialog({ title: T('Model selection'), body: [field(T('Response variable (Y)'), y), h('span', { class: 'lbl' }, T('Candidate regressors')), builder, h('div', { class: 'row' }, h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Method')), mg), field(T('Significance level to enter'), ain), field(T('Significance level to stay'), aout))],
       actions: [{ label: T('Select model'), primary: true, onClick: (close) => {
@@ -496,7 +496,7 @@
     cls.addEventListener('change', fillCtrl); fillCtrl();
     const ctrlF = field(T('Control treatment'), ctrl); ctrlF.hidden = true;
     const mg = radioGroup(nid('bm'), [['tukey', 'Tukey'], ['snk', 'SNK'], ['scottknott', 'Scott–Knott'], ['control', T('Comparisons with a control')]], method, (m) => { method = m; ctrlF.hidden = m !== 'control'; });
-    const B = inp({ value: '2000' }), alpha = inp({ value: '0.05' });
+    const B = inp({ value: '2000', inputmode: 'numeric' }), alpha = inp({ value: '0.05', inputmode: 'decimal' });
     dialog({ title: T('Multiple comparisons by bootstrap'), body: [h('div', { class: 'cols2' }, h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, field(T('Classification variable (treatments)'), cls), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Procedure')), mg), ctrlF), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Dependent variables')), ys)), h('div', { class: 'row' }, field(T('Bootstrap resamples'), B), field(T('Nominal significance level'), alpha))],
       actions: [{ label: T('Analyse'), primary: true, onClick: (close) => {
         try {
@@ -511,7 +511,7 @@
   // =====================================================================
   function plans() {
     let design = 'rcbd';
-    const reps = inp({ value: '4' }), first = inp({ value: '1' }), k = inp({ value: '3' }), lreps = inp({ value: '2' }), lfirst = inp({ value: '1' });
+    const reps = inp({ value: '4', inputmode: 'numeric' }), first = inp({ value: '1', inputmode: 'numeric' }), k = inp({ value: '3', inputmode: 'numeric' }), lreps = inp({ value: '2', inputmode: 'numeric' }), lfirst = inp({ value: '1', inputmode: 'numeric' });
     const plotF = [{ name: 'Trt', levels: 4 }], subF = [];
     const factorEditor = (arr, label, emptyText) => {
       const wrap = h('div', { class: 'field' });
@@ -559,7 +559,7 @@
     if (!requireData()) return;
     const cls = sel(colNames().map((n) => [n, n]), (S.ds.columns.find((c) => c.type === 'text') || S.ds.columns[0]).name);
     const ys = listbox(varItems((c) => c.type === 'numeric'), { multi: true });
-    const ctrl = sel([], ''), alpha = inp({ value: '0.05' });
+    const ctrl = sel([], ''), alpha = inp({ value: '0.05', inputmode: 'decimal' });
     const fillCtrl = () => { ctrl.innerHTML = ''; const c = col(cls.value); if (c) A.levelsOf(c.values).forEach((l) => ctrl.append(h('option', { value: String(l) }, String(l)))); };
     cls.addEventListener('change', fillCtrl); fillCtrl();
     dialog({ title: T('Dunnett test (comparisons with a control)'), body: [h('div', { class: 'cols2' }, h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, field(T('Classification variable (treatments)'), cls), field(T('Control treatment'), ctrl), field(T('Significance level (α)'), alpha)), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Dependent variables')), ys))],
@@ -575,15 +575,17 @@
     if (!requireData()) return;
     let method = 'kruskal';
     const defCls = (S.ds.columns.find((c) => c.type === 'text') || S.ds.columns[0]).name;
+    const defBlk = (S.ds.columns.find((c) => c.type === 'text' && c.name !== defCls) || S.ds.columns.find((c) => c.name !== defCls) || S.ds.columns[0]).name;
     const trt = sel(colNames().map((n) => [n, n]), defCls);
-    const blk = sel(colNames().map((n) => [n, n]), defCls);
+    const blk = sel(colNames().map((n) => [n, n]), defBlk);
     const blkF = field(T('Block variable'), blk); blkF.hidden = true;
     const mg = radioGroup(nid('np'), [['kruskal', T('Kruskal–Wallis (independent groups)')], ['friedman', T('Friedman (randomized blocks)')]], method, (m) => { method = m; blkF.hidden = m !== 'friedman'; });
     const ys = listbox(varItems((c) => c.type === 'numeric'), { multi: true });
-    const alpha = inp({ value: '0.05' });
+    const alpha = inp({ value: '0.05', inputmode: 'decimal' });
     dialog({ title: T('Nonparametric tests'), body: [h('div', { class: 'cols2' }, h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, mg, field(T('Treatment variable'), trt), blkF, field(T('Significance level (α)'), alpha)), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Dependent variables')), ys))],
       actions: [{ label: T('Analyse'), primary: true, onClick: (close) => {
         try {
+          if (method === 'friedman' && trt.value === blk.value) throw new Error(T('Treatment and block variables must be different.'));
           const y = ys.getSelected().filter((n) => n !== trt.value && (method !== 'friedman' || n !== blk.value));
           if (!y.length) return toast(T('Select at least one dependent variable.'));
           const al = validAlpha(num(alpha)), ds = App.snapshot(), tv = trt.value, bv = blk.value, mm = method;
@@ -616,12 +618,12 @@
     const ys = listbox(varItems((c) => c.type === 'numeric'), { multi: true });
     let bar = 'se';
     const mg = radioGroup(nid('mc'), [['se', T('Mean ± SE')], ['sd', T('Mean ± SD')], ['ci', T('Mean ± CI')]], bar, (m) => { bar = m; alphaF.hidden = m !== 'ci'; });
-    const alpha = inp({ value: '0.05' }), alphaF = field(T('Significance level (α)'), alpha); alphaF.hidden = true;
+    const alpha = inp({ value: '0.05', inputmode: 'decimal' }), alphaF = field(T('Significance level (α)'), alpha); alphaF.hidden = true;
     dialog({ title: T('Chart of means'), body: [h('div', { class: 'cols2' }, h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, field(T('Classification variable (treatments)'), cls), mg, alphaF), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Dependent variables')), ys))],
       actions: [{ label: T('Add to report'), primary: true, onClick: (close) => {
         try {
           const y = ys.getSelected().filter((n) => n !== cls.value); if (!y.length) return toast(T('Select at least one dependent variable.'));
-          const al = validAlpha(num(alpha)), ds = App.snapshot(), cv = cls.value, bb = bar;
+          const al = bar === 'ci' ? validAlpha(num(alpha)) : 0.05, ds = App.snapshot(), cv = cls.value, bb = bar;
           busy(T('Computing…'), () => { try { App.record('Chart of means', () => window.Extra.meansChartReport(ds, cv, y, bb, al)); close(); } catch (e) { showError(e); } });
         } catch (e) { showError(e); }
       } }] });

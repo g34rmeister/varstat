@@ -667,6 +667,18 @@ test('response values copied from merged cells are reported until they are edite
   col('Y').values[1] = 5.5; assert.deepStrictEqual(warns(analyze(ds, ['T'], 'Y')).filter((t) => /merged/.test(t)), []);
 });
 
+test('dates and times load as the numbers that the workbook stores, from every kind of file', () => {
+  const XLSX = require('xlsx'), utc = (...a) => new Date(Date.UTC(...a)), read = (sheet) => Data.fromSheet(sheet, (s) => XLSX.utils.sheet_to_json(s, { header: 1, raw: true, defval: null, blankrows: true })).columns.map((c) => c.values);
+  const Data1 = XLSX.utils.aoa_to_sheet([['Sown', 'Weighed', 'Y'], [utc(2026, 0, 15), utc(2026, 6, 1, 12), 1.5], [utc(1995, 9, 15), utc(2026, 2, 29, 6), 2]], { cellDates: true, UTC: true });
+  for (const bookType of ['xlsx', 'ods', 'biff8']) {
+    const file = XLSX.write({ SheetNames: ['Data1'], Sheets: { Data1 } }, { bookType, type: 'buffer' });
+    assert.deepStrictEqual(read(XLSX.read(file, { type: 'buffer' }).Sheets.Data1), [[46037, 34987], [46204.5, 46110.25], [1.5, 2]], bookType);
+  }
+  const c = (v, z) => ({ t: typeof v === 'number' ? 'n' : 's', v, z });
+  const merged = { '!ref': 'A1:B3', A1: c('Hour'), B1: c('Y'), A2: c(0.28125, 'HH:MM:SS'), B2: c(0.15, '0%'), B3: c(3, '0'), '!merges': [XLSX.utils.decode_range('A2:A3')] };
+  assert.deepStrictEqual(read(merged), [[0.28125, 0.28125], [0.15, 3]]);
+});
+
 test('quotes inside a cell do not swallow the following rows', () => {
   const v = (t) => Data.parseDelimited(t).columns.map((c) => c.values);
   assert.deepStrictEqual(v('Trt\tY\n1/2" drip\t20\n1/2" drip\t21\n3/4" drip\t25\nnone\t9\n'), [['1/2" drip', '1/2" drip', '3/4" drip', 'none'], [20, 21, 25, 9]]);

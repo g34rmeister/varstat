@@ -222,6 +222,8 @@
   /* A worksheet with its merged cells filled. toMatrix turns the sheet into rows of arrays. Each column keeps the values
      copied into it, so that a response with copies can be reported: they look like replicates but are not. */
   function fromSheet(sheet, toMatrix) {
+    // Dates stay the numbers that the workbook stores: with its date format, which only some files keep (.ods), a number would become a Date
+    for (const a of Object.keys(sheet)) if (a[0] !== '!' && sheet[a].t === 'n') delete sheet[a].z;
     const before = toMatrix(sheet), filledCells = fillMergedCells(sheet), after = toMatrix(sheet);
     const empty = (v) => v === null || v === undefined || String(v).trim() === '';
     const ds = fromMatrix(after), rows = after.map((r, i) => i).filter((i) => after[i].some((v) => !empty(v))).slice(1);

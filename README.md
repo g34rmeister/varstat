@@ -66,14 +66,23 @@ Sisvar's author describes its analysis of variance as being for balanced data, s
 
 ## Same results in every build
 `test/parity.js` runs one battery (6 file types, 14 examples, 11 analyses, 4 languages, 4 save formats)
-against the web page, the offline HTML, the Linux app and the Windows .exe (under Wine), and compares the outputs.
+against the web page, the offline HTML and the apps, and compares the outputs. The release workflow does this with every app it builds.
 
 ## Tests
     npm test                     # engine unit tests, no extra software needed
     npm run test:browser         # dialogs, translations and reports in Chrome or Chromium
-    node test/examples_R.js      # ANOVA on every sample design vs R (needs Rscript)
-    node test/adjusted_R.js      # adjusted means on unbalanced designs vs R (needs emmeans and lmerTest)
+    npm run test:r               # all three comparisons with R below (needs Rscript)
+    node test/examples_R.js      # ANOVA on every sample design
+    node test/adjusted_R.js      # adjusted means on unbalanced designs (needs emmeans, lmerTest and jsonlite)
+    node test/methods_R.js       # regression, polynomials, other tests and distributions (needs multcomp and jsonlite)
     node test/parity.js web dist/VarStat.html out.json   # one feature battery; see the file header
+    node test/desktop.js release/VarStat-linux-x64.tar.gz   # a packaged app on its own system; see the file header
+
+## Releases
+Start the workflow "Build desktop apps and publish release" on GitHub with the new version, such as `v1.3.0`.
+It builds the apps, tests each one on two versions of its system (including the upgrade from the last release),
+compares the calculations with R, and publishes only if everything passes. Leave the version empty to do all
+of this without publishing. The version must be the one in `desktop/package.json`.
 
 ## License
 MIT — see `LICENSE`. Acknowledgements and third-party notices are in `NOTICE.md`.

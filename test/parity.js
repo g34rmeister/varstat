@@ -46,7 +46,8 @@ async function battery(p, { saveDir, getSaved }) {
   await p.evaluate(() => { try { localStorage.clear(); } catch (e) {} }); await p.reload();
   await until(p, () => !!(window.App && window.Dialogs && window.EXAMPLES), null, 30000);
   await p.selectOption('#lang', 'en'); await p.waitForTimeout(300);
-  await p.evaluate(() => { let s = 12345; Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; });
+  // the same random numbers and the same date in every run, or the results could not be compared
+  await p.evaluate(() => { let s = 12345; Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; Date.prototype.toLocaleString = () => 'date'; });
   out.shell = await p.evaluate(() => (window.DesktopBridge ? 'desktop:' + window.DesktopBridge.platform : 'browser'));
   out.xlsxLoaded = await p.evaluate(() => !!window.XLSX);
   out.examples = await p.evaluate(() => window.EXAMPLES.length);
@@ -139,7 +140,8 @@ async function web(file, outPath) {
 
 async function electron(exe, outPath, wine) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vs-'));
-  const opts = { executablePath: exe, args: ['--no-sandbox', '--disable-gpu'], timeout: 120000, env: { ...process.env, ELECTRON_ENABLE_LOGGING: '1' } };
+  const unseen = process.platform === 'linux' && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY ? ['--ozone-platform=headless'] : [];
+  const opts = { executablePath: exe, args: ['--no-sandbox', '--disable-gpu', ...unseen], timeout: 120000, env: { ...process.env, ELECTRON_ENABLE_LOGGING: '1' } };
   if (wine) { opts.executablePath = 'wine'; opts.args = [exe, ...opts.args]; }
   const app = await pw._electron.launch(opts);
   const p = await app.firstWindow();
@@ -188,13 +190,15 @@ async function cdp(outPath, winPaths) {
   if (bad.length) { console.error('PROBLEMS', bad); process.exitCode = 1; }
 }
 
+// where a build runs, not what it calculates: shown, but free to differ
+const PLACE = ['shell', 'nativeMenu', 'userAgent'];
 function compare(files) {
-  const rs = files.map((f) => [path.basename(f, '.json'), JSON.parse(fs.readFileSync(f, 'utf8'))]);
+  const rs = files.map((f) => [path.basename(f) === 'reports.json' ? path.basename(path.dirname(f)) : path.basename(f, '.json'), JSON.parse(fs.readFileSync(f, 'utf8'))]);
   const keyRows = [];
   const flat = (o, pre = '') => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' && !Array.isArray(v) ? flat(v, pre + k + '.') : [[pre + k, Array.isArray(v) ? v.join(',') : String(v)]]));
   const maps = rs.map(([n, r]) => [n, new Map(flat(r))]);
   const keys = [...new Set(maps.flatMap(([, m]) => [...m.keys()]))];
-  for (const k of keys) { const vals = maps.map(([, m]) => m.get(k)); const same = vals.every((v) => v === vals[0]); keyRows.push([same ? 'same' : 'DIFF', k, same ? vals[0] : maps.map(([n], i) => n + '=' + vals[i]).join('  ||  ')]); }
+  for (const k of keys) { const vals = maps.map(([, m]) => m.get(k)); const same = vals.every((v) => v === vals[0]); keyRows.push([same ? 'same' : PLACE.includes(k) ? 'info' : 'DIFF', k, same ? vals[0] : maps.map(([n], i) => n + '=' + vals[i]).join('  ||  ')]); }
   if (keyRows.some((r) => r[0] === 'DIFF')) process.exitCode = 1;
   for (const r of keyRows) console.log(r[0].padEnd(5), r[1].padEnd(22), String(r[2]).slice(0, 260));
 }

@@ -60,6 +60,14 @@ test('ptukey and qtukey handle Infinity and invalid df', () => {
   approx(Dist.qtukey(0.95, 2, 10), Math.SQRT2 * Dist.qt(0.975, 10), 1e-8);
 });
 
+test('studentized range with few error DF is exact', () => {
+  // SciPy and a double integral agree on these; R's qtukey is up to 1.7% off here
+  for (const [p, k, df, q] of [[0.95, 3, 2, 8.3307826456], [0.95, 3, 3, 5.9095984534], [0.99, 10, 3, 16.6908091176], [0.95, 30, 3, 12.2073415058], [0.99, 30, 3, 21.4429344811]]) {
+    approx(Dist.qtukey(p, k, df), q, 1e-9, `qtukey(${p}, ${k}, ${df})`);
+    approx(Dist.ptukey(q, k, df), p, 1e-9, `ptukey(${q}, ${k}, ${df})`);
+  }
+});
+
 test('qt upper-tail quantile and extreme tails', () => {
   approx(Dist.qt(1e-10, 10, true), -Dist.qt(1e-10, 10, false), 1e-9);
   approx(Dist.pt(Dist.qt(1e-10, 10, true), 10, true), 1e-10, 1e-6);

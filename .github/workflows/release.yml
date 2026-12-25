@@ -1,17 +1,21 @@
 name: Build desktop apps and publish release
 
+# Publishes only when the apps pass their tests on every system and the calculations agree with R.
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release tag to create (e.g. v1.0.0)'
-        required: true
-        default: 'v1.0.0'
+        description: 'Version to publish, such as v1.3.0. Leave empty to build and test without publishing'
+        required: false
+        default: ''
 
 permissions:
-  contents: write
+  contents: read
+
+env:
+  VERSION: ${{ github.event_name == 'push' && github.ref_name || inputs.version }}
 
 jobs:
   build:
@@ -31,6 +35,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: The version to publish must be the one of the app
+        if: env.VERSION != ''
+        shell: bash
+        run: |
+          app="v$(node -p "require('./desktop/package.json').version")"
+          if [ "$VERSION" != "$app" ]; then echo "::error::desktop/package.json says $app, not $VERSION"; exit 1; fi
       - name: Install build tools
         run: npm ci --no-audit --no-fund
         env:
@@ -78,9 +88,77 @@ jobs:
             release/*.zip
             release/*.tar.gz
 
-  release:
+  test-apps:
+    name: Test on ${{ matrix.os }}
     needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # GitHub retires old systems from time to time. The job then cannot start: change its line or take it out.
+          - { os: windows-latest, built: Windows, file: VarStat-windows-x64.zip }
+          - { os: windows-2022, built: Windows, file: VarStat-windows-x64.zip }
+          - { os: macos-latest, built: macOS, file: VarStat-mac-apple-silicon.zip }
+          - { os: macos-15, built: macOS, file: VarStat-mac-apple-silicon.zip }
+          - { os: macos-26-intel, built: macOS, file: VarStat-mac-intel.zip }
+          - { os: macos-15-intel, built: macOS, file: VarStat-mac-intel.zip }
+          - { os: ubuntu-latest, built: Linux, file: VarStat-linux-x64.tar.gz, screen: xvfb-run -a }
+          - { os: ubuntu-22.04, built: Linux, file: VarStat-linux-x64.tar.gz, screen: xvfb-run -a }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install test tools
+        run: npm ci --no-audit --no-fund
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      - uses: actions/download-artifact@v4
+        with:
+          name: VarStat-${{ matrix.built }}
+          path: new
+      - name: Get the app of the last release, for the upgrade test
+        run: gh release download --pattern "${{ matrix.file }}" --dir old
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Test the app
+        run: ${{ matrix.screen }} node test/desktop.js new/${{ matrix.file }} old/${{ matrix.file }} results
+      - name: Keep the reports and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tested-${{ matrix.os }}
+          path: results
+          retention-days: 14
+          overwrite: true
+
+  compare-with-R:
+    name: Compare with R
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install R
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core r-cran-emmeans r-cran-lmertest r-cran-jsonlite r-cran-multcomp > /dev/null && Rscript --version
+      - name: Analysis of variance of the sample designs
+        run: node test/examples_R.js
+      - name: Adjusted means
+        if: success() || failure()
+        run: node test/adjusted_R.js 6
+      - name: Regression, other tests and distributions
+        if: success() || failure()
+        run: node test/methods_R.js
+
+  release:
+    needs: [build, test-apps, compare-with-R]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -92,15 +170,26 @@ jobs:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       - uses: actions/download-artifact@v4
         with:
+          pattern: tested-*
+          path: tested
+      - name: The offline page and every app must give the same reports
+        run: |
+          mkdir -p tested/offline-page
+          node test/parity.js web dist/VarStat.html tested/offline-page/reports.json
+          node test/parity.js compare tested/*/reports.json
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: VarStat-*
           path: out
           merge-multiple: true
       - name: Generate SHA-256 checksums
         run: (cd out && sha256sum *.zip *.tar.gz > SHA256SUMS.txt) && (cd dist && sha256sum VarStat.html >> ../out/SHA256SUMS.txt)
       - name: Publish release
+        if: env.VERSION != ''
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version }}
-          name: VarStat ${{ github.ref_type == 'tag' && github.ref_name || inputs.version }}
+          tag_name: ${{ env.VERSION }}
+          name: VarStat ${{ env.VERSION }}
           target_commitish: ${{ github.sha }}
           body_path: desktop/RELEASE_NOTES.md
           files: |

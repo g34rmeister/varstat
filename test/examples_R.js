@@ -26,7 +26,7 @@ for (const c of cases) {
   let ok = rr.length === js.length;
   for (let i = 0; ok && i < rr.length; i++) {
     const rel = Math.abs(rr[i][1] - js[i][1]) / Math.max(1e-12, Math.abs(rr[i][1]));
-    worst = Math.max(worst, rel); if (rr[i][0] !== js[i][0] || rel > 1e-9) ok = false;
+    worst = Math.max(worst, rel); if (rr[i][0] !== js[i][0] || !(rel <= 1e-9)) ok = false;
   }
   if (!ok) { fails++; console.log('MISMATCH', c.f, '\n  VarStat', JSON.stringify(js), '\n  R      ', JSON.stringify(rr)); } else console.log('ok', c.f, '(' + js.length + ' lines)');
 }

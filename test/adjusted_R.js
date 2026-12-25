@@ -88,7 +88,7 @@ cases.forEach((c, i) => {
   if (r.singular[0] && c.sets.some((s) => (s.variances || []).some((v) => v < 0))) { w.skipped++; return; } // R holds every variance at zero or above
   c.sets.forEach((s, j) => {
     const q = r.sets[j]; if (s.reason || q.few) { w.none++; if (!s.reason !== !q.few) { fails++; console.log('MISMATCH', c.design, s.by.join('*'), 'VarStat:', s.reason || 'estimable', 'R:', q.few ? 'not estimable' : 'estimable'); } return; }
-    const cmp = (what, a, b, t = tol, abs = 1) => { if ((a === null || !isFinite(a)) !== (b === null)) { fails++; console.log('MISMATCH', c.design, s.by.join('*'), what, a, b); return; } if (b === null) { if (what === 'mean') w.notEstimable++; return; } const e = Math.abs(a - b) / Math.max(abs, Math.abs(b)); w[what] = Math.max(w[what], e); if (e > t) { fails++; if (fails < 20) console.log('MISMATCH', c.design, s.by.join('*'), what, a, b); } };
+    const cmp = (what, a, b, t = tol, abs = 1) => { if ((a === null || !isFinite(a)) !== (b === null)) { fails++; console.log('MISMATCH', c.design, s.by.join('*'), what, a, b); return; } if (b === null) { if (what === 'mean') w.notEstimable++; return; } const e = Math.abs(a - b) / Math.max(abs, Math.abs(b)); w[what] = Math.max(w[what], e); if (!(e <= t)) { fails++; if (fails < 20) console.log('MISMATCH', c.design, s.by.join('*'), what, a, b); } };
     w.sets++;
     if (!c.shift) s.mean.forEach((v, a) => { cmp('mean', v, q.mean[a]); cmp('se', s.se[a], q.se[a]); });
     s.pairs.forEach((v, a) => { cmp('est', v.est, q.est[a]); cmp('sed', v.se, q.sed[a]); cmp('df', v.df, q.df[a], c.several ? 2e-2 : tol); if (v.p !== null) cmp('p', v.p, q.p[a], c.several ? 2e-3 : 1e-7); });

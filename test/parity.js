@@ -122,9 +122,7 @@ async function battery(p, { saveDir, getSaved }) {
 async function web(file, outPath) {
   const b = await pw.chromium.launch({ ...(CHROME ? { executablePath: CHROME } : {}), args: ['--headless=new'] });
   const ctx = await b.newContext({ acceptDownloads: true, viewport: { width: 1360, height: 860 } });
-  // the published page loads SheetJS from SheetJS CDN; serve the identical npm file locally (the sandbox has no CDN access)
-  await ctx.route('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js', (r) => r.fulfill({ path: require.resolve('xlsx/dist/xlsx.full.min.js'), contentType: 'text/javascript' }));
-  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort()); // no web access in the test sandbox
+  await ctx.route(/^https?:/, (r) => r.abort()); // both pages must work without anything from other sites
   const p = await ctx.newPage();
   let html = fs.readFileSync(file, 'utf8');
   if (!/^<!doctype/i.test(html)) html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>' + html + '</body></html>';

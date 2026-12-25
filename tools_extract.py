@@ -27,7 +27,7 @@ for m in re.finditer(r"(\w+): '([^']+)'", s[tn_start:tn_end]):
 s = open('src/desc.js', encoding='utf-8').read()
 for m in re.finditer(r"label: '([^']+)'", s):
     add(m.group(1))
-for m in re.finditer(r'data-i18n(?:-aria)?="([^"]+)"', open('src/ui/index.template.html', encoding='utf-8').read()):
+for m in re.finditer(r'data-i18n(?:-(?:aria|title))?="([^"]+)"', open('src/ui/index.template.html', encoding='utf-8').read()):
     add(m.group(1))
 b = open('build.js', encoding='utf-8').read()
 for m in re.finditer(r"'[\w.]+\.csv': \['([^']+)', ['\"](.+?)['\"]\]", b):

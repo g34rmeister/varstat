@@ -272,7 +272,7 @@
       const r = dunnett(groups, control, alpha);
       blocks.push({ type: 'heading', level: 2, text: T('{0} by {1}', y, classVar) });
       blocks.push({ type: 'kv', rows: [[T('Control'), r.control], [T('Control mean'), r.controlMean], [T('Control n'), r.controlN], [T('Error mean square'), r.mse], [T('Error DF'), r.dfE], [T('Critical |t| (Dunnett)'), r.dCrit], [T('Significance level'), r.alpha]] });
-      blocks.push({ type: 'table', alpha, columns: [T('Treatment'), 'n', T('Mean'), T('Difference from control'), T('Std. error'), 't', T('Lower {0}% CI', cl), T('Upper {0}% CI', cl), T('Adjusted p'), T('Significant')],
+      blocks.push({ type: 'table', alpha, sigCols: [8], columns: [T('Treatment'), 'n', T('Mean'), T('Difference from control'), T('Std. error'), 't', T('Lower {0}% CI', cl), T('Upper {0}% CI', cl), T('Adjusted p'), T('Significant')],
         kinds: ['text', 'int', 'num', 'num', 'num', 'num', 'num', 'num', 'p', 'text'],
         rows: r.comparisons.map((c) => [c.label, c.n, c.mean, c.diff, c.se, c.t, c.ciLow, c.ciHigh, c.pAdj, c.significant ? T('yes') : T('no')]) });
       blocks.push(meansChartBlock(T('Means — {0}', y), classVar, y, meansSummary(groups, 'se', alpha)));

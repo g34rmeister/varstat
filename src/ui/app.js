@@ -406,7 +406,7 @@
       h('div', { class: 'chart-tools' },
         h('button', { class: 'btn sm', onclick: () => { edit.hidden = !edit.hidden; } }, T('Edit labels')),
         h('button', { class: 'btn sm', onclick: () => saveFile(name() + '.svg', Charts.standalone(svg()), 'image/svg+xml') }, T('Save SVG')),
-        h('button', { class: 'btn sm', onclick: async () => { try { saveFile(name() + '.png', await Charts.toPNG(svg())); } catch (e) { showError(e); } } }, T('Save PNG'))),
+        h('button', { class: 'btn sm', onclick: async () => { try { await saveFile(name() + '.png', await Charts.toPNG(svg())); } catch (e) { showError(e); } } }, T('Save PNG'))),
       edit);
   }
   // plain-text & HTML export of entries

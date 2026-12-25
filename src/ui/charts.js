@@ -38,7 +38,7 @@
       else if (L.type === 'errorbars') { if (L.lo && L.hi) for (let i = 0; i < L.x.length; i++) if (isNum(L.x[i])) { updX(L.x[i]); updY(L.lo[i]); updY(L.hi[i]); } }
       else { for (let i = 0; i < L.x.length; i++) if (isNum(L.x[i]) && isNum(L.y[i])) { updX(L.x[i]); updY(L.y[i]); } }
     }
-    if (!isFinite(xMin)) { xMin = 0; xMax = 1; }
+    if (!isNum(xMin)) { xMin = 0; xMax = 1; }
     if (!hasDataY) { yMin = 0; yMax = 1; }
     let [x0, x1] = spec.xDomain || [xMin, xMax];
     let [y0, y1] = spec.yDomain || [spec.yNoZero ? yMin : Math.min(0, yMin), spec.yNoZero ? yMax : Math.max(0, yMax)];
@@ -49,6 +49,8 @@
     const xTicks = (spec.xLabels || xt.ticks.filter((t) => t >= x0 - 1e-12 && t <= x1 + 1e-12).map((t) => [t, tickLabel(t, xt.step)]))
       .map(([t, lab]) => [t, String(lab)]);
     const cw = 7.4;
+    const maxYTickChars = yt.ticks.filter((t) => t >= y0 - 1e-12 && t <= y1 + 1e-12).reduce((mx, t) => Math.max(mx, tickLabel(t, yt.step).length), 0);
+    m.l = Math.max(m.l, Math.ceil(maxYTickChars * cw + (spec.yLabel ? 42 : 16)));
     const xAt = (v, ml, mr) => ml + (v - x0) / (x1 - x0) * (W - ml - mr);
     const sortedTicks = xTicks.slice().sort((a, b) => a[0] - b[0]);
     let rotateDeg = 0;
@@ -163,12 +165,13 @@
     return new Promise((resolve, reject) => {
       const fail = () => reject(new Error(typeof T === 'function' ? T('PNG export failed') : 'PNG export failed'));
       if (!svgEl) return fail();
+      const vb = svgEl.viewBox && svgEl.viewBox.baseVal;
+      const w = (vb && vb.width) || svgEl.clientWidth || 640;
+      const h = (vb && vb.height) || svgEl.clientHeight || 380;
+      if (!(w > 0 && h > 0)) return fail();
       const s = standalone(svgEl);
       const img = new Image();
-      const vb = svgEl.viewBox && svgEl.viewBox.baseVal;
       img.onload = () => {
-        const w = (vb && vb.width) || svgEl.clientWidth || 640;
-        const h = (vb && vb.height) || svgEl.clientHeight || 380;
         const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * scale)); c.height = Math.max(1, Math.round(h * scale));
         const ctx = c.getContext('2d');
         if (!ctx) return fail();

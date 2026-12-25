@@ -809,14 +809,14 @@
       const t = r.term;
       const facSet = new Set(t.factors);
       const win = [...new Set(t.within)].filter((f) => !facSet.has(f));
-      if (t.factors.length !== facSet.size || t.within.some((f) => facSet.has(f))) { out.push(r.label); continue; }
+      if (t.factors.length !== facSet.size || t.within.some((f) => facSet.has(f))) { if (!out.includes(r.label)) out.push(r.label); continue; }
       if (win.length > 10) continue;
       const keys = [];
       for (let mask = 0; mask < (1 << win.length); mask++) {
         keys.push([...facSet, ...win.filter((_, j) => mask & (1 << j))].sort().join('\u0001'));
       }
-      if (keys.some((k) => seen.has(k))) out.push(r.label);
-      else keys.forEach((k) => seen.add(k));
+      if (keys.some((k) => seen.has(k)) && !out.includes(r.label)) out.push(r.label);
+      keys.forEach((k) => seen.add(k));
     }
     return out;
   }
@@ -845,7 +845,7 @@
     return { aliased: fullRank < p, rows };
   }
 
-  const Anova = { parseModel, parseTerm, makeTerm, fitModel, cellStats, compareMeans, scottKnottGroups, wallerT, contrasts, regressionOnLevels, complexVariance, unfoldRule, mergedCodes, mergedCodesWarning, type3SS, analyze, levelsOf, naturalCompare, isMissing, TRANSFORMS, REG_TERMS, TEST_NAMES };
+  const Anova = { parseModel, parseTerm, makeTerm, fitModel, cellStats, compareMeans, scottKnottGroups, wallerT, contrasts, regressionOnLevels, complexVariance, unfoldRule, mergedCodes, mergedCodesWarning, redundantTerms, type3SS, analyze, levelsOf, naturalCompare, isMissing, TRANSFORMS, REG_TERMS, TEST_NAMES };
   root.Anova = Anova;
   if (typeof module !== 'undefined' && module.exports) module.exports = Anova;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

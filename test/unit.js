@@ -905,6 +905,7 @@ test('extra report builders remove duplicate h2, annotate CIs/bars/alpha, and no
   assert.strictEqual(dn[0].text, 'Y by Trt');
   const dnTbl = dn.find((b) => b.type === 'table');
   assert.strictEqual(dnTbl.alpha, 0.01);
+  assert.deepStrictEqual(dnTbl.sigCols, [8]);
   assert.ok(dnTbl.columns.includes('Lower 99% CI') && dnTbl.columns.includes('Upper 99% CI'));
   const dnChart = dn.find((b) => b.type === 'chart');
   assert.strictEqual(dnChart.spec.legend[0].label, 'Mean ± SE');
@@ -994,6 +995,22 @@ test('bootstrapMCP control table sets alpha and sigCols', () => {
   const tbl = blocks.find((b) => b.type === 'table');
   assert.strictEqual(tbl.alpha, 0.01);
   assert.deepStrictEqual(tbl.sigCols, [4]);
+});
+
+test('Anova.redundantTerms deduplicates repeated terms and records overlapping keys', () => {
+  const ds = table({
+    Block: ['B1', 'B1', 'B1', 'B2', 'B2', 'B2'],
+    Trt: ['T1', 'T2', 'T3', 'T1', 'T2', 'T3'],
+    Y: [1, 2, 3, 2, 3, 4],
+  });
+  const fitDup = Anova.fitModel(ds, Anova.parseModel(['Block', 'Trt', 'Trt', 'Trt'], ['Block', 'Trt', 'Y']), 'Y');
+  assert.deepStrictEqual(Anova.redundantTerms(fitDup), ['Trt']);
+  const fitNest = Anova.fitModel(
+    table({ A: ['a1', 'a1', 'a2', 'a2'], B: ['b1', 'b2', 'b1', 'b2'], Y: [1, 2, 3, 4] }),
+    Anova.parseModel(['A', 'B', 'A(B)', 'B(A)'], ['A', 'B', 'Y']),
+    'Y'
+  );
+  assert.deepStrictEqual(Anova.redundantTerms(fitNest), ['A(B)', 'B(A)']);
 });
 
 // ---------------- all bundled examples ----------------

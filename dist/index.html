@@ -244,7 +244,7 @@ table.res td.sig { color: var(--accent); font-weight: 600; }
     <nav id="menubar" class="menubar" role="menubar" aria-label="Main menu" data-i18n-aria="Main menu"></nav>
     <span class="spacer"></span>
     <label class="dsname" for="lang" data-i18n="Language">Language</label>
-    <select id="lang" class="inp" style="padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface)"></select>
+    <select id="lang" class="inp" aria-label="Language" data-i18n-aria="Language" style="padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface)"></select>
   </header>
   <nav class="tabs" aria-label="Views" data-i18n-aria="Views">
     <button data-t="data" data-i18n="Data">Data</button>
@@ -5212,14 +5212,14 @@ I18N.add('tl', {
       const t = r.term;
       const facSet = new Set(t.factors);
       const win = [...new Set(t.within)].filter((f) => !facSet.has(f));
-      if (t.factors.length !== facSet.size || t.within.some((f) => facSet.has(f))) { out.push(r.label); continue; }
+      if (t.factors.length !== facSet.size || t.within.some((f) => facSet.has(f))) { if (!out.includes(r.label)) out.push(r.label); continue; }
       if (win.length > 10) continue;
       const keys = [];
       for (let mask = 0; mask < (1 << win.length); mask++) {
         keys.push([...facSet, ...win.filter((_, j) => mask & (1 << j))].sort().join('\u0001'));
       }
-      if (keys.some((k) => seen.has(k))) out.push(r.label);
-      else keys.forEach((k) => seen.add(k));
+      if (keys.some((k) => seen.has(k)) && !out.includes(r.label)) out.push(r.label);
+      keys.forEach((k) => seen.add(k));
     }
     return out;
   }
@@ -5248,7 +5248,7 @@ I18N.add('tl', {
     return { aliased: fullRank < p, rows };
   }
 
-  const Anova = { parseModel, parseTerm, makeTerm, fitModel, cellStats, compareMeans, scottKnottGroups, wallerT, contrasts, regressionOnLevels, complexVariance, unfoldRule, mergedCodes, mergedCodesWarning, type3SS, analyze, levelsOf, naturalCompare, isMissing, TRANSFORMS, REG_TERMS, TEST_NAMES };
+  const Anova = { parseModel, parseTerm, makeTerm, fitModel, cellStats, compareMeans, scottKnottGroups, wallerT, contrasts, regressionOnLevels, complexVariance, unfoldRule, mergedCodes, mergedCodesWarning, redundantTerms, type3SS, analyze, levelsOf, naturalCompare, isMissing, TRANSFORMS, REG_TERMS, TEST_NAMES };
   root.Anova = Anova;
   if (typeof module !== 'undefined' && module.exports) module.exports = Anova;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
@@ -5880,7 +5880,7 @@ I18N.add('tl', {
       const r = dunnett(groups, control, alpha);
       blocks.push({ type: 'heading', level: 2, text: T('{0} by {1}', y, classVar) });
       blocks.push({ type: 'kv', rows: [[T('Control'), r.control], [T('Control mean'), r.controlMean], [T('Control n'), r.controlN], [T('Error mean square'), r.mse], [T('Error DF'), r.dfE], [T('Critical |t| (Dunnett)'), r.dCrit], [T('Significance level'), r.alpha]] });
-      blocks.push({ type: 'table', alpha, columns: [T('Treatment'), 'n', T('Mean'), T('Difference from control'), T('Std. error'), 't', T('Lower {0}% CI', cl), T('Upper {0}% CI', cl), T('Adjusted p'), T('Significant')],
+      blocks.push({ type: 'table', alpha, sigCols: [8], columns: [T('Treatment'), 'n', T('Mean'), T('Difference from control'), T('Std. error'), 't', T('Lower {0}% CI', cl), T('Upper {0}% CI', cl), T('Adjusted p'), T('Significant')],
         kinds: ['text', 'int', 'num', 'num', 'num', 'num', 'num', 'num', 'p', 'text'],
         rows: r.comparisons.map((c) => [c.label, c.n, c.mean, c.diff, c.se, c.t, c.ciLow, c.ciHigh, c.pAdj, c.significant ? T('yes') : T('no')]) });
       blocks.push(meansChartBlock(T('Means — {0}', y), classVar, y, meansSummary(groups, 'se', alpha)));
@@ -6893,7 +6893,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
       else if (L.type === 'errorbars') { if (L.lo && L.hi) for (let i = 0; i < L.x.length; i++) if (isNum(L.x[i])) { updX(L.x[i]); updY(L.lo[i]); updY(L.hi[i]); } }
       else { for (let i = 0; i < L.x.length; i++) if (isNum(L.x[i]) && isNum(L.y[i])) { updX(L.x[i]); updY(L.y[i]); } }
     }
-    if (!isFinite(xMin)) { xMin = 0; xMax = 1; }
+    if (!isNum(xMin)) { xMin = 0; xMax = 1; }
     if (!hasDataY) { yMin = 0; yMax = 1; }
     let [x0, x1] = spec.xDomain || [xMin, xMax];
     let [y0, y1] = spec.yDomain || [spec.yNoZero ? yMin : Math.min(0, yMin), spec.yNoZero ? yMax : Math.max(0, yMax)];
@@ -6904,6 +6904,8 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     const xTicks = (spec.xLabels || xt.ticks.filter((t) => t >= x0 - 1e-12 && t <= x1 + 1e-12).map((t) => [t, tickLabel(t, xt.step)]))
       .map(([t, lab]) => [t, String(lab)]);
     const cw = 7.4;
+    const maxYTickChars = yt.ticks.filter((t) => t >= y0 - 1e-12 && t <= y1 + 1e-12).reduce((mx, t) => Math.max(mx, tickLabel(t, yt.step).length), 0);
+    m.l = Math.max(m.l, Math.ceil(maxYTickChars * cw + (spec.yLabel ? 42 : 16)));
     const xAt = (v, ml, mr) => ml + (v - x0) / (x1 - x0) * (W - ml - mr);
     const sortedTicks = xTicks.slice().sort((a, b) => a[0] - b[0]);
     let rotateDeg = 0;
@@ -7018,12 +7020,13 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     return new Promise((resolve, reject) => {
       const fail = () => reject(new Error(typeof T === 'function' ? T('PNG export failed') : 'PNG export failed'));
       if (!svgEl) return fail();
+      const vb = svgEl.viewBox && svgEl.viewBox.baseVal;
+      const w = (vb && vb.width) || svgEl.clientWidth || 640;
+      const h = (vb && vb.height) || svgEl.clientHeight || 380;
+      if (!(w > 0 && h > 0)) return fail();
       const s = standalone(svgEl);
       const img = new Image();
-      const vb = svgEl.viewBox && svgEl.viewBox.baseVal;
       img.onload = () => {
-        const w = (vb && vb.width) || svgEl.clientWidth || 640;
-        const h = (vb && vb.height) || svgEl.clientHeight || 380;
         const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * scale)); c.height = Math.max(1, Math.round(h * scale));
         const ctx = c.getContext('2d');
         if (!ctx) return fail();
@@ -7447,7 +7450,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
       h('div', { class: 'chart-tools' },
         h('button', { class: 'btn sm', onclick: () => { edit.hidden = !edit.hidden; } }, T('Edit labels')),
         h('button', { class: 'btn sm', onclick: () => saveFile(name() + '.svg', Charts.standalone(svg()), 'image/svg+xml') }, T('Save SVG')),
-        h('button', { class: 'btn sm', onclick: async () => { try { saveFile(name() + '.png', await Charts.toPNG(svg())); } catch (e) { showError(e); } } }, T('Save PNG'))),
+        h('button', { class: 'btn sm', onclick: async () => { try { await saveFile(name() + '.png', await Charts.toPNG(svg())); } catch (e) { showError(e); } } }, T('Save PNG'))),
       edit);
   }
   // plain-text & HTML export of entries
@@ -8051,11 +8054,11 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
           extra.append(h('span', { class: 'lbl' }, T('Terms of the regression model (fitted in this order)')), grid);
         }
         if (op.test === 'contrasts') extra.append(contrastEditor(op, factor()));
-        if (op.test === 'wallerduncan') { const kr = inp({ value: String(op.kratio || 100), style: { maxWidth: '120px' } }); kr.addEventListener('input', () => { op.kratio = num(kr); }); extra.append(field(T('k-ratio (100 ≈ 5%, 500 ≈ 1%, 50 ≈ 10%)'), kr)); }
+        if (op.test === 'wallerduncan') { const kr = inp({ value: String(op.kratio || 100), inputmode: 'decimal', style: { maxWidth: '120px' } }); kr.addEventListener('input', () => { op.kratio = num(kr); }); extra.append(field(T('k-ratio (100 ≈ 5%, 500 ≈ 1%, 50 ≈ 10%)'), kr)); }
         if (multi && nErr > 1) {
           if (op.complex.auto) op.complex = complexFor(ti, op.unfold); // the model or the factor may have changed
           const cx = chk(T('Use a complex variance (Satterthwaite)'), op.complex.use);
-          const fb = inp({ value: String(op.complex.b) }), fk = inp({ value: String(op.complex.k) }), fa = inp({ value: String(op.complex.ea) }), fe = inp({ value: String(op.complex.eb) });
+          const fb = inp({ value: String(op.complex.b), inputmode: 'decimal' }), fk = inp({ value: String(op.complex.k), inputmode: 'decimal' }), fa = inp({ value: String(op.complex.ea), inputmode: 'numeric' }), fe = inp({ value: String(op.complex.eb), inputmode: 'numeric' });
           const upd = () => { op.complex = { use: cx.c.checked, b: num(fb), k: num(fk), ea: Math.round(num(fa)), eb: Math.round(num(fe)) }; grid.hidden = !cx.c.checked; };
           [fb, fk, fa, fe].forEach((x) => x.addEventListener('input', upd)); cx.c.addEventListener('change', upd);
           const grid = h('div', { class: 'row' }, field('b', fb), field('k', fk), field(T('Error a (number)'), fa), field(T('Error b (number)'), fe));
@@ -8145,16 +8148,16 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     const vars = listbox(varItems((c) => c.type === 'numeric'), { multi: true });
     const typed = h('textarea', { id: nid('t'), placeholder: T('Type or paste the sample values, separated by spaces or new lines') });
     const by = sel([['', T('(none)')], ...colNames().map((n) => [n, n])], '');
-    const from = inp({ placeholder: '1' }), to = inp({ placeholder: String(App.nRows() || '') });
-    const alpha = inp({ value: '0.05' });
+    const from = inp({ placeholder: '1', inputmode: 'numeric' }), to = inp({ placeholder: String(App.nRows() || ''), inputmode: 'numeric' });
+    const alpha = inp({ value: '0.05', inputmode: 'decimal' });
     const o = {
       freq: chk(T('Frequency distribution'), true), hist: chk(T('Histogram and frequency polygon'), true), normal: chk(T('Overlay the normal curve'), true),
       normality: chk(T('Normality test (Shapiro–Wilk)'), true), pct: chk(T('Percentiles'), false), mean: chk(T('Hypothesis test for the mean'), false), boot: chk(T('Bootstrap estimation of the mean'), false),
     };
-    const fm = sel([['scott', T('Scott (1979)')], ['empirical', T('Empirical (√n)')], ['manual', T('Choose the number of classes')]], 'scott'), kman = inp({ value: '7' });
+    const fm = sel([['scott', T('Scott (1979)')], ['empirical', T('Empirical (√n)')], ['manual', T('Choose the number of classes')]], 'scott'), kman = inp({ value: '7', inputmode: 'numeric' });
     const pm = sel([[1, T('Method 1 — weighted average at X(np)')], [2, T('Method 2 — observation closest to X(np)')], [3, T('Method 3 — empirical distribution')], [4, T('Method 4 — weighted average at X((n+1)p)')], [5, T('Method 5 — empirical distribution with averaging')]], 5);
     const ps = sel([[5, T('Every 5%')], [2.5, T('Every 2.5%')], [1, T('Every 1%')]], 5);
-    const mu0 = inp({ value: '0' }), alt = sel(ALTS(), 'two'), tw = chk(T('Wilcoxon signed-rank test'), true), ts = chk(T('Sign test'), true), B = inp({ value: '2000' });
+    const mu0 = inp({ value: '0', inputmode: 'decimal' }), alt = sel(ALTS(), 'two'), tw = chk(T('Wilcoxon signed-rank test'), true), ts = chk(T('Sign test'), true), B = inp({ value: '2000', inputmode: 'numeric' });
     const fileBox = h('div', { class: 'cols2' }, h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Variables (select one or more)')), vars), h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, field(T('Analyse separately by'), by), h('div', { class: 'row' }, field(T('From row'), from), field(T('To row'), to))));
     const typedBox = field(T('Sample values'), typed);
     const src = radioGroup(nid('src'), [['file', T('Variables in the file')], ['typed', T('Type the values')]], mode, (v) => { mode = v; fileBox.hidden = v !== 'file'; typedBox.hidden = v !== 'typed'; });
@@ -8199,7 +8202,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     let mode = 'sample';
     const v = sel(varItems((c) => c.type === 'numeric').map((x) => [x.value, x.label]), '');
     const typed = h('textarea', { id: nid('t'), placeholder: T('Or type the sample values here') });
-    const n1 = inp({ value: '20' }), W = inp({ value: '0.95' }), n2 = inp({ value: '20' });
+    const n1 = inp({ value: '20', inputmode: 'numeric' }), W = inp({ value: '0.95', inputmode: 'decimal' }), n2 = inp({ value: '20', inputmode: 'numeric' });
     const p1 = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, field(T('Variable'), v), field(T('Sample values (optional, replaces the variable)'), typed));
     const p2 = field(T('Sample size n (3 to 5000)'), n1), p3 = h('div', { class: 'row' }, field('W', W), field('n', n2));
     const show = () => { p1.hidden = mode !== 'sample'; p2.hidden = mode !== 'coef'; p3.hidden = mode !== 'prob'; };
@@ -8226,7 +8229,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     const items = varItems((c) => c.type === 'numeric');
     const v = sel(items.map((x) => [x.value, x.label]), items[0] && items[0].value);
     const k = sel(Object.entries(window.Desc.KERNELS).map(([key, K]) => [key, T(K.label)]), 'gaussian');
-    const hc = sel([], 'h2'), hm = inp({ value: '1' }), np = inp({ value: '300' });
+    const hc = sel([], 'h2'), hm = inp({ value: '1', inputmode: 'decimal' }), np = inp({ value: '300', inputmode: 'numeric' });
     const preview = h('div', { class: 'chart' });
     const xs = () => (col(v.value) ? window.Data.numericValues(col(v.value)) : []);
     const fillH = () => { const x = xs(); hc.innerHTML = ''; if (x.length < 2) return; const bw = window.Desc.bandwidths(x); Object.entries(bw).forEach(([key, b]) => hc.append(h('option', { value: key }, `${T(b.label)} = ${App.fmt(b.v)}`))); hc.append(h('option', { value: 'manual' }, T('Manual h'))); hc.value = 'h2'; };
@@ -8249,7 +8252,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
   // =====================================================================
   function probability() {
     let dist = 'norm', mode = 'prob';
-    const F = { n: inp({ value: '10' }), P: inp({ value: '0.5' }), k: inp({ value: '3' }), y: inp({ value: '4' }), mean: inp({ value: '0' }), variance: inp({ value: '1' }), df: inp({ value: '10' }), ncp: inp({ value: '0' }), v1: inp({ value: '3' }), v2: inp({ value: '12' }), x: inp({ value: '1.96' }), p: inp({ value: '0.05' }) };
+    const F = { n: inp({ value: '10', inputmode: 'numeric' }), P: inp({ value: '0.5', inputmode: 'decimal' }), k: inp({ value: '3', inputmode: 'decimal' }), y: inp({ value: '4', inputmode: 'numeric' }), mean: inp({ value: '0', inputmode: 'decimal' }), variance: inp({ value: '1', inputmode: 'decimal' }), df: inp({ value: '10', inputmode: 'decimal' }), ncp: inp({ value: '0', inputmode: 'decimal' }), v1: inp({ value: '3', inputmode: 'decimal' }), v2: inp({ value: '12', inputmode: 'decimal' }), x: inp({ value: '1.96', inputmode: 'decimal' }), p: inp({ value: '0.05', inputmode: 'decimal' }) };
     const full = chk(T('Show the complete distribution'), false);
     const fields = h('div', { class: 'row' }), out = h('div', { class: 'result-live', 'aria-live': 'polite' });
     const modeG = h('div');
@@ -8281,10 +8284,10 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
   function statForm(kind) {
     const isTest = kind === 'test';
     let param = 'mean', src = 'keyboard';
-    const F = { mean: inp({ value: '10' }), sd: inp({ value: '2' }), n: inp({ value: '20' }), N: inp({ placeholder: T('optional') }), variance: inp({ value: '4' }), cv: inp({ value: '20' }), y: inp({ value: '8' }),
-      m1: inp({ value: '12' }), s1: inp({ value: '2' }), n1: inp({ value: '10' }), m2: inp({ value: '10' }), s2: inp({ value: '2.5' }), n2: inp({ value: '12' }),
-      mu0: inp({ value: '9' }), p0: inp({ value: '0.5' }), sigma2: inp({ value: '3' }), delta0: inp({ value: '0' }) };
-    const alpha = inp({ value: '0.05' }), alt = sel(ALTS(), 'two');
+    const F = { mean: inp({ value: '10', inputmode: 'decimal' }), sd: inp({ value: '2', inputmode: 'decimal' }), n: inp({ value: '20', inputmode: 'numeric' }), N: inp({ placeholder: T('optional'), inputmode: 'numeric' }), variance: inp({ value: '4', inputmode: 'decimal' }), cv: inp({ value: '20', inputmode: 'decimal' }), y: inp({ value: '8', inputmode: 'numeric' }),
+      m1: inp({ value: '12', inputmode: 'decimal' }), s1: inp({ value: '2', inputmode: 'decimal' }), n1: inp({ value: '10', inputmode: 'numeric' }), m2: inp({ value: '10', inputmode: 'decimal' }), s2: inp({ value: '2.5', inputmode: 'decimal' }), n2: inp({ value: '12', inputmode: 'numeric' }),
+      mu0: inp({ value: '9', inputmode: 'decimal' }), p0: inp({ value: '0.5', inputmode: 'decimal' }), sigma2: inp({ value: '3', inputmode: 'decimal' }), delta0: inp({ value: '0', inputmode: 'decimal' }) };
+    const alpha = inp({ value: '0.05', inputmode: 'decimal' }), alt = sel(ALTS(), 'two');
     const numVars = varItems((c) => c.type === 'numeric');
     const v = sel(numVars.map((x) => [x.value, x.label]), numVars[0] && numVars[0].value);
     const cls = sel(colNames().map((n) => [n, n]), (S.ds.columns.find((c) => c.type === 'text') || {}).name);
@@ -8367,7 +8370,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     const terms = saved.terms.slice();
     const ys = listbox(varItems((c) => c.type === 'numeric'), { multi: true, selected: saved.y.filter((n) => col(n)) });
     const o = { type1: chk(T('Type I sums of squares'), true), type2: chk(T('Type II sums of squares'), true), partialR2: chk(T('Partial and semipartial R²'), false), xtx: chk("X'X", false), xtxi: chk("(X'X)⁻¹", false), predicted: chk(T('Predicted values and residuals (with diagnostics)'), false), standardized: chk(T('Standardized coefficients'), false) };
-    const alpha = inp({ value: '0.05' });
+    const alpha = inp({ value: '0.05', inputmode: 'decimal' });
     const builder = termBuilder(terms);
     dialog({ title: T('Linear regression'), body: [builder, h('div', { class: 'cols2' }, h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Response variables (Y)')), ys), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Options')), h('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } }, ...Object.values(o).map((x) => x.el), field(T('α for confidence intervals'), alpha))))],
       actions: [{ label: T('Fit'), primary: true, onClick: (close) => {
@@ -8390,7 +8393,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     const y = sel(items.map((x) => [x.value, x.label]), (saved.y && col(saved.y) ? saved.y : (items[0] && items[0].value)));
     let method = 'stepwise';
     const mg = radioGroup(nid('m'), [['backward', T('Backward')], ['forward', T('Forward')], ['stepwise', T('Stepwise')]], method, (m) => { method = m; });
-    const ain = inp({ value: '0.15' }), aout = inp({ value: '0.15' });
+    const ain = inp({ value: '0.15', inputmode: 'decimal' }), aout = inp({ value: '0.15', inputmode: 'decimal' });
     const builder = termBuilder(terms);
     dialog({ title: T('Model selection'), body: [field(T('Response variable (Y)'), y), h('span', { class: 'lbl' }, T('Candidate regressors')), builder, h('div', { class: 'row' }, h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Method')), mg), field(T('Significance level to enter'), ain), field(T('Significance level to stay'), aout))],
       actions: [{ label: T('Select model'), primary: true, onClick: (close) => {
@@ -8417,7 +8420,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
     cls.addEventListener('change', fillCtrl); fillCtrl();
     const ctrlF = field(T('Control treatment'), ctrl); ctrlF.hidden = true;
     const mg = radioGroup(nid('bm'), [['tukey', 'Tukey'], ['snk', 'SNK'], ['scottknott', 'Scott–Knott'], ['control', T('Comparisons with a control')]], method, (m) => { method = m; ctrlF.hidden = m !== 'control'; });
-    const B = inp({ value: '2000' }), alpha = inp({ value: '0.05' });
+    const B = inp({ value: '2000', inputmode: 'numeric' }), alpha = inp({ value: '0.05', inputmode: 'decimal' });
     dialog({ title: T('Multiple comparisons by bootstrap'), body: [h('div', { class: 'cols2' }, h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, field(T('Classification variable (treatments)'), cls), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Procedure')), mg), ctrlF), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Dependent variables')), ys)), h('div', { class: 'row' }, field(T('Bootstrap resamples'), B), field(T('Nominal significance level'), alpha))],
       actions: [{ label: T('Analyse'), primary: true, onClick: (close) => {
         try {
@@ -8432,7 +8435,7 @@ window.EXAMPLES.forEach(function(e){ Object.defineProperty(e, "label", { get: fu
   // =====================================================================
   function plans() {
     let design = 'rcbd';
-    const reps = inp({ value: '4' }), first = inp({ value: '1' }), k = inp({ value: '3' }), lreps = inp({ value: '2' }), lfirst = inp({ value: '1' });
+    const reps = inp({ value: '4', inputmode: 'numeric' }), first = inp({ value: '1', inputmode: 'numeric' }), k = inp({ value: '3', inputmode: 'numeric' }), lreps = inp({ value: '2', inputmode: 'numeric' }), lfirst = inp({ value: '1', inputmode: 'numeric' });
     const plotF = [{ name: 'Trt', levels: 4 }], subF = [];
     const factorEditor = (arr, label, emptyText) => {
       const wrap = h('div', { class: 'field' });

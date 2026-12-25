@@ -282,14 +282,15 @@ const ok = (name, pass, seen = '') => { console.log(pass ? 'PASS' : 'FAIL', name
     await p.selectOption('#lang', lang);
     ariaLangs[lang] = await p.evaluate(() => ({
       menu: document.querySelector('#menubar').getAttribute('aria-label'),
+      lang: document.querySelector('#lang').getAttribute('aria-label'),
       views: document.querySelector('.tabs').getAttribute('aria-label'),
       data: document.querySelector('.data-pane').getAttribute('aria-label'),
       report: document.querySelector('.report-pane').getAttribute('aria-label'),
     }));
   }
   ok('a11y: data-i18n-aria updates on language switch',
-    ariaLangs.pt.menu === 'Menu principal' && ariaLangs.pt.views === 'Exibições' && ariaLangs.pt.data === 'Dados' && ariaLangs.pt.report === 'Relatório' &&
-    ariaLangs.es.menu === 'Menú principal' && ariaLangs.tl.menu === 'Pangunahing menu' && ariaLangs.en.menu === 'Main menu', ariaLangs);
+    ariaLangs.pt.menu === 'Menu principal' && ariaLangs.pt.lang === 'Idioma' && ariaLangs.pt.views === 'Exibições' && ariaLangs.pt.data === 'Dados' && ariaLangs.pt.report === 'Relatório' &&
+    ariaLangs.es.menu === 'Menú principal' && ariaLangs.es.lang === 'Idioma' && ariaLangs.tl.menu === 'Pangunahing menu' && ariaLangs.tl.lang === 'Wika' && ariaLangs.en.menu === 'Main menu' && ariaLangs.en.lang === 'Language', ariaLangs);
 
   // ---------- nonparam defBlk prefers second text col + trt === blk throws role=alert ----------
   const npCheck = await p.evaluate(() => {
@@ -344,6 +345,30 @@ const ok = (name, pass, seen = '') => { console.log(pass ? 'PASS' : 'FAIL', name
     return { enabledBefore, disabledAfter, countBefore, countAfter };
   });
   ok('toastUndo: report-clear Undo disables after addEntry', clrUndo.enabledBefore && clrUndo.disabledAfter && clrUndo.countBefore === 1 && clrUndo.countAfter === 1, clrUndo);
+
+  // ---------- wide Y-tick labels expand left margin ----------
+  const wideY = await p.evaluate(() => {
+    const svg = Charts.render({
+      title: 'Wide Y', yLabel: 'Response',
+      xLabels: [[1, 'A'], [2, 'B']],
+      layers: [{ type: 'points', x: [1, 2], y: [1000000, 5000000] }],
+    });
+    const host = document.createElement('div');
+    host.innerHTML = svg;
+    const svgEl = host.firstChild;
+    document.body.append(svgEl);
+    const axis = [...svgEl.querySelectorAll('line')].find((l) => l.getAttribute('x1') === l.getAttribute('x2') && l.getAttribute('stroke') === 'var(--ink)');
+    const axisX = parseFloat(axis.getAttribute('x1'));
+    const yTicks = [...svgEl.querySelectorAll('text.c-tick')].filter((t) => t.getAttribute('text-anchor') === 'end');
+    const leftMost = Math.min(...yTicks.map((t) => t.getBBox().x));
+    const yLab = [...svgEl.querySelectorAll('text.c-label')].find((t) => t.textContent === 'Response');
+    const yLabRight = yLab.getBoundingClientRect().right - svgEl.getBoundingClientRect().left;
+    const tickLeft = Math.min(...yTicks.map((t) => t.getBoundingClientRect().left - svgEl.getBoundingClientRect().left));
+    svgEl.remove();
+    return { axisX, leftMost, tickLeft, yLabRight };
+  });
+  ok('charts: wide Y-tick labels expand m.l without clipping or hitting yLabel',
+    wideY.axisX > 64 && wideY.leftMost >= 0 && wideY.tickLeft > wideY.yLabRight + 2, wideY);
 
   ok('no errors on the page', !errs.length, errs);
   await b.close();

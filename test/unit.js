@@ -798,8 +798,19 @@ test('type3SS matches Type I when balanced, is order-invariant when unbalanced, 
   // Empty cell flags aliased and suppresses table in report
   const facEmp = { columns: fac.columns.map((c) => ({ ...c, values: c.values.filter((_, i) => !(fac.columns[0].values[i] === '2' && fac.columns[1].values[i] === 'z')) })) };
   const empRep = Anova.analyze(facEmp, Anova.parseModel(['A', 'B', 'A*B'], ['A', 'B', 'Y']), 'Y', 'none', {});
-  assert.ok(empRep.blocks.some((b) => b.type === 'note' && /Type III/.test(b.text)));
+  assert.ok(empRep.blocks.some((b) => b.type === 'note' && /no data/.test(b.text)));
   assert.ok(!empRep.blocks.some((b) => b.title && /Type III sums of squares/.test(b.title)));
+  // Duplicate / redundant model terms emit a distinct note instead of blaming missing data
+  const dupRep = Anova.analyze(rcbd, Anova.parseModel(['Block', 'Trt', 'Trt'], ['Block', 'Trt', 'Y']), 'Y', 'none', {});
+  assert.ok(dupRep.blocks.some((b) => b.type === 'note' && /duplicate or redundant terms \(Trt\)/.test(b.text)));
+  assert.ok(!dupRep.blocks.some((b) => b.type === 'note' && /no data/.test(b.text)));
+  const nestRep = Anova.analyze(fac, Anova.parseModel(['A', 'B', 'A*B', 'A(B)'], ['A', 'B', 'Y']), 'Y', 'none', {});
+  assert.ok(nestRep.blocks.some((b) => b.type === 'note' && /duplicate or redundant terms \(A\(B\)\)/.test(b.text)));
+  const nested = Anova.type3SS(Anova.fitModel(fac, Anova.parseModel(['A', 'B', 'A(B)'], ['A', 'B', 'Y']), 'Y')); // beside A and B, A(B) is their interaction
+  assert.strictEqual(nested.aliased, false);
+  nested.rows.forEach((r, i) => { assert.strictEqual(r.df, t3F.rows[i].df); approx(r.F, t3F.rows[i].F, 1e-8); });
+  const selfRep = Anova.analyze(rcbd, Anova.parseModel(['Block', 'Trt', 'Trt*Trt'], ['Block', 'Trt', 'Y']), 'Y', 'none', {});
+  assert.ok(selfRep.blocks.some((b) => b.type === 'note' && /duplicate or redundant terms \(Trt\*Trt\)/.test(b.text)));
 });
 
 test('type3SS keeps every source whole when simpler effects are left out of the model', () => {
@@ -852,6 +863,14 @@ test('dunnett matches exact 2D Gauss-Legendre, k=2 t test, and zero-MSE edge cas
   assert.strictEqual(z.comparisons[0].significant, false);
   assert.strictEqual(z.comparisons[1].pAdj, 0);
   assert.strictEqual(z.comparisons[1].significant, true);
+  // k=2 Dunnett matches two-sided pooled t test (unequal group sizes)
+  const g2 = [{ label: 'C', values: [10, 12, 11, 13] }, { label: 'T', values: [14, 15, 16] }];
+  const d2 = Extra.dunnett(g2, 'C', 0.05);
+  const c2 = d2.comparisons[0];
+  approx(d2.dCrit, Dist.qt(0.975, 5), 1e-8);
+  approx(c2.pAdj, 2 * Dist.pt(-Math.abs(c2.t), 5), 1e-8);
+  approx(c2.ciLow, c2.diff - Dist.qt(0.975, 5) * c2.se, 1e-8);
+  approx(c2.ciHigh, c2.diff + Dist.qt(0.975, 5) * c2.se, 1e-8);
   assert.throws(() => Extra.dunnett([{ label: 'C', values: [1, 2] }], 'C'));
 });
 
@@ -944,6 +963,72 @@ test('friedman matches SciPy with ties and drops incomplete blocks', () => {
   const flat = Extra.friedman(['T1', 'T2'], [[2, 2], [5, 5]]);
   assert.strictEqual(flat.chi2, 0);
   assert.strictEqual(flat.p, 1);
+  assert.strictEqual(flat.pairs[0].z, 0);
+  assert.strictEqual(flat.pairs[0].p, 1);
+  assert.strictEqual(flat.pairs[0].pAdj, 1);
+  // k=2 with ties: tie-adjusted post-hoc SE satisfies Z^2 == chi2 and p == Friedman p
+  const tied2 = Extra.friedman(['T1', 'T2'], [[1, 2], [2, 2], [3, 4], [5, 6], [7, 7], [8, 9]], 0.05);
+  approx(tied2.pairs[0].z ** 2, tied2.chi2, 1e-12);
+  approx(tied2.pairs[0].p, tied2.p, 1e-12);
+});
+
+test('extra report builders remove duplicate h2, annotate CIs/bars/alpha, and note averaged Friedman duplicates', () => {
+  const ds = table({
+    Block: ['B1', 'B1', 'B1', 'B1', 'B2', 'B2', 'B2', 'B3', 'B3', 'B3', 'B4', 'B4'],
+    Trt: ['C', 'C', 'A', 'B', 'C', 'A', 'B', 'C', 'A', 'B', 'C', 'A'],
+    Y: [10, 12, 14, 18, 11, 15, 19, 12, 16, 20, 13, 17],
+  });
+  // Friedman report: duplicate (B1, C) averaged note; B4 incomplete so left out; no redundant h2; table alpha/sigCols
+  const fr = Extra.friedmanReport(ds, 'Block', 'Trt', ['Y'], 0.01);
+  assert.strictEqual(fr[0].type, 'heading');
+  assert.strictEqual(fr[0].level, 2);
+  assert.strictEqual(fr[0].text, 'Y by Trt (blocks: Block)');
+  assert.ok(fr.some((b) => b.type === 'note' && /1 block × treatment cell\(s\) had duplicate observations and were averaged/.test(b.text)));
+  const frPair = fr.find((b) => b.type === 'table' && /Pairwise rank comparisons/.test(b.title));
+  assert.strictEqual(frPair.alpha, 0.01);
+  assert.deepStrictEqual(frPair.noSigCols, [3]);
+  assert.deepStrictEqual(frPair.sigCols, [4]);
+  // No duplicate note when only an incomplete block has duplicates
+  const dsIncDup = table({
+    Block: ['B1', 'B1', 'B2', 'B2', 'B3', 'B3'],
+    Trt: ['A', 'B', 'A', 'B', 'A', 'A'],
+    Y: [1, 2, 3, 4, 5, 6],
+  });
+  const frInc = Extra.friedmanReport(dsIncDup, 'Block', 'Trt', ['Y'], 0.05);
+  assert.ok(!frInc.some((b) => b.type === 'note' && /duplicate observations/.test(b.text)));
+  // Dunnett report: no redundant h2, confidence level in CI headers, alpha passed, chart legend keeps Mean ± SE
+  const dn = Extra.dunnettReport(ds, 'Trt', ['Y'], 'C', 0.01);
+  assert.deepStrictEqual([dn[0].type, dn[0].text], ['note', Extra.dunnettNote()]); // it holds for every response
+  assert.strictEqual(dn[1].level, 2);
+  assert.strictEqual(dn[1].text, 'Y by Trt');
+  const dnTbl = dn.find((b) => b.type === 'table');
+  assert.strictEqual(dnTbl.alpha, 0.01);
+  assert.deepStrictEqual(dnTbl.sigCols, [8]);
+  assert.ok(dnTbl.columns.includes('Lower 99% CI') && dnTbl.columns.includes('Upper 99% CI'));
+  const dnChart = dn.find((b) => b.type === 'chart');
+  assert.strictEqual(dnChart.spec.legend[0].label, 'Mean ± SE');
+  // Kruskal–Wallis report: no redundant h2, alpha/noSigCols/sigCols on Dunn table
+  const kw = Extra.kruskalReport(ds, 'Trt', ['Y'], 0.1);
+  assert.strictEqual(kw[0].level, 2);
+  assert.strictEqual(kw[0].text, 'Y by Trt');
+  const kwPair = kw.find((b) => b.type === 'table' && /Dunn/.test(b.title));
+  assert.strictEqual(kwPair.alpha, 0.1);
+  assert.deepStrictEqual(kwPair.noSigCols, [3]);
+  assert.deepStrictEqual(kwPair.sigCols, [4]);
+  // Means chart report: no redundant h2, bar type in caption and Lower/Upper headers
+  for (const [bar, alpha, title, lo, hi] of [
+    ['se', 0.05, 'Mean ± SE', 'Lower (±SE)', 'Upper (±SE)'],
+    ['sd', 0.05, 'Mean ± SD', 'Lower (±SD)', 'Upper (±SD)'],
+    ['ci', 0.01, 'Mean ± 99% CI', 'Lower 99% CI', 'Upper 99% CI'],
+  ]) {
+    const mc = Extra.meansChartReport(ds, 'Trt', ['Y'], bar, alpha);
+    assert.strictEqual(mc[0].level, 2);
+    assert.strictEqual(mc[0].text, 'Y by Trt');
+    const mcTbl = mc.find((b) => b.type === 'table');
+    assert.strictEqual(mcTbl.title, title);
+    assert.strictEqual(mcTbl.columns[5], lo);
+    assert.strictEqual(mcTbl.columns[6], hi);
+  }
 });
 
 test('correlation matches SciPy Pearson and Spearman with ties and missing pairs', () => {
@@ -970,12 +1055,60 @@ test('meansSummary computes SE, SD, and CI intervals and handles n=1', () => {
   approx(se.points[0].sd, 2, 1e-12);
   approx(se.points[0].se, 2 / Math.sqrt(3), 1e-12);
   approx(se.points[0].hi - se.points[0].lo, 4 / Math.sqrt(3), 1e-12);
-  assert.strictEqual(se.points[1].lo, 5);
-  assert.strictEqual(se.points[1].hi, 5);
+  assert.ok(Number.isNaN(se.points[1].lo));
+  assert.ok(Number.isNaN(se.points[1].hi));
   const sd = Extra.meansSummary(gs, 'sd');
   approx(sd.points[0].hi - sd.points[0].lo, 4, 1e-12);
+  assert.ok(Number.isNaN(sd.points[1].lo) && Number.isNaN(sd.points[1].hi));
   const ci = Extra.meansSummary(gs, 'ci', 0.05);
   approx(ci.points[0].hi, 4 + Dist.qt(0.975, 2) * (2 / Math.sqrt(3)), 1e-12);
+  assert.ok(Number.isNaN(ci.points[1].lo) && Number.isNaN(ci.points[1].hi));
+  const empty = Extra.meansSummary([{ label: 'Z', values: [] }], 'se');
+  assert.ok(Number.isNaN(empty.points[0].mean) && Number.isNaN(empty.points[0].lo) && Number.isNaN(empty.points[0].hi));
+});
+
+test('kernelReport translates kernel and bandwidth labels in PT', () => {
+  I18N.add('pt', JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'i18n_src', 'pt.json'), 'utf8')));
+  const ptDict = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'i18n_src', 'pt.json'), 'utf8'));
+  const prev = I18N.lang;
+  // Use custom Portuguese label entries to verify T(...) wrapping even for formulas
+  I18N.add('pt', { ...ptDict, 'Gaussian: K(u) = exp(−u²/2)/√(2π)': 'Gaussiano: K(u) = exp(−u²/2)/√(2π)', 'h2 = 1.06 · S · n^(−1/5)': 'REGRA_H2_PT' });
+  try {
+    I18N.setLang('pt');
+    const blocks = Rep.kernelReport('Y', [1, 2, 3, 4, 5, 6], { kernel: 'gaussian', hChoice: 'h2' });
+    const kv = Object.fromEntries(blocks.find((b) => b.type === 'kv').rows.map(([k, v]) => [k, v]));
+    const tbl = blocks.find((b) => b.type === 'table');
+    assert.strictEqual(kv[I18N.t('Kernel')], 'Gaussiano: K(u) = exp(−u²/2)/√(2π)');
+    assert.strictEqual(kv[I18N.t('Bandwidth rule')], 'REGRA_H2_PT');
+    assert.ok(tbl.rows.some((r) => r[0] === 'REGRA_H2_PT'));
+    assert.ok(tbl.rows.some((r) => r[0] === ptDict['h4 = 0.79 · R · n^(−1/5) (R = interquartile range)']));
+  } finally {
+    I18N.setLang(prev);
+  }
+});
+
+test('bootstrapMCP control table sets alpha and sigCols', () => {
+  const ds = table({ Trt: ['C', 'C', 'C', 'A', 'A', 'A', 'B', 'B', 'B'], Y: [1, 1.1, 0.9, 5, 5.1, 4.9, 1.2, 1.0, 1.1] });
+  const blocks = Rep.bootstrapMCP(ds, 'Trt', ['Y'], { method: 'control', alpha: 0.01, B: 200, control: 'C' });
+  const tbl = blocks.find((b) => b.type === 'table');
+  assert.strictEqual(tbl.alpha, 0.01);
+  assert.deepStrictEqual(tbl.sigCols, [4]);
+});
+
+test('Anova.redundantTerms names each source that repeats an earlier one, once', () => {
+  const ds = table({
+    Block: ['B1', 'B1', 'B1', 'B2', 'B2', 'B2'],
+    Trt: ['T1', 'T2', 'T3', 'T1', 'T2', 'T3'],
+    Y: [1, 2, 3, 2, 3, 4],
+  });
+  const fitDup = Anova.fitModel(ds, Anova.parseModel(['Block', 'Trt', 'Trt', 'Trt'], ['Block', 'Trt', 'Y']), 'Y');
+  assert.deepStrictEqual(Anova.redundantTerms(fitDup), ['Trt']);
+  const fitNest = Anova.fitModel(
+    table({ A: ['a1', 'a1', 'a2', 'a2'], B: ['b1', 'b2', 'b1', 'b2'], Y: [1, 2, 3, 4] }),
+    Anova.parseModel(['A', 'B', 'A(B)', 'B(A)'], ['A', 'B', 'Y']),
+    'Y'
+  );
+  assert.deepStrictEqual(Anova.redundantTerms(fitNest), ['B(A)']);
 });
 
 // ---------------- all bundled examples ----------------

@@ -84,7 +84,7 @@
     return { k, N, df, H, tieCorr, p, alpha, groups: groupRows, pairs };
   }
 
-  // ---------------- Friedman + Nemenyi post-hoc ----------------
+  // ---------------- Friedman + pairwise rank post-hoc (tie-adjusted Bonferroni) ----------------
   function friedman(trts, matrix, alpha = 0.05) {
     const k = trts.length;
     if (k < 2) throw new Error(T('Friedman test requires at least 2 treatments.'));
@@ -108,13 +108,13 @@
     const trtRows = trts.map((label, j) => ({
       label, rankSum: rankSums[j], meanRank: rankSums[j] / b, median: medianOf(complete.map((r) => r[j])),
     }));
-    const se = Math.sqrt((k * (k + 1)) / (6 * b));
+    const se = Math.sqrt(((k * (k + 1)) / (6 * b)) * Math.max(0, tieCorr));
     const m = (k * (k - 1)) / 2;
     const pairs = [];
     for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) {
       const diffMeanRank = trtRows[i].meanRank - trtRows[j].meanRank;
-      const z = se > 0 ? diffMeanRank / se : 0;
-      const pv = 2 * D.pnorm(-Math.abs(z));
+      const z = se > 0 ? diffMeanRank / se : (diffMeanRank === 0 ? 0 : Math.sign(diffMeanRank) * Infinity);
+      const pv = se > 0 ? 2 * D.pnorm(-Math.abs(z)) : (diffMeanRank === 0 ? 1 : 0);
       const pAdj = Math.min(1, pv * m);
       pairs.push({ a: trts[i], b: trts[j], diffMeanRank, z, p: pv, pAdj, significant: pAdj < alpha });
     }
@@ -163,20 +163,23 @@
   // ---------------- Means chart summary ----------------
   function meansSummary(groups, bar = 'se', alpha = 0.05) {
     const points = groups.map((g) => {
-      const n = g.values.length, mean = L.mean(g.values);
-      let sd = NaN, se = NaN, half = 0;
+      const n = g.values.length, mean = n ? L.mean(g.values) : NaN;
+      let sd = NaN, se = NaN, lo = NaN, hi = NaN;
       if (n > 1) {
         let ss = 0; for (const v of g.values) ss += (v - mean) ** 2;
         sd = Math.sqrt(ss / (n - 1)); se = sd / Math.sqrt(n);
-        half = bar === 'sd' ? sd : bar === 'ci' ? D.qt(1 - alpha / 2, n - 1) * se : se;
+        const half = bar === 'sd' ? sd : bar === 'ci' ? D.qt(1 - alpha / 2, n - 1) * se : se;
+        lo = mean - half; hi = mean + half;
       }
-      return { label: g.label, n, mean, sd, se, lo: mean - half, hi: mean + half };
+      return { label: g.label, n, mean, sd, se, lo, hi };
     });
     return { points, bar, alpha };
   }
 
   // ---------------- Report builders ----------------
   const col = (ds, name) => ds.columns.find((c) => c.name === name);
+  const pctLabel = (alpha) => +(100 * (1 - alpha)).toFixed(2);
+  const barLabelOf = (bar, alpha) => bar === 'sd' ? T('Mean ± SD') : bar === 'ci' ? T('Mean ± {0}% CI', pctLabel(alpha)) : T('Mean ± SE');
   function groupsOf(ds, classVar, yVar) {
     const cv = col(ds, classVar), yc = col(ds, yVar);
     return A.levelsOf(cv.values).map((l) => ({
@@ -186,7 +189,7 @@
   }
   function meansChartBlock(title, xLabel, yLabel, ms) {
     const xs = ms.points.map((_, i) => i + 1);
-    const barLabel = ms.bar === 'sd' ? T('Mean ± SD') : ms.bar === 'ci' ? T('Mean ± {0}% CI', +(100 * (1 - ms.alpha)).toFixed(2)) : T('Mean ± SE');
+    const barLabel = barLabelOf(ms.bar, ms.alpha);
     return {
       type: 'chart',
       spec: {
@@ -202,13 +205,14 @@
     };
   }
   function dunnettReport(ds, classVar, responses, control, alpha = 0.05) {
-    const blocks = [{ type: 'heading', level: 2, text: T('Dunnett test (comparisons with a control)') }, { type: 'note', text: dunnettNote() }];
+    const blocks = [{ type: 'note', text: dunnettNote() }];
+    const cl = pctLabel(alpha);
     for (const y of responses) {
       const groups = groupsOf(ds, classVar, y);
       const r = dunnett(groups, control, alpha);
-      blocks.push({ type: 'heading', level: 3, text: T('{0} by {1}', y, classVar) });
+      blocks.push({ type: 'heading', level: 2, text: T('{0} by {1}', y, classVar) });
       blocks.push({ type: 'kv', rows: [[T('Control'), r.control], [T('Control mean'), r.controlMean], [T('Control n'), r.controlN], [T('Error mean square'), r.mse], [T('Error DF'), r.dfE], [T('Critical |t| (Dunnett)'), r.dCrit], [T('Significance level'), r.alpha]] });
-      blocks.push({ type: 'table', columns: [T('Treatment'), 'n', T('Mean'), T('Difference from control'), T('Std. error'), 't', T('Lower CI'), T('Upper CI'), T('Adjusted p'), T('Significant')],
+      blocks.push({ type: 'table', alpha, sigCols: [8], columns: [T('Treatment'), 'n', T('Mean'), T('Difference from control'), T('Std. error'), 't', T('Lower {0}% CI', cl), T('Upper {0}% CI', cl), T('Adjusted p'), T('Significant')],
         kinds: ['text', 'int', 'num', 'num', 'num', 'num', 'num', 'num', 'p', 'text'],
         rows: r.comparisons.map((c) => [c.label, c.n, c.mean, c.diff, c.se, c.t, c.ciLow, c.ciHigh, c.pAdj, c.significant ? T('yes') : T('no')]) });
       blocks.push(meansChartBlock(T('Means — {0}', y), classVar, y, meansSummary(groups, 'se', alpha)));
@@ -216,22 +220,23 @@
     return blocks;
   }
   function kruskalReport(ds, classVar, responses, alpha = 0.05) {
-    const blocks = [{ type: 'heading', level: 2, text: T('Kruskal–Wallis test') }];
+    const blocks = [];
     for (const y of responses) {
       const r = kruskalWallis(groupsOf(ds, classVar, y), alpha);
-      blocks.push({ type: 'heading', level: 3, text: T('{0} by {1}', y, classVar) });
+      blocks.push({ type: 'heading', level: 2, text: T('{0} by {1}', y, classVar) });
       blocks.push({ type: 'kv', rows: [[T('H (tie-corrected)'), r.H], [T('DF'), r.df], [T('p-value'), r.p, 'p'], [T('Tie correction'), r.tieCorr], [T('Conclusion at α = {0}', alpha), r.p < alpha ? T('Reject H0 (groups differ)') : T('Do not reject H0')]] });
       blocks.push({ type: 'table', title: T('Group ranks'), columns: [T('Level'), 'n', T('Median'), T('Mean rank')], kinds: ['text', 'int', 'num', 'num'], rows: r.groups.map((g) => [g.label, g.n, g.median, g.meanRank]) });
-      if (r.pairs.length) blocks.push({ type: 'table', title: T('Dunn pairwise comparisons (Bonferroni)'), columns: [T('Pair'), T('Rank difference'), 'Z', T('p-value'), T('Adjusted p'), T('Significant')], kinds: ['text', 'num', 'num', 'p', 'p', 'text'], rows: r.pairs.map((p) => [`${p.a} − ${p.b}`, p.diffRank, p.z, p.p, p.pAdj, p.significant ? T('yes') : T('no')]) });
+      if (r.pairs.length) blocks.push({ type: 'table', alpha, noSigCols: [3], sigCols: [4], title: T('Dunn pairwise comparisons (Bonferroni)'), columns: [T('Pair'), T('Rank difference'), 'Z', T('p-value'), T('Adjusted p'), T('Significant')], kinds: ['text', 'num', 'num', 'p', 'p', 'text'], rows: r.pairs.map((p) => [`${p.a} − ${p.b}`, p.diffRank, p.z, p.p, p.pAdj, p.significant ? T('yes') : T('no')]) });
     }
     return blocks;
   }
   function friedmanReport(ds, blockVar, trtVar, responses, alpha = 0.05) {
-    const blocks = [{ type: 'heading', level: 2, text: T('Friedman test') }];
+    const blocks = [];
     const bc = col(ds, blockVar), tc = col(ds, trtVar);
     const blvs = A.levelsOf(bc.values), tlvs = A.levelsOf(tc.values).map(String);
     for (const y of responses) {
       const yc = col(ds, y);
+      let dupCells = 0;
       const matrix = blvs.map((bl) => {
         const row = new Array(tlvs.length).fill(NaN);
         const counts = new Array(tlvs.length).fill(0);
@@ -241,15 +246,17 @@
           const v = yc.values[i];
           if (tj >= 0 && typeof v === 'number' && isFinite(v)) { row[tj] = (counts[tj] ? row[tj] : 0) + v; counts[tj]++; }
         }
+        if (counts.every((c) => c > 0)) for (const c of counts) if (c > 1) dupCells++;
         return row.map((s, j) => (counts[j] ? s / counts[j] : NaN));
       });
       const r = friedman(tlvs, matrix, alpha);
-      blocks.push({ type: 'heading', level: 3, text: T('{0} by {1} (blocks: {2})', y, trtVar, blockVar) });
+      blocks.push({ type: 'heading', level: 2, text: T('{0} by {1} (blocks: {2})', y, trtVar, blockVar) });
       const kv = [[T('χ² (tie-corrected)'), r.chi2], [T('DF'), r.df], [T('Complete blocks'), r.b], [T('p-value'), r.p, 'p'], [T('Conclusion at α = {0}', alpha), r.p < alpha ? T('Reject H0 (treatments differ)') : T('Do not reject H0')]];
       if (r.dropped) kv.push([T('Incomplete blocks left out'), r.dropped]);
       blocks.push({ type: 'kv', rows: kv });
+      if (dupCells) blocks.push({ type: 'note', text: T('{0} block × treatment cell(s) had duplicate observations and were averaged.', dupCells) });
       blocks.push({ type: 'table', title: T('Treatment ranks'), columns: [T('Level'), T('Rank sum'), T('Mean rank'), T('Median')], kinds: ['text', 'num', 'num', 'num'], rows: r.trts.map((t) => [t.label, t.rankSum, t.meanRank, t.median]) });
-      if (r.pairs.length) blocks.push({ type: 'table', title: T('Pairwise rank comparisons (Bonferroni)'), columns: [T('Pair'), T('Mean rank difference'), 'Z', T('p-value'), T('Adjusted p'), T('Significant')], kinds: ['text', 'num', 'num', 'p', 'p', 'text'], rows: r.pairs.map((p) => [`${p.a} − ${p.b}`, p.diffMeanRank, p.z, p.p, p.pAdj, p.significant ? T('yes') : T('no')]) });
+      if (r.pairs.length) blocks.push({ type: 'table', alpha, noSigCols: [3], sigCols: [4], title: T('Pairwise rank comparisons (Bonferroni)'), columns: [T('Pair'), T('Mean rank difference'), 'Z', T('p-value'), T('Adjusted p'), T('Significant')], kinds: ['text', 'num', 'num', 'p', 'p', 'text'], rows: r.pairs.map((p) => [`${p.a} − ${p.b}`, p.diffMeanRank, p.z, p.p, p.pAdj, p.significant ? T('yes') : T('no')]) });
     }
     return blocks;
   }
@@ -264,11 +271,13 @@
     ];
   }
   function meansChartReport(ds, classVar, responses, bar = 'se', alpha = 0.05) {
-    const blocks = [{ type: 'heading', level: 2, text: T('Chart of means') }];
+    const blocks = [];
+    const cl = pctLabel(alpha), barLabel = barLabelOf(bar, alpha);
+    const [loLbl, hiLbl] = bar === 'sd' ? [T('Lower (±SD)'), T('Upper (±SD)')] : bar === 'ci' ? [T('Lower {0}% CI', cl), T('Upper {0}% CI', cl)] : [T('Lower (±SE)'), T('Upper (±SE)')];
     for (const y of responses) {
       const ms = meansSummary(groupsOf(ds, classVar, y), bar, alpha);
-      blocks.push({ type: 'heading', level: 3, text: T('{0} by {1}', y, classVar) });
-      blocks.push({ type: 'table', columns: [T('Level'), 'n', T('Mean'), T('Std. dev.'), T('Std. error'), T('Lower'), T('Upper')], kinds: ['text', 'int', 'num', 'num', 'num', 'num', 'num'], rows: ms.points.map((p) => [p.label, p.n, p.mean, p.sd, p.se, p.lo, p.hi]) });
+      blocks.push({ type: 'heading', level: 2, text: T('{0} by {1}', y, classVar) });
+      blocks.push({ type: 'table', title: barLabel, columns: [T('Level'), 'n', T('Mean'), T('Std. dev.'), T('Std. error'), loLbl, hiLbl], kinds: ['text', 'int', 'num', 'num', 'num', 'num', 'num'], rows: ms.points.map((p) => [p.label, p.n, p.mean, p.sd, p.se, p.lo, p.hi]) });
       blocks.push(meansChartBlock(T('Means — {0}', y), classVar, y, ms));
     }
     return blocks;

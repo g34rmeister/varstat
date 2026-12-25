@@ -551,7 +551,12 @@
     blocks.push(...modelWarnings(data, fit));
     if (fit.errorList.length === 1 && fit.residual.df > 0 && unbalancedPairs(fit).length) {
       const t3 = type3SS(fit);
-      if (t3.aliased) blocks.push({ type: 'note', text: T('Type III sums of squares are not shown because some factor combinations have no data (aliased effects).') });
+      if (t3.aliased) {
+        const red = redundantTerms(fit);
+        blocks.push({ type: 'note', text: red.length
+          ? T('Type III sums of squares are not shown because the model contains duplicate or redundant terms ({0}).', listSome(red, 4))
+          : T('Type III sums of squares are not shown because some factor combinations have no data (aliased effects).') });
+      }
       else {
         const rows3 = t3.rows.map((r) => [r.label, r.df, r.ss, r.ms, r.F, r.p]);
         rows3.push([fit.residual.label, fit.residual.df, fit.residual.ss, fit.residual.ms, '', '']);
@@ -777,7 +782,7 @@
     else cols.push([transformed ? T('Mean (transformed)') : T('Mean'), 'num', (r) => r.mean], ...(transformed ? [[T('Original mean'), 'num', (r) => r.origMean]] : []));
     cols.push([T('Difference from control'), 'num', versus((r) => r.diff)], [T('Std. error'), 'num', versus((r) => r.se)], ...(ownDf ? [[T('DF'), 'num', versus((r) => r.df)]] : []), ['t', 'num', versus((r) => r.t)],
       [T('Adjusted p'), 'p', versus((r) => r.p)], [T('Significant'), 'text', versus((r) => (r.significant ? T('yes') : T('no')))], [T('Lower {0}% CI', pct), 'num', versus((r) => r.lo)], [T('Upper {0}% CI', pct), 'num', versus((r) => r.hi)]);
-    return [{ type: 'kv', rows: head }, { type: 'table', columns: cols.map((x) => x[0]), kinds: cols.map((x) => x[1]), rows: [control, ...rows].map((r) => cols.map((x) => x[2](r))) }];
+    return [{ type: 'kv', rows: head }, { type: 'table', alpha, columns: cols.map((x) => x[0]), kinds: cols.map((x) => x[1]), rows: [control, ...rows].map((r) => cols.map((x) => x[2](r))) }];
   }
 
   // Table of a multiple comparison of adjusted means
@@ -798,6 +803,11 @@
     return blocks;
   }
 
+  // Sources with the same factors as an earlier one, which only repeat its combinations: the second "A" of "A, A", or A(B) after A*B
+  function redundantTerms(fit) {
+    const seen = new Set(), repeats = ({ term }) => { const k = [...new Set(term.all)].sort().join('\u0001'); return seen.has(k) || !seen.add(k); };
+    return [...new Set(fit.rows.filter(repeats).map((r) => r.label))];
+  }
   /* Type III sums of squares: each source adjusted for all the others, whatever the order they are listed in.
      A source is given what its cells hold beyond the simpler sources of the model, with the same weight for every cell. That is
      the interaction alone in "A, B, A*B", and A, B and their interaction in "Block, A*B". Together the sources then span
@@ -853,7 +863,7 @@
     return { aliased: false, rows };
   }
 
-  const Anova = { parseModel, parseTerm, makeTerm, fitModel, cellStats, compareMeans, scottKnottGroups, wallerT, dunnett, contrasts, regressionOnLevels, complexVariance, unfoldRule, mergedCodes, mergedCodesWarning, type3SS, analyze, levelsOf, naturalCompare, isMissing, TRANSFORMS, REG_TERMS, TEST_NAMES };
+  const Anova = { parseModel, parseTerm, makeTerm, fitModel, cellStats, compareMeans, scottKnottGroups, wallerT, dunnett, contrasts, regressionOnLevels, complexVariance, unfoldRule, mergedCodes, mergedCodesWarning, redundantTerms, type3SS, analyze, levelsOf, naturalCompare, isMissing, TRANSFORMS, REG_TERMS, TEST_NAMES };
   root.Anova = Anova;
   if (typeof module !== 'undefined' && module.exports) module.exports = Anova;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

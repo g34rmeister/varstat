@@ -5,7 +5,7 @@ Cross-platform statistics app for designed experiments that follows the methods 
 VarStat is an independent program and is not affiliated with or endorsed by Sisvar's author or UFLA.
 
 Download the apps for macOS, Windows and Linux from [Releases](https://github.com/g34rmeister/varstat/releases),
-or use `VarStat.html` from a release in any browser. After 1.1.0 the Mac app needs macOS 13 (Ventura) or later;
+or use `VarStat.html` from a release in any browser. Since 1.2.0 the Mac app needs macOS 13 (Ventura) or later;
 on an older Mac, use `VarStat.html`.
 
 ## Layout

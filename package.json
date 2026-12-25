@@ -1,6 +1,6 @@
 {
   "name": "varstat",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Statistics for designed experiments, following the methods of Sisvar — English, Português, Español, Tagalog.",
   "scripts": {
     "build": "node build.js",

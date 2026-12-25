@@ -5,7 +5,8 @@ Cross-platform statistics app for designed experiments that follows the methods 
 VarStat is an independent program and is not affiliated with or endorsed by Sisvar's author or UFLA.
 
 Download the apps for macOS, Windows and Linux from [Releases](https://github.com/g34rmeister/varstat/releases),
-or use `VarStat.html` from a release in any browser.
+or use `VarStat.html` from a release in any browser. After 1.1.0 the Mac app needs macOS 13 (Ventura) or later;
+on an older Mac, use `VarStat.html`.
 
 ## Layout
 - `src/` statistics engine (pure JS, also runs in Node): `dist.js` (distributions incl. studentized range),
@@ -29,6 +30,8 @@ or use `VarStat.html` from a release in any browser.
   (`.xlsx`, `.ods`) via SheetJS 0.20.3.
 
 ## Build
+Needs Node 22.12 or later.
+
     npm install
     node build.js                      # dist/index.html, dist/VarStat.html (offline), desktop/app/index.html
     cd desktop && node pack.js darwin-arm64 darwin-x64 win32-x64 linux-x64

@@ -15,11 +15,11 @@ VarStat 1.1.0 — cross-platform statistics for designed experiments, following 
 ## Downloads
 | System | File |
 |---|---|
-| Mac with Apple Silicon (M1–M4) | `VarStat-mac-apple-silicon.zip` |
-| Mac with Intel processor | `VarStat-mac-intel.zip` |
+| Mac with Apple Silicon (M1–M4), macOS 13 or later | `VarStat-mac-apple-silicon.zip` |
+| Mac with Intel processor, macOS 13 or later | `VarStat-mac-intel.zip` |
 | Windows 10/11 (64-bit) | `VarStat-windows-x64.zip` |
 | Linux (x64) | `VarStat-linux-x64.tar.gz` |
-| Any browser, no install (works offline) | `VarStat.html` |
+| Any browser, no install (works offline; also for older Macs) | `VarStat.html` |
 
 **Mac:** unzip, drag VarStat.app to Applications, then the first time right-click it and choose **Open** (on macOS 15+: System Settings → Privacy & Security → **Open Anyway**). The app is not signed with an Apple developer certificate, so macOS asks once.
 **Windows:** extract the zip and run `VarStat.exe`; if SmartScreen appears, click **More info → Run anyway**.

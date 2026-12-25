@@ -79,9 +79,10 @@
     const fit = L.lstsq(X, y, null, L.SEQ_TOL); // same rank rule as the type I sums of squares
     const ybar = L.mean(y);
     const sst = L.sum(y.map((v) => (v - ybar) ** 2));
-    const rank = fit.rank, dfE = n - rank, sse = Math.max(0, fit.sse), mse = dfE > 0 ? sse / dfE : NaN;
-    const ssr = sst - sse;
-    return { n, p, b: Array.from(fit.b), ginv: fit.ginv, XtX: fit.XtX, aliased: fit.aliased, leverage: fit.leverage, rank, dfE, sse, mse, ssr, sst, ybar };
+    const rank = fit.rank, dfE = n - rank, sse = fit.sse > fit.noise ? fit.sse : 0, mse = dfE > 0 ? sse / dfE : NaN; // an exact fit leaves only rounding
+    const seqSS = fit.seqSS.map((ss, j) => (sse > 0 || ss > fit.seqNoise[j] ? ss : 0));
+    const ssr = Math.max(0, sst - sse);
+    return { n, p, b: Array.from(fit.b), ginv: fit.ginv, XtX: fit.XtX, aliased: fit.aliased, leverage: fit.leverage, seqSS, noise: fit.noise, rank, dfE, sse, mse, ssr, sst, ybar };
   }
 
   function regression(data, termExprs, yName, opts = {}) {
@@ -106,24 +107,21 @@
     const tcrit = D.qt(1 - alpha / 2, F.dfE);
     const sdY = Math.sqrt(L.variance(M.y));
     const sdX = M.labels.map((_, j) => j === 0 ? NaN : Math.sqrt(L.variance(M.X.map((r) => r[j]))));
-    const yScale = Math.max(...M.y.map(Math.abs)) || 1;
     res.coefs = F.b.map((b, j) => {
       if (F.aliased[j]) return { label: M.labels[j], estimate: b, se: NaN, t: NaN, p: NaN, low: NaN, high: NaN, std: NaN, aliased: true };
       const se = F.mse >= 0 && isFinite(F.mse) ? Math.sqrt(F.mse * F.ginv[j][j]) : NaN;
       let t = NaN, p = NaN;
       if (se > 0) { t = b / se; p = F.dfE > 0 ? 2 * D.pt(-Math.abs(t), F.dfE) : NaN; }
       else if (se === 0) {
-        const isZeroB = Math.abs(b) * Math.sqrt(F.XtX[j][j] / n) <= 1e-12 * yScale;
-        t = isZeroB ? 0 : Math.sign(b) * Infinity;
-        p = F.dfE > 0 ? (isZeroB ? 1 : 0) : NaN;
+        if (b * b / F.ginv[j][j] <= F.noise) b = 0; // the partial SS of the term is only rounding
+        t = b === 0 ? 0 : Math.sign(b) * Infinity;
+        p = F.dfE > 0 ? (b === 0 ? 1 : 0) : NaN;
       }
       return { label: M.labels[j], estimate: b, se, t, p, low: b - tcrit * se, high: b + tcrit * se, std: j === 0 || !(sdY > 0) ? NaN : b * sdX[j] / sdY, aliased: false };
     });
     // Type I (sequential) SS
     if (opts.type1 || opts.type2 || opts.partialR2) {
-      const basis = new L.SeqBasis(n), yc = Float64Array.from(M.y, (v) => v - F.ybar);
-      basis.add([new Float64Array(n).fill(1)], yc);
-      res.type1 = termExprs.map((t, j) => { const r = basis.add([Float64Array.from(M.X, (row) => row[j + 1])], yc); return { label: t, df: r.df, ss: r.ss }; });
+      res.type1 = termExprs.map((t, j) => ({ label: t, df: F.aliased[j + 1] ? 0 : 1, ss: F.seqSS[j + 1] }));
       res.type1.forEach((r) => {
         r.F = r.df && F.dfE > 0 ? (F.mse > 0 ? r.ss / F.mse : (r.ss > 0 ? Infinity : 0)) : NaN;
         r.p = r.df && F.dfE > 0 ? (F.mse > 0 ? D.pf(r.F, 1, F.dfE, true) : (r.ss > 0 ? 0 : 1)) : NaN;

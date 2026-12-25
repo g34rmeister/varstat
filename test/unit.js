@@ -1111,6 +1111,78 @@ test('Anova.redundantTerms names each source that repeats an earlier one, once',
   assert.deepStrictEqual(Anova.redundantTerms(fitNest), ['B(A)']);
 });
 
+// ---------------- data without error variation ----------------
+// Rounding must not count as an effect: every answer below is known exactly.
+const fill = (n, v) => new Array(n).fill(v);
+const PART = { type1: true, type2: true, partialR2: true };
+const none = (r, msg) => { assert.strictEqual(r.p, 1, `${msg}: p = ${r.p}`); assert.strictEqual(r.F ?? r.t, 0, `${msg}: F or t`); if ('estimate' in r) assert.strictEqual(r.estimate, 0, `${msg}: estimate`); };
+
+test('the mean of equal values is that value, and their variance is 0', () => {
+  for (const v of [70.03, 77.3, 27.106, 0.1, 1e-7, 123456.789]) for (const n of [3, 7, 10, 49, 1000]) {
+    assert.strictEqual(LinAlg.mean(fill(n, v)), v);
+    const s = Desc.summary(fill(n, v));
+    assert.strictEqual(s.mean, v); assert.strictEqual(s.variance, 0); assert.strictEqual(Desc.tTestOne(fill(n, v), v).p, 1);
+  }
+  const col = (name, values) => ({ name, type: 'numeric', values });
+  assert.ok(Number.isNaN(Extra.correlation([col('X', [1, 2, 3, 4, 5, 6, 7]), col('C', fill(7, 70.03))]).pairs[0].r));
+});
+
+test('regression: a constant response has no effects', () => {
+  for (const c of [77.3, 17.52, 52.946, 13.654, 66.17]) for (const n of [9, 14, 26]) {
+    const X = Array.from({ length: n }, (_, i) => 1.5 * i + (i % 3)), Z = Array.from({ length: n }, (_, i) => (i * 7) % 11), ds = table({ X, Z, C: fill(n, c) });
+    const r = Reg.regression(ds, ['X', 'Z', 'X^2'], 'C', PART), at = `y = ${c}, n = ${n}`;
+    none(r.anova[0], at); r.coefs.slice(1).forEach((q) => none(q, at + ' ' + q.label)); r.type1.forEach((q) => none(q, at)); r.type2.forEach((q) => none(q, at));
+    assert.strictEqual(r.coefs[0].p, 0); approx(r.coefs[0].estimate, c); assert.ok(Number.isNaN(r.r2));
+    for (const method of ['stepwise', 'forward', 'backward']) assert.deepStrictEqual(Reg.selection(ds, ['X', 'Z', 'X^2'], 'C', { method, alphaIn: 0.15, alphaOut: 0.15 }).finalTerms, []);
+  }
+});
+
+test('regression: only the terms of an exact line have an effect', () => {
+  for (const [X, a, b] of [[[1, 2, 3, 4, 5, 6, 7], 0, 2], [[0.5, 1.7, 3.1, 4.4, 6, 8.3, 9.9], 36, -0.79], [[2015, 2016, 2017, 2018, 2019, 2020, 2021], 0, 1.49], [[2015, 2016, 2017, 2018, 2019, 2020, 2021], 20.7, 1.49]]) {
+    const ds = table({ X, Z: [3, 1, 4, 1, 5, 9, 2], L: X.map((x) => +(a + b * x).toFixed(6)) });
+    for (const other of ['Z', 'X^2']) {
+      const r = Reg.regression(ds, ['X', other], 'L', PART), at = `${a} + ${b}·X, with ${other}`;
+      assert.strictEqual(r.anova[0].p, 0, at); approx(r.r2, 1); assert.strictEqual(r.coefs[1].p, 0, at); approx(r.coefs[1].estimate, b, 1e-6);
+      if (a) assert.strictEqual(r.coefs[0].p, 0, at); else none(r.coefs[0], at + ', intercept');
+      none(r.coefs[2], at); none(r.type1[1], at); none(r.type2[1], at); assert.strictEqual(r.type1[0].p, 0); assert.strictEqual(r.type2[0].p, 0);
+    }
+    for (const method of ['stepwise', 'forward', 'backward']) assert.deepStrictEqual(Reg.selection(ds, ['X', 'Z', 'X*Z'], 'L', { method, alphaIn: 0.15, alphaOut: 0.15 }).finalTerms, ['X']);
+  }
+});
+
+test('equal replicates: contrasts and polynomials find the effects that exist, and no others', () => {
+  const err = { mse: 0, df: 12 }, items = (xs, f) => xs.map((x, i) => ({ x, label: String(x), mean: f(x, i), n: 4 }));
+  for (const c of [74.3, 63.3, 88.6]) {
+    const flat = items([0, 50, 100, 150], () => c);
+    for (const q of Anova.contrasts(flat, [{ name: 'C1', coefs: [3, -1, -1, -1] }, { name: 'C2', coefs: [0.5, 0.5, -1, 0] }], err)) { assert.strictEqual(q.estimate, 0); assert.strictEqual(q.pT, 1); assert.strictEqual(q.pScheffe, 1); }
+    assert.strictEqual(Anova.contrasts(items([1, 2, 3, 4], (x) => c + x / 10), [{ name: 'C1', coefs: [1, 0, 0, -1] }], err)[0].pT, 0);
+  }
+  for (const xs of [[0, 50, 100, 150, 200], [2015, 2016, 2017, 2018, 2019, 2020], [1500, 1520, 1540, 1560, 1580], [0.1, 0.2, 0.35, 0.5, 0.8]]) for (const c of [34.14, 74.3, 20.7]) for (const degree of [0, 1, 2]) {
+    const { table: rows, models } = Anova.regressionOnLevels(items(xs, (x) => +(c + (degree ? 1.94 * (x - xs[0]) ** degree : 0)).toFixed(8)), [1, 2, 3], err), at = `X from ${xs[0]}, c = ${c}, degree ${degree}`;
+    rows.slice(0, -1).forEach((r, j) => { if (r.df > 0 && j >= degree) none(r, `${at}: ${r.label}`); });
+    if (degree) { assert.strictEqual(rows[degree - 1].p, 0, at); approx(models[degree - 1].r2, 1); assert.strictEqual(models[degree - 1].coefs[degree].p, 0, at); } else assert.ok(Number.isNaN(models[0].r2));
+    models.slice(degree).forEach((m) => { const last = m.coefs[m.coefs.length - 1]; if (!last.aliased) none(last, `${at}: ${last.term}`); });
+  }
+});
+
+test('bootstrap: groups of equal values share a letter whatever their sizes', () => {
+  for (const c of [27.106, 31.737, 0.7]) {
+    const groups = (v) => v.map((x, i) => ({ label: 'g' + i, values: fill(2 + i * 3, x) }));
+    for (const method of ['tukey', 'snk', 'scottknott']) {
+      assert.deepStrictEqual(Des.bootstrapMCP(groups([c, c, c, c]), { method, B: 50 }).rows.map((r) => r.letters), ['a', 'a', 'a', 'a'], method);
+      assert.strictEqual(new Set(Des.bootstrapMCP(groups([c, c + 1, c]), { method, B: 50 }).rows.map((r) => r.letters)).size, 2, method);
+    }
+    assert.ok(Des.bootstrapMCP(groups([c, c, c]), { method: 'control', control: 'g1', B: 50 }).comparisons.every((x) => x.pAdj === 1 && !x.significant));
+  }
+});
+
+test('with error variation, a small sum of squares is kept as it is', () => {
+  // X^4 on years is nearly a combination of the lower powers, so its rounding is large. What the terms leave must still be shown.
+  const noise = [0.3, -0.2, 0.1, 0.4, -0.5, 0.2, -0.1, -0.2], years = [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022];
+  const deviation = (origin) => Anova.regressionOnLevels(years.map((x, i) => ({ x: x - origin, label: String(x), n: 3, mean: 50 + 5 * (x - 2018) ** 4 + noise[i] })), [1, 2, 3, 4], { mse: 0.01, df: 16 }).table[4];
+  assert.strictEqual(deviation(0).df, 3); approx(deviation(2018).ss, 1.6049, 1e-4); approx(deviation(0).ss, deviation(2018).ss, 0.2); assert.ok(deviation(0).p < 1e-6);
+});
+
 // ---------------- all bundled examples ----------------
 test('all bundled CSV examples parse cleanly', () => {
   const dir = path.join(__dirname, '..', 'examples');

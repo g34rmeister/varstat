@@ -40,10 +40,17 @@
     return swept;
   }
 
+  // The sum of squares that rounding alone can leave in values stored in double precision. When the error is zero, a sum of
+  // squares up to this size is zero as well: left as it is, it gives F = ∞ (Pr > F = 0) for a source without any effect.
+  // n: the number of observations, when the values are means
+  const ROUNDING = 16 * Number.EPSILON;
+  function roundingSS(values, n = values.length) { let max = 0; for (const v of values) max = Math.max(max, Math.abs(v)); return n * (ROUNDING * max) ** 2; }
+
   // Least squares via weighted two-pass modified Gram–Schmidt QR.
   // Avoids squaring the condition number (unlike normal-equation sweep) so
   // high-degree polynomials and large-offset predictors remain well-conditioned.
-  // Returns coefficients, generalized inverse, rank, SSE, aliased flags, and unscaled X'WX.
+  // Returns coefficients, generalized inverse, rank, SSE, aliased flags, unscaled X'WX, leverages and the sequential SS.
+  // noise: how much of the SSE can be rounding (see roundingSS); seqNoise: the same for each sequential SS.
   // tol: a column is aliased when less than this fraction of its length is independent of the previous ones.
   // The default suits powers computed in full precision; use SEQ_TOL for measured columns, which carry rounding noise.
   const SEQ_TOL = 1e-8;
@@ -67,7 +74,7 @@
       wy[i] = sw[i] * y[i];
     }
 
-    const Q = [], act = [], Rrows = [];
+    const Q = [], act = [], Rrows = [], lost = []; // lost: digits lost in a direction, as a factor
     const aliased = new Array(p).fill(true);
     for (let j = 0; j < p; j++) {
       const v = new Float64Array(n);
@@ -88,6 +95,7 @@
         const idx = Q.length;
         Q.push(v);
         act.push(j);
+        lost.push(n0 / nv);
         aliased[j] = false;
         for (let k = 0; k < idx; k++) Rrows[k].push(rCol[k]);
         const newRow = new Array(idx).fill(0);
@@ -109,6 +117,14 @@
       }
     }
     const sse = dot(ry, ry);
+    // Rounding of y itself, plus that of each direction taken out: less exact when a column is nearly a combination of the others
+    const seqSS = new Float64Array(p), seqNoise = new Float64Array(p);
+    let noise = roundingSS(wy);
+    for (let k = 0; k < rank; k++) {
+      const j = act[k];
+      seqSS[j] = qtY[k] * qtY[k]; seqNoise[j] = noise;
+      noise += (ROUNDING * lost[k]) ** 2 * seqSS[j];
+    }
 
     // Back-substitute R * bAct = qtY
     const bAct = new Float64Array(rank);
@@ -140,7 +156,7 @@
     // Leverages from the orthonormal basis: x'(X'X)^-1 x loses every digit when X is ill-conditioned
     const leverage = new Float64Array(n);
     for (const q of Q) for (let i = 0; i < n; i++) leverage[i] += q[i] * q[i];
-    return { b, ginv, rank, sse, aliased, XtX, leverage };
+    return { b, ginv, rank, sse, aliased, XtX, leverage, seqSS, seqNoise, noise };
   }
 
   function inverse(A) {
@@ -186,14 +202,15 @@
 
   // ---- basic stats helpers ----
   const sum = (a) => { let s = 0; for (const v of a) s += v; return s; };
-  const mean = (a) => sum(a) / a.length;
+  // The second pass takes out the rounding of the sum, so the mean of equal values is that value and their variance is 0
+  const mean = (a) => { const m = sum(a) / a.length; let rest = 0; for (const v of a) rest += v - m; return m + rest / a.length; };
   function variance(a) { const m = mean(a); let s = 0; for (const v of a) s += (v - m) * (v - m); return s / (a.length - 1); }
   const sorted = (a) => Float64Array.from(a).sort();
 
   // Seeded RNG (Mulberry32) for reproducible bootstrap
   function rng(seed) { let s = seed >>> 0; return function () { s += 0x6D2B79F5; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-  const LinAlg = { zeros, transpose, matMul, matVec, dot, sweepAll, lstsq, SEQ_TOL, inverse, SeqBasis, sum, mean, variance, sorted, rng };
+  const LinAlg = { zeros, transpose, matMul, matVec, dot, sweepAll, lstsq, SEQ_TOL, roundingSS, inverse, SeqBasis, sum, mean, variance, sorted, rng };
   root.LinAlg = LinAlg;
   if (typeof module !== 'undefined' && module.exports) module.exports = LinAlg;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

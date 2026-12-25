@@ -120,10 +120,7 @@
     basis.add([new Float64Array(n).fill(1)], yc);
     const keyOf = (i, names) => names.map((nm) => String(F[nm][idx[i]])).join('\u0001');
     const rows = [];
-    // Sums of squares this small are only the rounding of y in double precision. Left as they are, data with no
-    // error variation give F = ∞ (Pr > F = 0) for a source that has no effect at all.
-    let yMax = 0; for (const v of y) yMax = Math.max(yMax, Math.abs(v));
-    const ssNoise = n * (16 * Number.EPSILON * yMax) ** 2;
+    const ssNoise = L.roundingSS(y);
     const clean = (ss) => (ss > ssNoise ? ss : 0);
     for (const t of terms) {
       const map = new Map();
@@ -419,13 +416,14 @@
 
   // ---------------- contrasts ----------------
   function contrasts(items, coefSets, { mse, df }) {
-    const kq = items.length;
+    const kq = items.length, noise = L.roundingSS(items.map((it) => it.mean), L.sum(items.map((it) => it.n)));
     return coefSets.map((cs) => {
       const c = cs.coefs;
       let est = 0, v = 0, sumc = 0;
       items.forEach((it, i) => { const ci = c[i] || 0; est += ci * it.mean; v += ci * ci / it.n; sumc += ci; });
       if (v === 0) return { name: cs.name, coefs: c, estimate: est, variance: 0, se: 0, t: NaN, pT: NaN, F: NaN, pF: NaN, ss: NaN, scheffeF: NaN, pScheffe: NaN, sumc };
       if (!(mse >= 0) || !isFinite(mse)) return { name: cs.name, coefs: c, estimate: est, variance: NaN, se: NaN, t: NaN, pT: NaN, F: NaN, pF: NaN, ss: est * est / v, scheffeF: NaN, pScheffe: NaN, sumc };
+      if (est * est / v <= noise) est = 0;
       const varC = mse * v, se = Math.sqrt(varC);
       const t = se > 0 ? est / se : (est === 0 ? 0 : Math.sign(est) * Infinity);
       const pT = df > 0 ? (se > 0 ? 2 * D.pt(-Math.abs(t), df) : (est === 0 ? 1 : 0)) : NaN;
@@ -454,47 +452,42 @@
     if (X0.some((v) => !isFinite(v))) throw new Error(T('Regression requires a numeric (quantitative) factor.'));
     const w = items.map((it) => it.n), ym = items.map((it) => it.mean);
     const W = L.sum(w), gm = L.sum(items.map((it) => it.n * it.mean)) / W;
-    const ssFactor = L.sum(items.map((it) => it.n * (it.mean - gm) ** 2));
+    const real = (ss, noise) => (mse === 0 && ss <= noise ? 0 : ss); // without error variation, rounding would count as an effect
+    const ssFactor = real(L.sum(items.map((it) => it.n * (it.mean - gm) ** 2)), L.roundingSS(ym, W));
     const dfFactor = items.length - 1;
     const cols = termIds.map((id) => { const T = REG_TERMS[id]; return { id, label: T.label, v: X0.map(T.f) }; });
     for (const c of cols) if (c.v.some((v) => !isFinite(v))) throw new Error(T('Term {0} is undefined for some level of X (e.g. log or 1/X of 0).', c.label));
     // sequential SS
     const seq = [];
-    let prevSSR = 0;
+    let ssr = 0, left = ssFactor; // explained by the terms so far, and not explained
     const models = [];
-    const usable = [];
     for (let m = 1; m <= cols.length; m++) {
       const X = items.map((_, i) => [1, ...cols.slice(0, m).map((c) => c.v[i])]);
       const fit = L.lstsq(X, ym, w);
       const fitted = X.map((row) => L.dot(row, fit.b));
-      const ssr = L.sum(items.map((it, i) => it.n * (fitted[i] - gm) ** 2));
-      const dSS = Math.max(0, ssr - prevSSR);
-      const aliased = fit.aliased[m];
-      seq.push({ label: cols[m - 1].label, df: aliased ? 0 : 1, ss: aliased ? 0 : dSS });
+      const aliased = fit.aliased[m], ss = real(fit.seqSS[m], fit.seqNoise[m]);
+      seq.push({ label: cols[m - 1].label, df: aliased ? 0 : 1, ss });
       if (!aliased) {
-        prevSSR = ssr;
-        usable.push(m - 1);
-        const yScale = Math.max(...ym.map(Math.abs)) || 1;
+        ssr += ss; left = real(fit.sse, fit.noise);
         const coefs = Array.from(fit.b).map((b, j) => {
           if (fit.aliased[j]) return { name: j === 0 ? 'b0' : 'b' + j, term: j === 0 ? T('Intercept') : cols[j - 1].label, estimate: b, se: NaN, t: NaN, p: NaN, aliased: true };
           const se = mse >= 0 && isFinite(mse) ? Math.sqrt(mse * fit.ginv[j][j]) : NaN;
           let t = NaN, p = NaN;
           if (se > 0) { t = b / se; p = df > 0 ? 2 * D.pt(-Math.abs(t), df) : NaN; }
           else if (se === 0) {
-            const isZeroB = Math.abs(b) * Math.sqrt(fit.XtX[j][j] / W) <= 1e-12 * yScale;
-            t = isZeroB ? 0 : Math.sign(b) * Infinity;
-            p = df > 0 ? (isZeroB ? 1 : 0) : NaN;
+            if (b * b / fit.ginv[j][j] <= fit.noise) b = 0; // the partial SS of the term is only rounding
+            t = b === 0 ? 0 : Math.sign(b) * Infinity;
+            p = df > 0 ? (b === 0 ? 1 : 0) : NaN;
           }
           return { name: j === 0 ? 'b0' : 'b' + j, term: j === 0 ? T('Intercept') : cols[j - 1].label, estimate: b, se, t, p, aliased: false };
         });
         const nTermsUsed = 1 + fit.aliased.slice(1).filter((a) => !a).length;
         const lackDf = dfFactor - (nTermsUsed - 1);
-        models.push({ terms: cols.slice(0, m).map((c) => c.label), termIds: termIds.slice(0, m), coefs, r2: ssFactor > 0 ? ssr / ssFactor : NaN, ssr, fitted, lackDf, lackSS: Math.max(0, ssFactor - ssr), b: Array.from(fit.b) });
+        models.push({ terms: cols.slice(0, m).map((c) => c.label), termIds: termIds.slice(0, m), coefs, r2: ssFactor > 0 ? ssr / ssFactor : NaN, ssr, fitted, lackDf, lackSS: left, b: Array.from(fit.b) });
       }
     }
     const dfReg = seq.reduce((s, r) => s + r.df, 0);
-    const devDf = dfFactor - dfReg, devSS = Math.max(0, ssFactor - prevSSR);
-    const table = [...seq.map((r) => ({ ...r })), { label: T('Deviation from regression'), df: devDf, ss: devSS }];
+    const table = [...seq.map((r) => ({ ...r })), { label: T('Deviation from regression'), df: dfFactor - dfReg, ss: left }];
     table.forEach((r) => {
       r.ms = r.df > 0 ? r.ss / r.df : NaN;
       if (r.df > 0 && df > 0) {

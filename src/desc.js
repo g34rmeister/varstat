@@ -11,7 +11,7 @@
   function summary(x, alpha = 0.05) {
     const n = x.length;
     const s = Float64Array.from(x).sort();
-    const sum = L.sum(s), mean = sum / n;
+    const sum = L.sum(s), mean = L.mean(s);
     let m2 = 0, m3 = 0, m4 = 0, ss = 0;
     for (const v of s) { const d = v - mean; m2 += d * d; m3 += d ** 3; m4 += d ** 4; ss += v * v; }
     const sc = m2; m2 /= n; m3 /= n; m4 /= n;
@@ -174,7 +174,7 @@
   // ---------- bootstrap of the mean ----------
   function bootstrapMean(x, B = 2000, alpha = 0.05, seed = 12345) {
     B = Math.max(2, Math.round(B) || 2000);
-    const rnd = L.rng(seed), n = x.length, m = L.mean(x);
+    const rnd = L.rng(seed), n = x.length, m = L.sum(x) / n; // calculated like the resampled means it is compared with below
     const bs = new Float64Array(B);
     for (let b = 0; b < B; b++) { let s = 0; for (let i = 0; i < n; i++) s += x[Math.floor(rnd() * n)]; bs[b] = s / n; }
     const sorted = Float64Array.from(bs).sort();

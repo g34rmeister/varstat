@@ -30,83 +30,23 @@
     return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
   };
 
-  // ---------------- Dunnett's two-sided test (exact 2D Gauss–Legendre integral) ----------------
-  function pDunnettInf(d, lambdas) {
-    if (d <= 0) return 0;
-    if (!isFinite(d)) return 1;
-    const lo = -8.5, hi = 8.5, pieces = 24;
-    const f = (z) => {
-      let prod = D.dnorm(z);
-      for (const lam of lambdas) {
-        const s = Math.sqrt(1 - lam * lam);
-        const p = D.pnorm((d + lam * z) / s) - D.pnorm((-d + lam * z) / s);
-        if (p <= 0) return 0;
-        prod *= p;
-      }
-      return prod;
-    };
-    return Math.min(1, Math.max(0, D.integrate(f, lo, hi, pieces)));
-  }
-  function pDunnett(d, lambdas, df, upper = false) {
-    if (Number.isNaN(d) || Number.isNaN(df) || df <= 0 || !lambdas.length) return NaN;
-    if (d <= 0) return upper ? 1 : 0;
-    if (!isFinite(d)) return upper ? 0 : 1;
-    let p;
-    if (!isFinite(df) || df > 50000) p = pDunnettInf(d, lambdas);
-    else {
-      const logdens = (s) => (df / 2) * Math.log(df) - D.lgamma(df / 2) - (df / 2 - 1) * Math.LN2 + (df - 1) * Math.log(s) - df * s * s / 2;
-      const ulo = Math.log(Math.max(Math.sqrt(D.qchisq(1e-13, df) / df), 1e-12));
-      const uhi = Math.log(Math.sqrt(D.qchisq(1 - 1e-13, df) / df));
-      const pieces = Math.max(8, Math.ceil((uhi - ulo) / 0.35));
-      const f = (u) => { const s = Math.exp(u); return pDunnettInf(d * s, lambdas) * Math.exp(logdens(s) + u); };
-      p = Math.min(1, Math.max(0, D.integrate(f, ulo, uhi, pieces)));
-    }
-    return upper ? 1 - p : p;
-  }
-  function qDunnett(p, lambdas, df) {
-    if (Number.isNaN(p) || Number.isNaN(df) || df <= 0 || !lambdas.length || p < 0 || p > 1) return NaN;
-    if (p === 0) return 0;
-    if (p === 1) return Infinity;
-    return D.solveMonotone((d) => pDunnett(d, lambdas, df, false), p, 0.5, 5, true, 1e-9);
-  }
+  // ---------------- Dunnett's test on one classification: the error is the variation within its levels ----------------
+  const dunnettNote = () => T('This test ignores blocks and other factors, so their variation stays in the error and can hide real differences. If the trial has any, use Analysis of variance instead and add the Dunnett test to the treatments there.');
   function dunnett(groups, control, alpha = 0.05) {
     const k = groups.length;
     if (k < 2) throw new Error(T('Dunnett test requires at least 2 groups.'));
     const c = groups.findIndex((g) => String(g.label) === String(control));
     if (c < 0) throw new Error(T('Control level "{0}" not found.', control));
-    const ns = groups.map((g) => g.values.length);
-    const means = groups.map((g) => L.mean(g.values));
-    const N = L.sum(ns), dfE = N - k;
+    const items = groups.map((g) => ({ label: g.label, n: g.values.length, mean: L.mean(g.values) }));
+    const dfE = L.sum(items.map((x) => x.n)) - k;
     if (!(dfE > 0)) throw new Error(T('At least one group must have more than 1 observation.'));
     let sse = 0;
-    groups.forEach((g, i) => g.values.forEach((v) => { sse += (v - means[i]) ** 2; }));
-    const mse = sse / dfE;
-    const lambdas = [];
-    for (let i = 0; i < k; i++) if (i !== c) lambdas.push(Math.sqrt(ns[i] / (ns[i] + ns[c])));
-    const dCrit = mse > 0 ? qDunnett(1 - alpha, lambdas, dfE) : 0;
-    const eqTol = (a, b) => Math.abs(a - b) <= 1e-12 * Math.max(1, Math.abs(a), Math.abs(b));
-    const comparisons = [];
-    for (let i = 0; i < k; i++) {
-      if (i === c) continue;
-      const diff = means[i] - means[c];
-      const se = Math.sqrt(mse * (1 / ns[i] + 1 / ns[c]));
-      let t, pAdj, significant;
-      if (mse === 0) {
-        const same = eqTol(means[i], means[c]);
-        t = same ? 0 : Math.sign(diff) * Infinity;
-        pAdj = same ? 1 : 0;
-        significant = !same;
-      } else {
-        t = diff / se;
-        pAdj = pDunnett(Math.abs(t), lambdas, dfE, true);
-        significant = pAdj < alpha;
-      }
-      comparisons.push({
-        label: groups[i].label, n: ns[i], mean: means[i], diff, se, t, pAdj,
-        ciLow: diff - dCrit * se, ciHigh: diff + dCrit * se, significant,
-      });
-    }
-    return { control: groups[c].label, controlMean: means[c], controlN: ns[c], mse, dfE, alpha, dCrit, comparisons };
+    groups.forEach((g, i) => g.values.forEach((v) => { sse += (v - items[i].mean) ** 2; }));
+    const mse = sse / dfE, { rows } = A.dunnett(items, c, { mse, df: dfE, alpha });
+    return {
+      control: items[c].label, controlMean: items[c].mean, controlN: items[c].n, mse, dfE, alpha, dCrit: rows[0].crit,
+      comparisons: rows.map((r) => ({ label: r.label, n: r.n, mean: r.mean, diff: r.diff, se: r.se, t: r.t, pAdj: r.p, ciLow: r.lo, ciHigh: r.hi, significant: r.significant })),
+    };
   }
 
   // ---------------- Kruskal–Wallis + Dunn post-hoc ----------------
@@ -262,7 +202,7 @@
     };
   }
   function dunnettReport(ds, classVar, responses, control, alpha = 0.05) {
-    const blocks = [{ type: 'heading', level: 2, text: T('Dunnett test (comparisons with a control)') }];
+    const blocks = [{ type: 'heading', level: 2, text: T('Dunnett test (comparisons with a control)') }, { type: 'note', text: dunnettNote() }];
     for (const y of responses) {
       const groups = groupsOf(ds, classVar, y);
       const r = dunnett(groups, control, alpha);
@@ -334,7 +274,7 @@
     return blocks;
   }
 
-  const Extra = { ranksWithTies, pDunnett, qDunnett, dunnett, kruskalWallis, friedman, correlation, meansSummary, dunnettReport, kruskalReport, friedmanReport, correlationReport, meansChartReport };
+  const Extra = { ranksWithTies, pDunnett: D.pdunnett, qDunnett: D.qdunnett, dunnettNote, dunnett, kruskalWallis, friedman, correlation, meansSummary, dunnettReport, kruskalReport, friedmanReport, correlationReport, meansChartReport };
   root.Extra = Extra;
   if (typeof module !== 'undefined' && module.exports) module.exports = Extra;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

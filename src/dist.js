@@ -432,9 +432,65 @@
   }
   function qtukeyInf(p, k) { return solveMonotone((v) => prange(v, k), p, 0.5, 8, true, 1e-12); }
 
+  /* Dunnett's test, two-sided: the largest |t| of several comparisons that share a control, with correlations λi·λj between
+     them. Given the standard deviation and the mean of the control the comparisons are independent, which leaves a double
+     integral. P(max |Z| > w) is worked out once on a grid of ln w and used again for every value and every DF; the DF only
+     change the weights along that grid. The trapezoid rule is close to exact here, as both integrands are smooth and vanish
+     at the ends. */
+  const DUNNETT = new Map();
+  function dunnettTail(lambdas) {
+    const key = Array.from(lambdas, (l) => Math.abs(l).toPrecision(12)).sort().join();
+    if (DUNNETT.has(key)) return DUNNETT.get(key);
+    const groups = new Map(); // comparisons with the same correlation are worked out together; the sign makes no difference
+    for (const l of key.split(',')) groups.set(+l, (groups.get(+l) || 0) + 1);
+    const parts = [...groups].map(([l, m]) => ({ l, m, s: Math.sqrt(Math.max(1e-6, 1 - l * l)) }));
+    const step = Math.min(0.2, 0.25 * Math.min(...parts.map((g) => g.s / g.l))), nodes = [];
+    for (let i = 0; i * step < 8.6; i++) nodes.push([i * step, (i ? 2 : 1) * step * dnorm(i * step)]);
+    const at = (w) => {
+      let p = 0;
+      for (const [z, weight] of nodes) {
+        let q = 0;
+        for (const { l, m, s } of parts) q += m * Math.log1p(-Math.min(1, pnormFast(-(w + l * z) / s) + pnormFast(-(w - l * z) / s)));
+        p -= weight * Math.expm1(q);
+      }
+      return p;
+    };
+    const grids = new Map(), tail = { m: lambdas.length, at, grid: (h) => { if (!grids.has(h)) grids.set(h, new Map()); const g = grids.get(h); return (j) => { if (!g.has(j)) g.set(j, at(Math.exp(j * h))); return g.get(j); }; } };
+    if (DUNNETT.size > 40) DUNNETT.clear();
+    DUNNETT.set(key, tail);
+    return tail;
+  }
+  function pdunnett(d, lambdas, df, upper = false) {
+    if (Number.isNaN(d) || Number.isNaN(df) || df <= 0 || !lambdas.length || lambdas.some(Number.isNaN)) return NaN;
+    if (d <= 0) return upper ? 1 : 0;
+    if (!isFinite(d)) return upper ? 0 : 1;
+    const tail = dunnettTail(lambdas);
+    let p;
+    if (!isFinite(df) || df > 1e7) p = tail.at(d);
+    else {
+      const h = 2 ** Math.floor(Math.log2(Math.min(0.5 / Math.sqrt(2 * df), 0.125 / Math.max(2, Math.log(tail.m))))), grid = tail.grid(h), x = Math.log(d);
+      let sum = 0, all = 0;
+      const add = (j) => { const u = j * h - x, f = Math.exp(df * (u - Math.expm1(2 * u) / 2)); all += f; sum += f * grid(j); return f > 1e-18; }; // density of ln s
+      let j = Math.round(x / h);
+      for (let k = j; add(k); k++);
+      while (add(--j));
+      p = sum / all;
+    }
+    p = Math.min(1, Math.max(0, p));
+    return upper ? p : 1 - p;
+  }
+  function qdunnett(p, lambdas, df) {
+    if (Number.isNaN(p) || Number.isNaN(df) || df <= 0 || !lambdas.length || lambdas.some(Number.isNaN) || p < 0 || p > 1) return NaN;
+    if (p === 0) return 0;
+    if (p === 1) return Infinity;
+    const one = -qt((1 - p) / 2, df), m = lambdas.length;
+    // the value lies between the one for a single comparison and Bonferroni's
+    return m === 1 ? one : solveMonotone((d) => pdunnett(d, lambdas, df, true), 1 - p, one, -qt((1 - p) / (2 * m), df), false, 1e-12);
+  }
+
   const Dist = { lgamma, lbeta, lfact, pgammaReg, qgammaUpper, ibeta, ibetaUpper, erfc,
     pnorm, dnorm, qnorm, pt, qt, dt, pchisq, qchisq, dchisq, pf, qf, pchisqNC, qchisqNC, ptNC, qtNC,
-    dbinom, pbinom, dpois, ppois, ptukey, qtukey, prange, gaussLegendre, integrate, solveMonotone };
+    dbinom, pbinom, dpois, ppois, ptukey, qtukey, prange, pdunnett, qdunnett, gaussLegendre, integrate, solveMonotone };
   root.Dist = Dist;
   if (typeof module !== 'undefined' && module.exports) module.exports = Dist;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

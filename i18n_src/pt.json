@@ -868,5 +868,9 @@
 "Pearson (r)": "Pearson (r)",
 "Spearman (ρ)": "Spearman (ρ)",
 "Numeric variables (select two or more)": "Variáveis numéricas (selecione duas ou mais)",
-"Mean ± CI": "Média ± IC"
+"Mean ± CI": "Média ± IC",
+"Lower {0}% CI": "LI do IC {0}%",
+"Upper {0}% CI": "LS do IC {0}%",
+"This test ignores blocks and other factors, so their variation stays in the error and can hide real differences. If the trial has any, use Analysis of variance instead and add the Dunnett test to the treatments there.": "Este teste ignora blocos e outros fatores, portanto a variação deles fica no erro e pode esconder diferenças reais. Se o ensaio os tiver, use a Análise de variância e adicione nela o teste de Dunnett aos tratamentos.",
+"No adjusted mean can be calculated for the control ({0}), so the other levels cannot be compared with it.": "Não é possível calcular a média ajustada do controle ({0}), portanto os outros níveis não podem ser comparados com ele."
 }

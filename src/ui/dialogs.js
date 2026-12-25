@@ -14,7 +14,7 @@
     return wrap;
   };
   const ALTS = () => [['two', T('two-sided (≠)')], ['greater', T('greater than (>)')], ['less', T('less than (<)')]];
-  const TESTS = () => [['tukey', T('Tukey test')], ['snk', T('Student–Newman–Keuls (SNK) test')], ['bonferroni', T('Bonferroni t test')], ['lsd', T('t test (LSD)')], ['scottknott', T('Scott–Knott test')], ['wallerduncan', T('Waller–Duncan k-ratio t test')], ['contrasts', T('Contrasts')], ['regression', T('Regression analysis')]];
+  const TESTS = () => [['tukey', T('Tukey test')], ['snk', T('Student–Newman–Keuls (SNK) test')], ['bonferroni', T('Bonferroni t test')], ['lsd', T('t test (LSD)')], ['scottknott', T('Scott–Knott test')], ['wallerduncan', T('Waller–Duncan k-ratio t test')], ['dunnett', T('Dunnett test (comparisons with a control)')], ['contrasts', T('Contrasts')], ['regression', T('Regression analysis')]];
   const TRANSFORMS = () => Object.entries(A.TRANSFORMS).map(([k, v]) => [k, k === 'none' ? T('None') : v.label]);
   const parseNumbers = (txt) => {
     const preferDC = I18N.lang === 'pt' || I18N.lang === 'es';
@@ -131,6 +131,13 @@
         }
         if (op.test === 'contrasts') extra.append(contrastEditor(op, factor()));
         if (op.test === 'wallerduncan') { const kr = inp({ value: String(op.kratio || 100), style: { maxWidth: '120px' } }); kr.addEventListener('input', () => { op.kratio = num(kr); }); extra.append(field(T('k-ratio (100 ≈ 5%, 500 ≈ 1%, 50 ≈ 10%)'), kr)); }
+        if (op.test === 'dunnett') {
+          const c = col(factor()), levels = c ? A.levelsOf(c.values).map(String) : [];
+          if (!levels.includes(op.control)) op.control = levels[0];
+          const cs = sel(levels.map((l) => [l, l]), op.control, { style: { maxWidth: '320px' } });
+          cs.addEventListener('change', () => { op.control = cs.value; });
+          extra.append(field(T('Control treatment'), cs));
+        }
         if (multi && nErr > 1) {
           if (op.complex.auto) op.complex = complexFor(ti, op.unfold); // the model or the factor may have changed
           const cx = chk(T('Use a complex variance (Satterthwaite)'), op.complex.use);
@@ -562,7 +569,7 @@
     const ctrl = sel([], ''), alpha = inp({ value: '0.05' });
     const fillCtrl = () => { ctrl.innerHTML = ''; const c = col(cls.value); if (c) A.levelsOf(c.values).forEach((l) => ctrl.append(h('option', { value: String(l) }, String(l)))); };
     cls.addEventListener('change', fillCtrl); fillCtrl();
-    dialog({ title: T('Dunnett test (comparisons with a control)'), body: [h('div', { class: 'cols2' }, h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, field(T('Classification variable (treatments)'), cls), field(T('Control treatment'), ctrl), field(T('Significance level (α)'), alpha)), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Dependent variables')), ys))],
+    dialog({ title: T('Dunnett test (comparisons with a control)'), body: [h('div', { class: 'cols2' }, h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, field(T('Classification variable (treatments)'), cls), field(T('Control treatment'), ctrl), field(T('Significance level (α)'), alpha)), h('div', { class: 'field' }, h('span', { class: 'lbl' }, T('Dependent variables')), ys)), h('div', { class: 'callout' }, window.Extra.dunnettNote())],
       actions: [{ label: T('Analyse'), primary: true, onClick: (close) => {
         try {
           const y = ys.getSelected().filter((n) => n !== cls.value); if (!y.length) return toast(T('Select at least one dependent variable.'));

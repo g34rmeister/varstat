@@ -403,6 +403,20 @@
     return res;
   }
 
+  /* Dunnett's test: every mean against the control, at position c of items: [{ label, mean, n }]. Each comparison uses its own
+     numbers of replicates. */
+  function dunnett(items, c, { mse, df, alpha }) {
+    if (!(df > 0) || !isFinite(mse) || mse < 0) throw new Error(T('Mean comparisons require a valid non-negative error mean square and positive error degrees of freedom.'));
+    const control = items[c], others = items.filter((_, i) => i !== c), lambdas = others.map((x) => Math.sqrt(x.n / (x.n + control.n)));
+    const crit = mse > 0 ? D.qdunnett(1 - alpha, lambdas, df) : 0;
+    const rows = others.map((x) => {
+      const d = x.mean - control.mean, diff = Math.abs(d) <= 1e-12 * Math.max(1, Math.abs(x.mean), Math.abs(control.mean)) ? 0 : d;
+      const se = Math.sqrt(mse * (1 / x.n + 1 / control.n)), t = diff === 0 ? 0 : diff / se, p = D.pdunnett(Math.abs(t), lambdas, df, true);
+      return { ...x, diff, se, df, t, p, crit, lo: diff - crit * se, hi: diff + crit * se, significant: p < alpha };
+    });
+    return { control, rows };
+  }
+
   // ---------------- contrasts ----------------
   function contrasts(items, coefSets, { mse, df }) {
     const kq = items.length;
@@ -601,7 +615,7 @@
   const adjustedF = (list) => ({ type: 'table', title: T('F test of the adjusted means'), columns: [T('Source of variation'), T('DF'), T('Error DF'), T('F'), T('Pr > F')], kinds: ['text', 'int', list.every(([, f]) => !f || Number.isInteger(f.df2)) ? 'int' : 'num', 'num', 'p'],
     rows: list.map(([name, f]) => (f ? [name, f.df1, f.df2, f.F, f.p] : [name, 0, '', '', ''])) });
 
-  const TEST_NAMES = { tukey: 'Tukey test', snk: 'Student–Newman–Keuls (SNK) test', bonferroni: 'Bonferroni t test', lsd: 't test (LSD)', scottknott: 'Scott–Knott test', wallerduncan: 'Waller–Duncan k-ratio t test', contrasts: 'Contrasts', regression: 'Regression analysis' };
+  const TEST_NAMES = { tukey: 'Tukey test', snk: 'Student–Newman–Keuls (SNK) test', bonferroni: 'Bonferroni t test', lsd: 't test (LSD)', scottknott: 'Scott–Knott test', wallerduncan: 'Waller–Duncan k-ratio t test', dunnett: 'Dunnett test (comparisons with a control)', contrasts: 'Contrasts', regression: 'Regression analysis' };
 
   function runOption(fit, row, op, settings) {
     const blocks = [];
@@ -727,6 +741,7 @@
       if (last) blocks.push({ type: 'chart', kind: 'regression', title: ctx.slice ? T('{0} within {1}', ctx.factor, ctx.slice) : ctx.factor, xLabel: ctx.factor, yLabel: T('Mean'), x: reg.x, y: reg.means, termIds: last.termIds, b: last.b });
       return blocks;
     }
+    if (op.test === 'dunnett') return comparisonWithControl(items, op, ctx);
     if (fam) return comparisonOfAdjusted(items, op, ctx, settings);
     const res = compareMeans(items, { method: op.test, alpha, mse, df, F: ctx.F, qdf: ctx.qdf, kratio: op.kratio, order: settings.order });
     const head = [[T('Error mean square ({0})', ctx.errLabel), mse], [T('Error degrees of freedom'), df], [T('Harmonic mean of the number of replicates (r)'), res.r], [T('Standard error of a mean'), res.se], ...res.info];
@@ -739,12 +754,37 @@
     return blocks;
   }
 
+  // One line when two values are the same, otherwise the smallest and the largest
+  const span = (label, [a, b]) => (Math.abs(b - a) <= 1e-9 * Math.abs(b) ? [[label, b]] : [[label + ' — ' + T('smallest'), a], [label + ' — ' + T('largest'), b]]);
+  const rangeOf = (v) => [Math.min(...v), Math.max(...v)];
+
+  // Table of Dunnett's test, for plain averages or adjusted means. The control comes first, without a comparison.
+  function comparisonWithControl(items, op, ctx) {
+    const { fam, alpha, transformed } = ctx, c = items.findIndex((x) => String(x.x) === String(op.control)), stop = (text) => [{ type: 'warning', text }];
+    if (c < 0) return stop(T('Control level "{0}" not found.', op.control ?? ''));
+    if (items.length < 2) return stop(T('Dunnett test requires at least 2 groups.'));
+    if (fam && !isFinite(items[c].mean)) return stop(T('No adjusted mean can be calculated for the control ({0}), so the other levels cannot be compared with it.', items[c].label));
+    if (fam && fam.k < 2) return stop(T('Fewer than two adjusted means can be compared here.'));
+    const { control, rows } = fam ? M.dunnett(fam, fam.cells.indexOf(fam.all[c]), alpha) : dunnett(items, c, ctx);
+    const mse = fam ? fam.mse : ctx.mse, ownDf = mse === null, crit = rangeOf(rows.map((r) => r.crit)); // null: several errors, so each comparison has its own DF
+    const head = [[T('Control'), items[c].label], ...(ownDf ? [] : [[T('Error mean square ({0})', ctx.errLabel), mse]]), ...span(T('Error degrees of freedom'), rangeOf(rows.map((r) => r.df)))];
+    if (mse === 0) head.push([T('Note'), T('Error mean square is zero: unequal means are treated as significantly different.')]);
+    else if (crit[1] - crit[0] <= 1e-9) head.push([T('Critical |t| (Dunnett)'), crit[1]], ...span(T('Minimum significant difference (MSD)'), rangeOf(rows.map((r) => r.crit * r.se))));
+    const names = fam && new Map(fam.all.map((x, i) => [x.levels, items[i].label])), pct = +(100 * (1 - alpha)).toFixed(2);
+    const versus = (f) => (r) => (r === control ? '' : f(r));
+    const cols = [[T('Level'), 'text', (r) => (fam ? names.get(r.levels) : r.label)], ['n', 'int', (r) => r.n]];
+    if (fam) cols.push([T('Plain average'), 'num', (r) => r.mean], [T('Adjusted mean'), 'num', (r) => r.adj], ...(transformed ? [[T('Adjusted mean (original scale)'), 'num', (r) => r.adjOrig]] : []));
+    else cols.push([transformed ? T('Mean (transformed)') : T('Mean'), 'num', (r) => r.mean], ...(transformed ? [[T('Original mean'), 'num', (r) => r.origMean]] : []));
+    cols.push([T('Difference from control'), 'num', versus((r) => r.diff)], [T('Std. error'), 'num', versus((r) => r.se)], ...(ownDf ? [[T('DF'), 'num', versus((r) => r.df)]] : []), ['t', 'num', versus((r) => r.t)],
+      [T('Adjusted p'), 'p', versus((r) => r.p)], [T('Significant'), 'text', versus((r) => (r.significant ? T('yes') : T('no')))], [T('Lower {0}% CI', pct), 'num', versus((r) => r.lo)], [T('Upper {0}% CI', pct), 'num', versus((r) => r.hi)]);
+    return [{ type: 'kv', rows: head }, { type: 'table', columns: cols.map((x) => x[0]), kinds: cols.map((x) => x[1]), rows: [control, ...rows].map((r) => cols.map((x) => x[2](r))) }];
+  }
+
   // Table of a multiple comparison of adjusted means
   function comparisonOfAdjusted(items, op, ctx, settings) {
     const { fam, alpha, transformed } = ctx, blocks = [];
     if (fam.k < 2) return [{ type: 'warning', text: T('Fewer than two adjusted means can be compared here.') }];
     const res = M.compare(fam, { method: op.test, alpha, kratio: op.kratio, order: settings.order }, { letterName, scottKnottGroups, wallerT });
-    const span = (label, [a, b]) => (Math.abs(b - a) <= 1e-9 * Math.abs(b) ? [[label, b]] : [[label + ' — ' + T('smallest'), a], [label + ' — ' + T('largest'), b]]);
     const head = fam.mse === null ? span(T('Error degrees of freedom'), res.dfRange) : [[T('Error mean square ({0})', ctx.errLabel), fam.mse], [T('Error degrees of freedom'), fam.dfE]];
     head.push(...span(T('Standard error of a difference'), res.sed), ...res.info);
     if (res.dms) head.push(...span(T('Minimum significant difference (MSD)'), res.dms));
@@ -813,7 +853,7 @@
     return { aliased: false, rows };
   }
 
-  const Anova = { parseModel, parseTerm, makeTerm, fitModel, cellStats, compareMeans, scottKnottGroups, wallerT, contrasts, regressionOnLevels, complexVariance, unfoldRule, mergedCodes, mergedCodesWarning, type3SS, analyze, levelsOf, naturalCompare, isMissing, TRANSFORMS, REG_TERMS, TEST_NAMES };
+  const Anova = { parseModel, parseTerm, makeTerm, fitModel, cellStats, compareMeans, scottKnottGroups, wallerT, dunnett, contrasts, regressionOnLevels, complexVariance, unfoldRule, mergedCodes, mergedCodesWarning, type3SS, analyze, levelsOf, naturalCompare, isMissing, TRANSFORMS, REG_TERMS, TEST_NAMES };
   root.Anova = Anova;
   if (typeof module !== 'undefined' && module.exports) module.exports = Anova;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

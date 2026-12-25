@@ -843,6 +843,62 @@ test('dunnett matches exact 2D Gauss-Legendre, k=2 t test, and zero-MSE edge cas
   assert.throws(() => Extra.dunnett([{ label: 'C', values: [1, 2] }], 'C'));
 });
 
+test('the Dunnett distribution matches independent integration, for few or many comparisons', () => {
+  // [value, correlations, DF, P(largest |t| > value)] from Gauss-Legendre integration in NumPy with 40 nodes per panel
+  for (const [d, lambdas, df, p] of [
+    [12, Array(9).fill(Math.SQRT1_2), 1, 0.11032831068729841], [3.1, Array(20).fill(Math.SQRT1_2), 60, 0.039099751273730825],
+    [3.1, Array(99).fill(Math.SQRT1_2), 400, 0.08990103153636857], [3.1, Array(6).fill(Math.sqrt(10 / 11)), 5, 0.052004613406412464],
+    [2.3, [0.3, 0.5, 0.7, 0.85, 0.2], 3.7, 0.2665309329346118],
+  ]) {
+    approx(Dist.pdunnett(d, lambdas, df, true), p, 1e-10);
+    approx(Dist.qdunnett(1 - p, lambdas, df), d, 1e-8);
+  }
+  for (const df of [1, 4.5, 30]) approx(Dist.pdunnett(2.2, [0.4], df, true), 2 * Dist.pt(-2.2, df), 1e-12); // one comparison is a t test
+  assert.deepStrictEqual([Dist.pdunnett(2.2, [0.5, NaN], 9, true), Dist.qdunnett(0.95, [0.5, NaN], 9)], [NaN, NaN]);
+  const s = Date.now(); Extra.dunnett(Array.from({ length: 100 }, (_, i) => ({ label: 't' + i, values: [i % 7, i % 5 + 1, i % 3 + 2] })), 't0');
+  assert.ok(Date.now() - s < 5000, '100 treatments took ' + (Date.now() - s) + ' ms'); // it was 4 minutes
+});
+
+test('Dunnett in the analysis of variance uses the error of the source', () => {
+  // Reference: least squares in NumPy and direct integration of the largest |t|
+  const get = (blocks) => ({ kv: Object.fromEntries(blocks.filter((b) => b.type === 'kv').at(-1).rows), rows: blocks.filter((b) => b.type === 'table').at(-1).rows });
+  const doses = example('doses.csv'), a = get(analyze(doses, ['Block', 'Dose'], 'Yield', { 1: [{ test: 'dunnett', alpha: 0.05, control: '0' }] }).blocks);
+  assert.deepStrictEqual([a.kv.Control, a.kv['Error degrees of freedom'], a.rows[0].slice(0, 2), a.rows[0].slice(3)], ['0', 12, ['0', 4], ['', '', '', '', '', '', '']]);
+  approx(a.kv['Error mean square (Error)'], 0.06706583333333328, 1e-12); approx(a.kv['Critical |t| (Dunnett)'], 2.807082618748634, 1e-9);
+  [[1.1525, 6.293688863806946, 0.0001421767268810244], [2.105, 11.495197447560624, 2.8529926145141045e-7], [2.3775, 12.983293079133196, 7.343168039026481e-8], [2.5675, 14.02086434518379, 3.081679492983731e-8]].forEach(([diff, t, p], i) => {
+    const r = a.rows[i + 1]; approx(r[3], diff, 1e-12); approx(r[5], t, 1e-9); approx(r[6] / p, 1, 1e-6); assert.strictEqual(r[7], 'yes');
+    approx(r[8], diff - 2.807082618748634 * 0.1831199515800139, 1e-9); approx(r[9], diff + 2.807082618748634 * 0.1831199515800139, 1e-9);
+  });
+  // lost plots: adjusted means, each comparison with its own standard error. With two comparisons the correlation (0.395) is kept exactly.
+  const lost = table({ Block: '1112233445566'.split(''), Trt: 'abcababacbcab'.split(''), Y: [10, 13, 12, 12, 16, 15, 17, 14, 17, 18, 15, 11, 16] });
+  const run = (control, ds = lost) => analyze(ds, ['Block', 'Trt'], 'Y', { 1: [{ test: 'dunnett', alpha: 0.05, control }] }).blocks, b = get(run('a'));
+  approx(b.kv['Critical |t| (Dunnett)'], 3.0540996768969713, 1e-8);
+  [['b', 3.7777777777777777, 0.5954560447544116, 0.0026071383964275064, 'yes'], ['c', 2.088888888888887, 0.7531989391756394, 0.0688397112928036, 'no']].forEach(([level, diff, se, p, sig], i) => {
+    const r = b.rows[i + 1]; assert.strictEqual(r[0], level); approx(r[4], diff, 1e-9); approx(r[5], se, 1e-9); approx(r[7], p, 1e-8); assert.strictEqual(r[8], sig);
+  });
+  // a control that is not there, or whose mean cannot be adjusted because of an empty cell
+  assert.ok(warns({ blocks: run('z') }).includes('Control level "z" not found.'));
+  const empty = table({ A: '11111122223333'.split(''), B: 'xyzxyzxyxyxyzx'.split(''), Y: [1, 2, 4, 2, 3, 4, 3, 5, 4, 5, 6, 8, 9, 7] });
+  const noControl = (control) => warns(analyze(empty, ['A', 'B', 'A*B'], 'Y', { 0: [{ test: 'dunnett', alpha: 0.05, control }] })).filter((t) => /for the control/.test(t));
+  assert.deepStrictEqual([noControl('1').length, noControl('2')], [0, ['No adjusted mean can be calculated for the control (2), so the other levels cannot be compared with it.']]);
+  // the stand-alone test says what it leaves out
+  assert.ok(Extra.dunnettReport(doses, 'Dose', ['Yield'], '0', 0.05).some((x) => x.type === 'note' && /ignores blocks and other factors/.test(x.text)));
+});
+
+test('Dunnett compares within each level of the other factor, with the variance of the unfolding', () => {
+  const ds = example('split_plot.csv'), model = ['Block', 'Tillage', 'error=Block*Tillage', 'Cultivar', 'Tillage*Cultivar'];
+  const op = { test: 'dunnett', alpha: 0.05, control: 'Conventional', unfold: 'Tillage', complex: { use: true, auto: true } };
+  const { blocks } = analyze(ds, model, 'Yield', { 4: [op] }), tables = blocks.filter((b) => b.type === 'table' && b.columns.includes('Difference from control'));
+  assert.strictEqual(tables.length, 2);
+  const kv = Object.fromEntries(blocks.filter((b) => b.type === 'kv').at(-1).rows); // [MS(error 1) + MS(error 2)] / 2, with Satterthwaite's 8 DF
+  assert.strictEqual(kv['Error degrees of freedom'], 8); approx(kv['Critical |t| (Dunnett)'], 2.6728, 1e-4);
+  for (const t of tables) assert.deepStrictEqual(t.rows.map((r) => r[0]), ['Conventional', 'Minimum', 'No-till']);
+  // several errors and lost plots: each comparison has its own DF
+  const lost = table(Object.fromEntries(ds.columns.map((c) => [c.name, c.values.filter((_, i) => i !== 2 && i !== 13)])));
+  const t = analyze(lost, model, 'Yield', { 4: [op] }).blocks.filter((b) => b.type === 'table').at(-2);
+  assert.ok(t.columns.includes('DF') && t.rows[1][t.columns.indexOf('DF')] !== t.rows[2][t.columns.indexOf('DF')]);
+});
+
 test('kruskalWallis matches SciPy with ties and handles identical values', () => {
   const r = Extra.kruskalWallis([
     { label: 'A', values: [1, 2, 2, 3] },

@@ -19,7 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-14
+          - os: macos-latest
             targets: darwin-arm64 darwin-x64
           - os: windows-latest
             targets: win32-x64

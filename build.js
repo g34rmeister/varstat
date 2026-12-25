@@ -35,8 +35,9 @@ function examples() {
 }
 
 const MODULES = ['src/i18n.js', 'src/i18n/en.js', 'src/i18n/pt.js', 'src/i18n/es.js', 'src/i18n/tl.js', 'src/dist.js', 'src/linalg.js', 'src/data.js', 'src/adjusted.js', 'src/anova.js', 'src/desc.js', 'src/assumptions.js', 'src/extra.js', 'src/inference.js', 'src/regress.js', 'src/design.js', 'src/reports.js', '@examples', 'src/ui/charts.js', 'src/ui/app.js', 'src/ui/dialogs.js'];
-function scripts({ inlineXLSX, desktop }) {
-  const xl = inlineXLSX ? `<script>${R('node_modules/xlsx/dist/xlsx.full.min.js').replace(/<\/script/gi, '<\\/script')}</script>` : '<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>';
+function scripts({ desktop }) {
+  // inside every page: the published one may not load scripts from most other sites
+  const xl = `<script>${R('node_modules/xlsx/dist/xlsx.full.min.js').replace(/<\/script/gi, '<\\/script')}</script>`;
   const body = MODULES.map((m) => {
     if (m === '@examples') return examples();
     const p = path.join(__dirname, m);
@@ -51,13 +52,13 @@ function page(opts) {
   return '<!-- VarStat © 2026 Khánh Giang Lê, MIT License. Third-party notices: https://github.com/g34rmeister/varstat/blob/main/NOTICE.md -->\n' + R('src/ui/index.template.html').replace('/*@@CSS@@*/', () => css).replace('<!--@@SCRIPTS@@-->', () => scripts(opts));
 }
 fs.mkdirSync(path.join(__dirname, 'dist'), { recursive: true });
-fs.writeFileSync(path.join(__dirname, 'dist/index.html'), page({ inlineXLSX: false }));
+fs.writeFileSync(path.join(__dirname, 'dist/index.html'), page({}));
 const wrapHTML = (body, extraHead = '') => `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${extraHead}\n${body.replace('<div class="app">', '</head><body>\n<div class="app">')}\n</body></html>`;
 // offline: proper document wrapper with Google Fonts stripped so no network requests happen offline
-const off = page({ inlineXLSX: true }).replace(/<link [^>]*fonts\.(googleapis|gstatic)[^>]*>\n?/g, '');
+const off = page({}).replace(/<link [^>]*fonts\.(googleapis|gstatic)[^>]*>\n?/g, '');
 fs.writeFileSync(path.join(__dirname, 'dist/VarStat.html'), wrapHTML(off));
 fs.mkdirSync(path.join(__dirname, 'desktop/app'), { recursive: true });
-const desk = page({ inlineXLSX: true, desktop: true }).replace(/<link [^>]*fonts\.(googleapis|gstatic)[^>]*>\n?/g, '');
+const desk = page({ desktop: true }).replace(/<link [^>]*fonts\.(googleapis|gstatic)[^>]*>\n?/g, '');
 const csp = '\n<meta http-equiv="Content-Security-Policy" content="default-src \'self\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src \'self\' data: blob:; font-src \'self\' data:">';
 fs.writeFileSync(path.join(__dirname, 'desktop/app/index.html'), wrapHTML(desk, csp));
 console.log('built', ['dist/index.html', 'dist/VarStat.html', 'desktop/app/index.html'].map((f) => f + ' ' + (fs.statSync(path.join(__dirname, f)).size / 1024).toFixed(0) + 'KB').join(', '));

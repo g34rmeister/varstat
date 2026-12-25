@@ -57,6 +57,28 @@ const ok = (name, pass, seen = '') => { console.log(pass ? 'PASS' : 'FAIL', name
   }
   await p.context().close();
 
+  // ---------- Dunnett's test in the ANOVA dialog ----------
+  p = await open();
+  await p.evaluate(() => App.setDataset(Data.parseDelimited(window.EXAMPLES.find((x) => x.file === 'factorial_blocks.csv').csv), 'factorial', { silent: true }));
+  await p.evaluate(() => Dialogs.anova());
+  for (const t of ['Block', 'Irrigation', 'Variety', 'Irrigation*Variety']) { const line = p.locator('.dialog .editor-line input'); await line.fill(t); await line.press('Enter'); }
+  await next(p);
+  const card = (i) => p.locator('.dialog .src-card').nth(i), control = (i) => card(i).getByLabel('Control treatment');
+  for (const i of [2, 3]) { await card(i).getByRole('button', { name: '+ Add test' }).click(); await card(i).getByLabel('Test', { exact: true }).selectOption('dunnett'); }
+  await control(2).selectOption('V2');
+  const levels = async () => (await control(3).locator('option').allTextContents()).join();
+  const before = await levels(); await card(3).getByLabel(/Compare levels of/).selectOption('Variety');
+  ok('Dunnett: the controls offered are the levels being compared', before === 'High,Low,Medium' && await levels() === 'V1,V2,V3,V4', [before, await levels()]);
+  await control(3).selectOption('V3'); await next(p); text = await run();
+  ok('Dunnett: the report uses the chosen controls', (text.match(/^\s*Control: V2$/gm) || []).length === 1 && (text.match(/^\s*Control: V3$/gm) || []).length === 3, text);
+  await p.evaluate(() => Dialogs.anova()); await next(p);
+  ok('Dunnett: the control is kept for the next analysis', await control(2).inputValue() === 'V2' && await control(3).inputValue() === 'V3');
+  await p.keyboard.press('Escape'); await p.selectOption('#lang', 'pt'); text = await report(p);
+  ok('Dunnett: the report follows a change of language', /Teste de Dunnett/.test(text) && /LI do IC 95%/.test(text), text);
+  await p.evaluate(() => Dialogs.dunnett());
+  ok('Dunnett: the stand-alone dialog says that it ignores blocks', /ignora blocos/.test(await p.locator('.dialog').innerText()));
+  await p.context().close();
+
   // ---------- merged cells of a workbook ----------
   p = await open();
   const ws = XLSX.utils.aoa_to_sheet([['Trt', 'Yield'], ['A', 10], [null, null], ['A', 12], ['B', 15], [null, 17], ['B', 16]]);

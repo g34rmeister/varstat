@@ -151,7 +151,7 @@
     }
     const errorList = [...errorObjs, residual];
     const cv = errorList.map((e) => ({ name: e.errorName || e.label, cv: ybar !== 0 ? 100 * Math.sqrt(e.ms) / Math.abs(ybar) : NaN }));
-    return { yName, transform, tfLabel: tf.label, n, idx, y, yOrig, ybar, ybarOrig: L.mean(yOrig), sst, rows, residual, errorList, cv, F, terms, leftOut, basis };
+    return { yName, transform, tfLabel: tf.label, n, idx, y, yOrig, ybar, ybarOrig: L.mean(yOrig), sst, rows, residual, errorList, cv, F, terms, leftOut, basis, clean };
   }
 
   // Group means for a set of factor names
@@ -403,6 +403,20 @@
     return res;
   }
 
+  /* Dunnett's test: every mean against the control, at position c of items: [{ label, mean, n }]. Each comparison uses its own
+     numbers of replicates. */
+  function dunnett(items, c, { mse, df, alpha }) {
+    if (!(df > 0) || !isFinite(mse) || mse < 0) throw new Error(T('Mean comparisons require a valid non-negative error mean square and positive error degrees of freedom.'));
+    const control = items[c], others = items.filter((_, i) => i !== c), lambdas = others.map((x) => Math.sqrt(x.n / (x.n + control.n)));
+    const crit = mse > 0 ? D.qdunnett(1 - alpha, lambdas, df) : 0;
+    const rows = others.map((x) => {
+      const d = x.mean - control.mean, diff = Math.abs(d) <= 1e-12 * Math.max(1, Math.abs(x.mean), Math.abs(control.mean)) ? 0 : d;
+      const se = Math.sqrt(mse * (1 / x.n + 1 / control.n)), t = diff === 0 ? 0 : diff / se, p = D.pdunnett(Math.abs(t), lambdas, df, true);
+      return { ...x, diff, se, df, t, p, crit, lo: diff - crit * se, hi: diff + crit * se, significant: p < alpha };
+    });
+    return { control, rows };
+  }
+
   // ---------------- contrasts ----------------
   function contrasts(items, coefSets, { mse, df }) {
     const kq = items.length;
@@ -606,7 +620,7 @@
   const adjustedF = (list) => ({ type: 'table', title: T('F test of the adjusted means'), columns: [T('Source of variation'), T('DF'), T('Error DF'), T('F'), T('Pr > F')], kinds: ['text', 'int', list.every(([, f]) => !f || Number.isInteger(f.df2)) ? 'int' : 'num', 'num', 'p'],
     rows: list.map(([name, f]) => (f ? [name, f.df1, f.df2, f.F, f.p] : [name, 0, '', '', ''])) });
 
-  const TEST_NAMES = { tukey: 'Tukey test', snk: 'Student–Newman–Keuls (SNK) test', bonferroni: 'Bonferroni t test', lsd: 't test (LSD)', scottknott: 'Scott–Knott test', wallerduncan: 'Waller–Duncan k-ratio t test', contrasts: 'Contrasts', regression: 'Regression analysis' };
+  const TEST_NAMES = { tukey: 'Tukey test', snk: 'Student–Newman–Keuls (SNK) test', bonferroni: 'Bonferroni t test', lsd: 't test (LSD)', scottknott: 'Scott–Knott test', wallerduncan: 'Waller–Duncan k-ratio t test', dunnett: 'Dunnett test (comparisons with a control)', contrasts: 'Contrasts', regression: 'Regression analysis' };
 
   function runOption(fit, row, op, settings) {
     const blocks = [];
@@ -732,6 +746,7 @@
       if (last) blocks.push({ type: 'chart', kind: 'regression', title: ctx.slice ? T('{0} within {1}', ctx.factor, ctx.slice) : ctx.factor, xLabel: ctx.factor, yLabel: T('Mean'), x: reg.x, y: reg.means, termIds: last.termIds, b: last.b });
       return blocks;
     }
+    if (op.test === 'dunnett') return comparisonWithControl(items, op, ctx);
     if (fam) return comparisonOfAdjusted(items, op, ctx, settings);
     const res = compareMeans(items, { method: op.test, alpha, mse, df, F: ctx.F, qdf: ctx.qdf, kratio: op.kratio, order: settings.order });
     const head = [[T('Error mean square ({0})', ctx.errLabel), mse], [T('Error degrees of freedom'), df], [T('Harmonic mean of the number of replicates (r)'), res.r], [T('Standard error of a mean'), res.se], ...res.info];
@@ -744,12 +759,37 @@
     return blocks;
   }
 
+  // One line when two values are the same, otherwise the smallest and the largest
+  const span = (label, [a, b]) => (Math.abs(b - a) <= 1e-9 * Math.abs(b) ? [[label, b]] : [[label + ' — ' + T('smallest'), a], [label + ' — ' + T('largest'), b]]);
+  const rangeOf = (v) => [Math.min(...v), Math.max(...v)];
+
+  // Table of Dunnett's test, for plain averages or adjusted means. The control comes first, without a comparison.
+  function comparisonWithControl(items, op, ctx) {
+    const { fam, alpha, transformed } = ctx, c = items.findIndex((x) => String(x.x) === String(op.control)), stop = (text) => [{ type: 'warning', text }];
+    if (c < 0) return stop(T('Control level "{0}" not found.', op.control ?? ''));
+    if (items.length < 2) return stop(T('Dunnett test requires at least 2 groups.'));
+    if (fam && !isFinite(items[c].mean)) return stop(T('No adjusted mean can be calculated for the control ({0}), so the other levels cannot be compared with it.', items[c].label));
+    if (fam && fam.k < 2) return stop(T('Fewer than two adjusted means can be compared here.'));
+    const { control, rows } = fam ? M.dunnett(fam, fam.cells.indexOf(fam.all[c]), alpha) : dunnett(items, c, ctx);
+    const mse = fam ? fam.mse : ctx.mse, ownDf = mse === null, crit = rangeOf(rows.map((r) => r.crit)); // null: several errors, so each comparison has its own DF
+    const head = [[T('Control'), items[c].label], ...(ownDf ? [] : [[T('Error mean square ({0})', ctx.errLabel), mse]]), ...span(T('Error degrees of freedom'), rangeOf(rows.map((r) => r.df)))];
+    if (mse === 0) head.push([T('Note'), T('Error mean square is zero: unequal means are treated as significantly different.')]);
+    else if (crit[1] - crit[0] <= 1e-9) head.push([T('Critical |t| (Dunnett)'), crit[1]], ...span(T('Minimum significant difference (MSD)'), rangeOf(rows.map((r) => r.crit * r.se))));
+    const names = fam && new Map(fam.all.map((x, i) => [x.levels, items[i].label])), pct = +(100 * (1 - alpha)).toFixed(2);
+    const versus = (f) => (r) => (r === control ? '' : f(r));
+    const cols = [[T('Level'), 'text', (r) => (fam ? names.get(r.levels) : r.label)], ['n', 'int', (r) => r.n]];
+    if (fam) cols.push([T('Plain average'), 'num', (r) => r.mean], [T('Adjusted mean'), 'num', (r) => r.adj], ...(transformed ? [[T('Adjusted mean (original scale)'), 'num', (r) => r.adjOrig]] : []));
+    else cols.push([transformed ? T('Mean (transformed)') : T('Mean'), 'num', (r) => r.mean], ...(transformed ? [[T('Original mean'), 'num', (r) => r.origMean]] : []));
+    cols.push([T('Difference from control'), 'num', versus((r) => r.diff)], [T('Std. error'), 'num', versus((r) => r.se)], ...(ownDf ? [[T('DF'), 'num', versus((r) => r.df)]] : []), ['t', 'num', versus((r) => r.t)],
+      [T('Adjusted p'), 'p', versus((r) => r.p)], [T('Significant'), 'text', versus((r) => (r.significant ? T('yes') : T('no')))], [T('Lower {0}% CI', pct), 'num', versus((r) => r.lo)], [T('Upper {0}% CI', pct), 'num', versus((r) => r.hi)]);
+    return [{ type: 'kv', rows: head }, { type: 'table', alpha, columns: cols.map((x) => x[0]), kinds: cols.map((x) => x[1]), rows: [control, ...rows].map((r) => cols.map((x) => x[2](r))) }];
+  }
+
   // Table of a multiple comparison of adjusted means
   function comparisonOfAdjusted(items, op, ctx, settings) {
     const { fam, alpha, transformed } = ctx, blocks = [];
     if (fam.k < 2) return [{ type: 'warning', text: T('Fewer than two adjusted means can be compared here.') }];
     const res = M.compare(fam, { method: op.test, alpha, kratio: op.kratio, order: settings.order }, { letterName, scottKnottGroups, wallerT });
-    const span = (label, [a, b]) => (Math.abs(b - a) <= 1e-9 * Math.abs(b) ? [[label, b]] : [[label + ' — ' + T('smallest'), a], [label + ' — ' + T('largest'), b]]);
     const head = fam.mse === null ? span(T('Error degrees of freedom'), res.dfRange) : [[T('Error mean square ({0})', ctx.errLabel), fam.mse], [T('Error degrees of freedom'), fam.dfE]];
     head.push(...span(T('Standard error of a difference'), res.sed), ...res.info);
     if (res.dms) head.push(...span(T('Minimum significant difference (MSD)'), res.dms));
@@ -763,89 +803,67 @@
     return blocks;
   }
 
-  // Sum-to-zero contrast columns for one model term (exact SAS/R Type III coding when all cells are populated)
-  function termContrastCols(fit, t) {
-    const n = fit.n, val = (f, i) => String(fit.F[f][fit.idx[i]]);
-    const sumCols = (fac, mask) => {
-      const seen = new Map();
-      for (let i = 0; i < n; i++) if (!mask || mask[i]) { const k = val(fac, i); if (!seen.has(k)) seen.set(k, fit.F[fac][fit.idx[i]]); }
-      const levs = [...seen.values()].sort(naturalCompare).map(String);
-      if (levs.length < 2) return [];
-      const last = levs[levs.length - 1];
-      return levs.slice(0, -1).map((lv) => {
-        const col = new Float64Array(n);
-        for (let i = 0; i < n; i++) {
-          if (mask && !mask[i]) continue;
-          const v = val(fac, i);
-          if (v === lv) col[i] = 1; else if (v === last) col[i] = -1;
-        }
-        return col;
-      });
-    };
-    const prodCols = (facs, mask) => {
-      let cols = [new Float64Array(n).fill(1)];
-      for (const f of facs) {
-        const fc = sumCols(f, mask);
-        if (!fc.length) return [];
-        cols = cols.flatMap((c) => fc.map((d) => { const o = new Float64Array(n); for (let i = 0; i < n; i++) o[i] = c[i] * d[i]; return o; }));
-      }
-      return cols;
-    };
-    if (!t.within.length) return prodCols(t.factors, null);
-    const groups = new Map();
-    for (let i = 0; i < n; i++) { const k = t.within.map((f) => val(f, i)).join('\u0001'); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(i); }
-    const out = [];
-    for (const idxs of groups.values()) {
-      const mask = new Uint8Array(n); for (const i of idxs) mask[i] = 1;
-      out.push(...prodCols(t.factors, mask));
-    }
-    return out;
-  }
-  // Detect duplicate or structurally overlapping terms whose sum-to-zero contrast columns are redundant
+  // Sources with the same factors as an earlier one, which only repeat its combinations: the second "A" of "A, A", or A(B) after A*B
   function redundantTerms(fit) {
-    const seen = new Set();
-    const out = [];
-    for (const r of fit.rows) {
-      const t = r.term;
-      const facSet = new Set(t.factors);
-      const win = [...new Set(t.within)].filter((f) => !facSet.has(f));
-      if (t.factors.length !== facSet.size || t.within.some((f) => facSet.has(f))) { if (!out.includes(r.label)) out.push(r.label); continue; }
-      if (win.length > 10) continue;
-      const keys = [];
-      for (let mask = 0; mask < (1 << win.length); mask++) {
-        keys.push([...facSet, ...win.filter((_, j) => mask & (1 << j))].sort().join('\u0001'));
-      }
-      if (keys.some((k) => seen.has(k)) && !out.includes(r.label)) out.push(r.label);
-      keys.forEach((k) => seen.add(k));
-    }
-    return out;
+    const seen = new Set(), repeats = ({ term }) => { const k = [...new Set(term.all)].sort().join('\u0001'); return seen.has(k) || !seen.add(k); };
+    return [...new Set(fit.rows.filter(repeats).map((r) => r.label))];
   }
+  /* Type III sums of squares: each source adjusted for all the others, whatever the order they are listed in.
+     A source is given what its cells hold beyond the simpler sources of the model, with the same weight for every cell. That is
+     the interaction alone in "A, B, A*B", and A, B and their interaction in "Block, A*B". Together the sources then span
+     exactly the fitted model, so its error is the one of the table. These are SAS's type III sums of squares.
+     aliased: two sources are the same, or combinations without data keep the sources from being told apart. */
   function type3SS(fit) {
-    const n = fit.n, yc = Array.from(fit.y, (v) => v - fit.ybar);
-    const blocks = fit.rows.map((r) => termContrastCols(fit, r.term));
-    const X = Array.from({ length: n }, () => [1]);
-    const slices = [];
-    for (const cols of blocks) {
-      const s = X[0].length;
-      for (const col of cols) for (let i = 0; i < n; i++) X[i].push(col[i]);
-      slices.push([s, X[0].length]);
+    const n = fit.n, E = fit.residual, notShown = { aliased: true, rows: [] };
+    const id = (names) => names.slice().sort().join('\u0001');
+    const cellsOf = (names) => { // the cell of each observation, and one observation of each cell
+      const seen = new Map(), first = [], of = new Int32Array(n);
+      for (let i = 0; i < n; i++) {
+        const k = names.map((nm) => String(fit.F[nm][fit.idx[i]])).join('\u0001');
+        if (!seen.has(k)) { seen.set(k, first.length); first.push(i); }
+        of[i] = seen.get(k);
+      }
+      return { of, first };
+    };
+    // Factors of every source, plus the ones that two sources share (A in "A*B, A*C"), down to the general mean
+    const sets = new Map(), ids = fit.rows.map((r) => { const s = [...new Set(r.term.all)]; sets.set(id(s), s); return id(s); });
+    if (sets.size < ids.length) return notShown;
+    sets.set('', []);
+    for (const a of sets.values()) for (const b of sets.values()) { const s = a.filter((f) => b.includes(f)); if (!sets.has(id(s))) sets.set(id(s), s); }
+
+    const X = Array.from({ length: n }, () => []), columns = new Map();
+    for (const [key, s] of sets) {
+      const inside = [...sets.values()].filter((m) => m.length < s.length && covers(s, m));
+      const margins = inside.filter((m) => !inside.some((o) => o.length > m.length && covers(o, m)));
+      for (const a of margins) for (const b of margins) {
+        if (a === b) break;
+        const { first } = cellsOf([...new Set([...a, ...b])]);
+        if (!crossBalanced({ F: fit.F, idx: first.map((i) => fit.idx[i]), n: first.length }, a, b)) return notShown;
+      }
+      const { of, first } = cellsOf(s), nc = first.length, basis = new L.SeqBasis(nc), y0 = new Float64Array(nc);
+      const indicators = (group) => { const c = Array.from({ length: Math.max(...group) + 1 }, () => new Float64Array(nc)); group.forEach((g, j) => { c[g][j] = 1; }); return c; };
+      for (const m of margins) { const g = cellsOf(m).of; basis.add(indicators(first.map((i) => g[i])), y0); }
+      const known = basis.Q.length, from = X[0].length;
+      basis.add(indicators(first.map((_, j) => j)), y0);
+      for (const q of basis.Q.slice(known)) for (let i = 0; i < n; i++) X[i].push(q[of[i]]);
+      columns.set(key, Array.from({ length: X[0].length - from }, (_, j) => from + j));
     }
-    const full = L.lstsq(X, yc, null, L.SEQ_TOL);
-    const fullRank = full.rank, p = X[0].length, dfE = n - fullRank, mse = dfE > 0 ? full.sse / dfE : NaN;
-    const rows = fit.rows.map((r, k) => {
-      const [s, e] = slices[k];
-      if (s === e) return { label: r.label, df: 0, ss: 0, ms: NaN, F: NaN, p: NaN };
-      const Xr = X.map((row) => row.filter((_, j) => j < s || j >= e));
-      const red = L.lstsq(Xr, yc, null, L.SEQ_TOL);
-      const df = fullRank - red.rank, ss = Math.max(0, red.sse - full.sse), ms = df > 0 ? ss / df : NaN;
-      const F = df > 0 && dfE > 0 ? (mse > 0 ? ms / mse : (ms > 0 ? Infinity : 0)) : NaN;
-      const pv = df > 0 && dfE > 0 ? (mse > 0 ? D.pf(F, df, dfE, true) : (ms > 0 ? 0 : 1)) : NaN;
-      return { label: r.label, df, ss, ms, F, p: pv };
+    const full = L.lstsq(X, Float64Array.from(fit.y, (v) => v - fit.ybar), null, L.SEQ_TOL);
+    if (full.rank < X[0].length) return notShown;
+
+    const rows = fit.rows.map((r, i) => {
+      const c = columns.get(ids[i]), df = c.length;
+      if (!df) return { label: r.label, df, ss: 0, ms: NaN, F: NaN, p: NaN };
+      const b = c.map((j) => full.b[j]), G = c.map((j) => c.map((m) => full.ginv[j][m]));
+      const ss = fit.clean(L.dot(b, L.matVec(L.inverse(G), b))), ms = ss / df;
+      if (!(E.df > 0)) return { label: r.label, df, ss, ms, F: NaN, p: NaN };
+      const F = E.ms > 0 ? ms / E.ms : ms > 0 ? Infinity : 0;
+      return { label: r.label, df, ss, ms, F, p: isFinite(F) ? D.pf(F, df, E.df, true) : 0 };
     });
-    return { aliased: fullRank < p, rows };
+    return { aliased: false, rows };
   }
 
-  const Anova = { parseModel, parseTerm, makeTerm, fitModel, cellStats, compareMeans, scottKnottGroups, wallerT, contrasts, regressionOnLevels, complexVariance, unfoldRule, mergedCodes, mergedCodesWarning, redundantTerms, type3SS, analyze, levelsOf, naturalCompare, isMissing, TRANSFORMS, REG_TERMS, TEST_NAMES };
+  const Anova = { parseModel, parseTerm, makeTerm, fitModel, cellStats, compareMeans, scottKnottGroups, wallerT, dunnett, contrasts, regressionOnLevels, complexVariance, unfoldRule, mergedCodes, mergedCodesWarning, redundantTerms, type3SS, analyze, levelsOf, naturalCompare, isMissing, TRANSFORMS, REG_TERMS, TEST_NAMES };
   root.Anova = Anova;
   if (typeof module !== 'undefined' && module.exports) module.exports = Anova;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

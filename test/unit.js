@@ -667,6 +667,18 @@ test('response values copied from merged cells are reported until they are edite
   col('Y').values[1] = 5.5; assert.deepStrictEqual(warns(analyze(ds, ['T'], 'Y')).filter((t) => /merged/.test(t)), []);
 });
 
+test('dates and times load as the numbers that the workbook stores, from every kind of file', () => {
+  const XLSX = require('xlsx'), utc = (...a) => new Date(Date.UTC(...a)), read = (sheet) => Data.fromSheet(sheet, (s) => XLSX.utils.sheet_to_json(s, { header: 1, raw: true, defval: null, blankrows: true })).columns.map((c) => c.values);
+  const Data1 = XLSX.utils.aoa_to_sheet([['Sown', 'Weighed', 'Y'], [utc(2026, 0, 15), utc(2026, 6, 1, 12), 1.5], [utc(1995, 9, 15), utc(2026, 2, 29, 6), 2]], { cellDates: true, UTC: true });
+  for (const bookType of ['xlsx', 'ods', 'biff8']) {
+    const file = XLSX.write({ SheetNames: ['Data1'], Sheets: { Data1 } }, { bookType, type: 'buffer' });
+    assert.deepStrictEqual(read(XLSX.read(file, { type: 'buffer' }).Sheets.Data1), [[46037, 34987], [46204.5, 46110.25], [1.5, 2]], bookType);
+  }
+  const c = (v, z) => ({ t: typeof v === 'number' ? 'n' : 's', v, z });
+  const merged = { '!ref': 'A1:B3', A1: c('Hour'), B1: c('Y'), A2: c(0.28125, 'HH:MM:SS'), B2: c(0.15, '0%'), B3: c(3, '0'), '!merges': [XLSX.utils.decode_range('A2:A3')] };
+  assert.deepStrictEqual(read(merged), [[0.28125, 0.28125], [0.15, 3]]);
+});
+
 test('quotes inside a cell do not swallow the following rows', () => {
   const v = (t) => Data.parseDelimited(t).columns.map((c) => c.values);
   assert.deepStrictEqual(v('Trt\tY\n1/2" drip\t20\n1/2" drip\t21\n3/4" drip\t25\nnone\t9\n'), [['1/2" drip', '1/2" drip', '3/4" drip', 'none'], [20, 21, 25, 9]]);
@@ -792,10 +804,39 @@ test('type3SS matches Type I when balanced, is order-invariant when unbalanced, 
   const dupRep = Anova.analyze(rcbd, Anova.parseModel(['Block', 'Trt', 'Trt'], ['Block', 'Trt', 'Y']), 'Y', 'none', {});
   assert.ok(dupRep.blocks.some((b) => b.type === 'note' && /duplicate or redundant terms \(Trt\)/.test(b.text)));
   assert.ok(!dupRep.blocks.some((b) => b.type === 'note' && /no data/.test(b.text)));
-  const nestRep = Anova.analyze(fac, Anova.parseModel(['A', 'B', 'A(B)'], ['A', 'B', 'Y']), 'Y', 'none', {});
+  const nestRep = Anova.analyze(fac, Anova.parseModel(['A', 'B', 'A*B', 'A(B)'], ['A', 'B', 'Y']), 'Y', 'none', {});
   assert.ok(nestRep.blocks.some((b) => b.type === 'note' && /duplicate or redundant terms \(A\(B\)\)/.test(b.text)));
-  const selfRep = Anova.analyze(rcbd, Anova.parseModel(['Block', 'Trt*Trt'], ['Block', 'Trt', 'Y']), 'Y', 'none', {});
+  const nested = Anova.type3SS(Anova.fitModel(fac, Anova.parseModel(['A', 'B', 'A(B)'], ['A', 'B', 'Y']), 'Y')); // beside A and B, A(B) is their interaction
+  assert.strictEqual(nested.aliased, false);
+  nested.rows.forEach((r, i) => { assert.strictEqual(r.df, t3F.rows[i].df); approx(r.F, t3F.rows[i].F, 1e-8); });
+  const selfRep = Anova.analyze(rcbd, Anova.parseModel(['Block', 'Trt', 'Trt*Trt'], ['Block', 'Trt', 'Y']), 'Y', 'none', {});
   assert.ok(selfRep.blocks.some((b) => b.type === 'note' && /duplicate or redundant terms \(Trt\*Trt\)/.test(b.text)));
+});
+
+test('type3SS keeps every source whole when simpler effects are left out of the model', () => {
+  // factorial_blocks.csv without five plots. Reference: SAS's definition of type III functions, worked out separately in NumPy.
+  const lost = [1, 6, 14, 20, 33], full = example('factorial_blocks.csv');
+  const ds = table(Object.fromEntries(full.columns.map((c) => [c.name, c.values.filter((_, i) => !lost.includes(i))])));
+  const block = ['Block', 2, 4.139505564238618], error = 3.1588129084967322;
+  for (const [model, expected] of [
+    [['Block', 'Irrigation', 'Variety', 'Irrigation*Variety'], [block, ['Irrigation', 2, 77.32589587835594], ['Variety', 3, 46.44271313332097], ['Irrigation*Variety', 6, 2.7953395196278445]]],
+    [['Block', 'Irrigation*Variety'], [block, ['Irrigation*Variety', 11, 29.578315091172435]]],
+    [['Block', 'Variety(Irrigation)'], [block, ['Variety(Irrigation)', 11, 29.578315091172435]]],
+    [['Block', 'Irrigation', 'Irrigation*Variety'], [block, ['Irrigation', 2, 77.32589587835594], ['Irrigation*Variety', 9, 18.149905471527447]]],
+    [['Irrigation*Variety', 'Variety', 'Block'], [['Irrigation*Variety', 8, 21.591727001637448], ['Variety', 3, 46.44271313332097], block]],
+  ]) {
+    const { blocks } = analyze(ds, model, 'Biomass'), t = blocks.find((b) => /^Type III sums of squares \(/.test(b.title || ''));
+    expected.forEach(([label, df, F], i) => {
+      assert.deepStrictEqual(t.rows[i].slice(0, 2), [label, df], model.join(', '));
+      approx(t.rows[i][4], F, 1e-9);
+      approx(t.rows[i][3] / t.rows[i][4], error, 1e-9); // the F test uses the error printed below it
+    });
+    approx(t.rows[expected.length][3], error, 1e-9);
+  }
+  // sources that share a factor, and the same source twice
+  const fit = (model) => Anova.type3SS(Anova.fitModel(ds, Anova.parseModel(model, ds.columns.map((c) => c.name)), 'Biomass'));
+  assert.deepStrictEqual(fit(['Block*Irrigation', 'Irrigation*Variety']).rows.map((r) => r.df), [6, 9]);
+  assert.strictEqual(fit(['Block', 'Irrigation*Variety', 'Variety*Irrigation']).aliased, true);
 });
 
 // ---------------- extra.js ----------------
@@ -831,6 +872,62 @@ test('dunnett matches exact 2D Gauss-Legendre, k=2 t test, and zero-MSE edge cas
   approx(c2.ciLow, c2.diff - Dist.qt(0.975, 5) * c2.se, 1e-8);
   approx(c2.ciHigh, c2.diff + Dist.qt(0.975, 5) * c2.se, 1e-8);
   assert.throws(() => Extra.dunnett([{ label: 'C', values: [1, 2] }], 'C'));
+});
+
+test('the Dunnett distribution matches independent integration, for few or many comparisons', () => {
+  // [value, correlations, DF, P(largest |t| > value)] from Gauss-Legendre integration in NumPy with 40 nodes per panel
+  for (const [d, lambdas, df, p] of [
+    [12, Array(9).fill(Math.SQRT1_2), 1, 0.11032831068729841], [3.1, Array(20).fill(Math.SQRT1_2), 60, 0.039099751273730825],
+    [3.1, Array(99).fill(Math.SQRT1_2), 400, 0.08990103153636857], [3.1, Array(6).fill(Math.sqrt(10 / 11)), 5, 0.052004613406412464],
+    [2.3, [0.3, 0.5, 0.7, 0.85, 0.2], 3.7, 0.2665309329346118],
+  ]) {
+    approx(Dist.pdunnett(d, lambdas, df, true), p, 1e-10);
+    approx(Dist.qdunnett(1 - p, lambdas, df), d, 1e-8);
+  }
+  for (const df of [1, 4.5, 30]) approx(Dist.pdunnett(2.2, [0.4], df, true), 2 * Dist.pt(-2.2, df), 1e-12); // one comparison is a t test
+  assert.deepStrictEqual([Dist.pdunnett(2.2, [0.5, NaN], 9, true), Dist.qdunnett(0.95, [0.5, NaN], 9)], [NaN, NaN]);
+  const s = Date.now(); Extra.dunnett(Array.from({ length: 100 }, (_, i) => ({ label: 't' + i, values: [i % 7, i % 5 + 1, i % 3 + 2] })), 't0');
+  assert.ok(Date.now() - s < 5000, '100 treatments took ' + (Date.now() - s) + ' ms'); // it was 4 minutes
+});
+
+test('Dunnett in the analysis of variance uses the error of the source', () => {
+  // Reference: least squares in NumPy and direct integration of the largest |t|
+  const get = (blocks) => ({ kv: Object.fromEntries(blocks.filter((b) => b.type === 'kv').at(-1).rows), rows: blocks.filter((b) => b.type === 'table').at(-1).rows });
+  const doses = example('doses.csv'), a = get(analyze(doses, ['Block', 'Dose'], 'Yield', { 1: [{ test: 'dunnett', alpha: 0.05, control: '0' }] }).blocks);
+  assert.deepStrictEqual([a.kv.Control, a.kv['Error degrees of freedom'], a.rows[0].slice(0, 2), a.rows[0].slice(3)], ['0', 12, ['0', 4], ['', '', '', '', '', '', '']]);
+  approx(a.kv['Error mean square (Error)'], 0.06706583333333328, 1e-12); approx(a.kv['Critical |t| (Dunnett)'], 2.807082618748634, 1e-9);
+  [[1.1525, 6.293688863806946, 0.0001421767268810244], [2.105, 11.495197447560624, 2.8529926145141045e-7], [2.3775, 12.983293079133196, 7.343168039026481e-8], [2.5675, 14.02086434518379, 3.081679492983731e-8]].forEach(([diff, t, p], i) => {
+    const r = a.rows[i + 1]; approx(r[3], diff, 1e-12); approx(r[5], t, 1e-9); approx(r[6] / p, 1, 1e-6); assert.strictEqual(r[7], 'yes');
+    approx(r[8], diff - 2.807082618748634 * 0.1831199515800139, 1e-9); approx(r[9], diff + 2.807082618748634 * 0.1831199515800139, 1e-9);
+  });
+  // lost plots: adjusted means, each comparison with its own standard error. With two comparisons the correlation (0.395) is kept exactly.
+  const lost = table({ Block: '1112233445566'.split(''), Trt: 'abcababacbcab'.split(''), Y: [10, 13, 12, 12, 16, 15, 17, 14, 17, 18, 15, 11, 16] });
+  const run = (control, ds = lost) => analyze(ds, ['Block', 'Trt'], 'Y', { 1: [{ test: 'dunnett', alpha: 0.05, control }] }).blocks, b = get(run('a'));
+  approx(b.kv['Critical |t| (Dunnett)'], 3.0540996768969713, 1e-8);
+  [['b', 3.7777777777777777, 0.5954560447544116, 0.0026071383964275064, 'yes'], ['c', 2.088888888888887, 0.7531989391756394, 0.0688397112928036, 'no']].forEach(([level, diff, se, p, sig], i) => {
+    const r = b.rows[i + 1]; assert.strictEqual(r[0], level); approx(r[4], diff, 1e-9); approx(r[5], se, 1e-9); approx(r[7], p, 1e-8); assert.strictEqual(r[8], sig);
+  });
+  // a control that is not there, or whose mean cannot be adjusted because of an empty cell
+  assert.ok(warns({ blocks: run('z') }).includes('Control level "z" not found.'));
+  const empty = table({ A: '11111122223333'.split(''), B: 'xyzxyzxyxyxyzx'.split(''), Y: [1, 2, 4, 2, 3, 4, 3, 5, 4, 5, 6, 8, 9, 7] });
+  const noControl = (control) => warns(analyze(empty, ['A', 'B', 'A*B'], 'Y', { 0: [{ test: 'dunnett', alpha: 0.05, control }] })).filter((t) => /for the control/.test(t));
+  assert.deepStrictEqual([noControl('1').length, noControl('2')], [0, ['No adjusted mean can be calculated for the control (2), so the other levels cannot be compared with it.']]);
+  // the stand-alone test says what it leaves out
+  assert.ok(Extra.dunnettReport(doses, 'Dose', ['Yield'], '0', 0.05).some((x) => x.type === 'note' && /ignores blocks and other factors/.test(x.text)));
+});
+
+test('Dunnett compares within each level of the other factor, with the variance of the unfolding', () => {
+  const ds = example('split_plot.csv'), model = ['Block', 'Tillage', 'error=Block*Tillage', 'Cultivar', 'Tillage*Cultivar'];
+  const op = { test: 'dunnett', alpha: 0.05, control: 'Conventional', unfold: 'Tillage', complex: { use: true, auto: true } };
+  const { blocks } = analyze(ds, model, 'Yield', { 4: [op] }), tables = blocks.filter((b) => b.type === 'table' && b.columns.includes('Difference from control'));
+  assert.strictEqual(tables.length, 2);
+  const kv = Object.fromEntries(blocks.filter((b) => b.type === 'kv').at(-1).rows); // [MS(error 1) + MS(error 2)] / 2, with Satterthwaite's 8 DF
+  assert.strictEqual(kv['Error degrees of freedom'], 8); approx(kv['Critical |t| (Dunnett)'], 2.6728, 1e-4);
+  for (const t of tables) assert.deepStrictEqual(t.rows.map((r) => r[0]), ['Conventional', 'Minimum', 'No-till']);
+  // several errors and lost plots: each comparison has its own DF
+  const lost = table(Object.fromEntries(ds.columns.map((c) => [c.name, c.values.filter((_, i) => i !== 2 && i !== 13)])));
+  const t = analyze(lost, model, 'Yield', { 4: [op] }).blocks.filter((b) => b.type === 'table').at(-2);
+  assert.ok(t.columns.includes('DF') && t.rows[1][t.columns.indexOf('DF')] !== t.rows[2][t.columns.indexOf('DF')]);
 });
 
 test('kruskalWallis matches SciPy with ties and handles identical values', () => {
@@ -901,8 +998,9 @@ test('extra report builders remove duplicate h2, annotate CIs/bars/alpha, and no
   assert.ok(!frInc.some((b) => b.type === 'note' && /duplicate observations/.test(b.text)));
   // Dunnett report: no redundant h2, confidence level in CI headers, alpha passed, chart legend keeps Mean ± SE
   const dn = Extra.dunnettReport(ds, 'Trt', ['Y'], 'C', 0.01);
-  assert.strictEqual(dn[0].level, 2);
-  assert.strictEqual(dn[0].text, 'Y by Trt');
+  assert.deepStrictEqual([dn[0].type, dn[0].text], ['note', Extra.dunnettNote()]); // it holds for every response
+  assert.strictEqual(dn[1].level, 2);
+  assert.strictEqual(dn[1].text, 'Y by Trt');
   const dnTbl = dn.find((b) => b.type === 'table');
   assert.strictEqual(dnTbl.alpha, 0.01);
   assert.deepStrictEqual(dnTbl.sigCols, [8]);
@@ -997,7 +1095,7 @@ test('bootstrapMCP control table sets alpha and sigCols', () => {
   assert.deepStrictEqual(tbl.sigCols, [4]);
 });
 
-test('Anova.redundantTerms deduplicates repeated terms and records overlapping keys', () => {
+test('Anova.redundantTerms names each source that repeats an earlier one, once', () => {
   const ds = table({
     Block: ['B1', 'B1', 'B1', 'B2', 'B2', 'B2'],
     Trt: ['T1', 'T2', 'T3', 'T1', 'T2', 'T3'],
@@ -1010,7 +1108,7 @@ test('Anova.redundantTerms deduplicates repeated terms and records overlapping k
     Anova.parseModel(['A', 'B', 'A(B)', 'B(A)'], ['A', 'B', 'Y']),
     'Y'
   );
-  assert.deepStrictEqual(Anova.redundantTerms(fitNest), ['A(B)', 'B(A)']);
+  assert.deepStrictEqual(Anova.redundantTerms(fitNest), ['B(A)']);
 });
 
 // ---------------- all bundled examples ----------------

@@ -790,6 +790,32 @@ test('type3SS matches Type I when balanced, is order-invariant when unbalanced, 
   assert.ok(!empRep.blocks.some((b) => b.title && /Type III sums of squares/.test(b.title)));
 });
 
+test('type3SS keeps every source whole when simpler effects are left out of the model', () => {
+  // factorial_blocks.csv without five plots. Reference: SAS's definition of type III functions, worked out separately in NumPy.
+  const lost = [1, 6, 14, 20, 33], full = example('factorial_blocks.csv');
+  const ds = table(Object.fromEntries(full.columns.map((c) => [c.name, c.values.filter((_, i) => !lost.includes(i))])));
+  const block = ['Block', 2, 4.139505564238618], error = 3.1588129084967322;
+  for (const [model, expected] of [
+    [['Block', 'Irrigation', 'Variety', 'Irrigation*Variety'], [block, ['Irrigation', 2, 77.32589587835594], ['Variety', 3, 46.44271313332097], ['Irrigation*Variety', 6, 2.7953395196278445]]],
+    [['Block', 'Irrigation*Variety'], [block, ['Irrigation*Variety', 11, 29.578315091172435]]],
+    [['Block', 'Variety(Irrigation)'], [block, ['Variety(Irrigation)', 11, 29.578315091172435]]],
+    [['Block', 'Irrigation', 'Irrigation*Variety'], [block, ['Irrigation', 2, 77.32589587835594], ['Irrigation*Variety', 9, 18.149905471527447]]],
+    [['Irrigation*Variety', 'Variety', 'Block'], [['Irrigation*Variety', 8, 21.591727001637448], ['Variety', 3, 46.44271313332097], block]],
+  ]) {
+    const { blocks } = analyze(ds, model, 'Biomass'), t = blocks.find((b) => /^Type III sums of squares \(/.test(b.title || ''));
+    expected.forEach(([label, df, F], i) => {
+      assert.deepStrictEqual(t.rows[i].slice(0, 2), [label, df], model.join(', '));
+      approx(t.rows[i][4], F, 1e-9);
+      approx(t.rows[i][3] / t.rows[i][4], error, 1e-9); // the F test uses the error printed below it
+    });
+    approx(t.rows[expected.length][3], error, 1e-9);
+  }
+  // sources that share a factor, and the same source twice
+  const fit = (model) => Anova.type3SS(Anova.fitModel(ds, Anova.parseModel(model, ds.columns.map((c) => c.name)), 'Biomass'));
+  assert.deepStrictEqual(fit(['Block*Irrigation', 'Irrigation*Variety']).rows.map((r) => r.df), [6, 9]);
+  assert.strictEqual(fit(['Block', 'Irrigation*Variety', 'Variety*Irrigation']).aliased, true);
+});
+
 // ---------------- extra.js ----------------
 test('dunnett matches exact 2D Gauss-Legendre, k=2 t test, and zero-MSE edge case', () => {
   const groups = [

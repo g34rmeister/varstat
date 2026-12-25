@@ -7,10 +7,10 @@ const targets = process.argv.slice(2);
     const opts = {
       dir: path.join(__dirname), out: path.join(__dirname, '..', 'release'), overwrite: true,
       name: 'VarStat', executableName: platform === 'linux' ? 'varstat' : 'VarStat', appBundleId: 'app.varstat.desktop', appCategoryType: 'public.app-category.education',
-      electronVersion: '31.7.7', platform, arch, asar: true, prune: false,
+      electronVersion: '45.8.2', platform, arch, asar: true, prune: false,
       ignore: [/^\/build($|\/)/, /^\/pack\.js$/, /^\/node_modules($|\/)/],
       appCopyright: '© 2026 Khánh Giang Lê. MIT License.', appVersion: require('./package.json').version,
-      extendInfo: { CFBundleDocumentTypes: [{ CFBundleTypeName: 'Data file', CFBundleTypeRole: 'Viewer', LSHandlerRank: 'Alternate', CFBundleTypeExtensions: ['csv', 'txt', 'tsv', 'dat', 'xlsx', 'xls', 'xlsm', 'ods', 'fdt'] }], LSMinimumSystemVersion: '10.15' },
+      extendInfo: { CFBundleDocumentTypes: [{ CFBundleTypeName: 'Data file', CFBundleTypeRole: 'Viewer', LSHandlerRank: 'Alternate', CFBundleTypeExtensions: ['csv', 'txt', 'tsv', 'dat', 'xlsx', 'xls', 'xlsm', 'ods', 'fdt'] }], LSMinimumSystemVersion: '13.0' },
     };
     if (platform === 'darwin') opts.icon = path.join(__dirname, 'build', 'icon.icns');
     if (platform === 'win32') {
